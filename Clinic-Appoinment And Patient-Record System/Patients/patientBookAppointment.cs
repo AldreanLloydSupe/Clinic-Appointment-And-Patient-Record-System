@@ -5,6 +5,7 @@ using System.Data;
 using System.Drawing;
 using System.Text;
 using System.Windows.Forms;
+using Clinic_Appoinment_And_Patient_Record_System;
 
 namespace Clinic_Appoinment_And_Patient_Record_System.Patients
 {
@@ -26,6 +27,9 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
             {
                 timeButton.Click += timeButton_Click;
             }
+
+            providerComboBox.Items.Clear();
+            appointmentTypeComboBox.Items.Clear();
         }
 
         private void timeButton_Click(object? sender, EventArgs e)
@@ -69,11 +73,32 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
                 return;
             }
 
-            MessageBox.Show(
-                "Your appointment request has been submitted.",
-                "Request submitted",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
+            if (providerComboBox.SelectedItem is not string provider ||
+                appointmentTypeComboBox.SelectedItem is not string appointmentType)
+            {
+                MessageBox.Show("Select a provider and appointment type.", "Appointment details required", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            try
+            {
+                var appointment = new NewAppointment(
+                    "CURRENT_PATIENT",
+                    "Current patient",
+                    provider,
+                    appointmentType,
+                    appointmentDatePicker.Value.Date,
+                    selectedTimeButton.Text,
+                    reasonTextBox.Text.Trim());
+
+                ClinicServices.Appointments.RequestAsync(appointment).GetAwaiter().GetResult();
+                MessageBox.Show("Your appointment request has been saved.", "Request submitted", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                clearButton.PerformClick();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"The appointment could not be saved. Check the database connection.\n\n{ex.Message}", "Database unavailable", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
     }
 }

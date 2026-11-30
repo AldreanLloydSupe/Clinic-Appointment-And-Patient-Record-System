@@ -5,6 +5,7 @@ using System.Data;
 using System.Drawing;
 using System.Text;
 using System.Windows.Forms;
+using Clinic_Appoinment_And_Patient_Record_System;
 
 namespace Clinic_Appoinment_And_Patient_Record_System.Patients
 {
@@ -13,6 +14,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
         public patientDashboard()
         {
             InitializeComponent();
+            var patient = PatientSession.Current;
+            if (patient != null)
+            {
+                welcomeLabel.Text = $"Welcome, {patient.FullName}";
+            }
         }
 
         private void bookAppointmentButton_Click(object sender, EventArgs e)

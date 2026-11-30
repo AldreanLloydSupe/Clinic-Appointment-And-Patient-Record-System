@@ -1,4 +1,5 @@
 using Clinic_Appoinment_And_Patient_Record_System.Admin;
+using Clinic_Appoinment_And_Patient_Record_System.Patients;
 
 namespace Clinic_Appoinment_And_Patient_Record_System
 {
@@ -21,9 +22,26 @@ namespace Clinic_Appoinment_And_Patient_Record_System
                 return;
             }
 
+            try
+            {
+                var patient = ClinicServices.Patients.AuthenticateAsync(usernameTextBox.Text, passwordTextBox.Text).GetAwaiter().GetResult();
+                if (patient != null)
+                {
+                    PatientSession.Current = patient;
+                    Navigation.OpenModal<patientDashboard>();
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                passwordTextBox.Clear();
+                MessageBox.Show($"Login could not connect to the database.\n\n{ex.Message}", "Database unavailable", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             passwordTextBox.Clear();
             MessageBox.Show(
-                "Invalid admin username or password.",
+                "Invalid username or password.",
                 "Login failed",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);

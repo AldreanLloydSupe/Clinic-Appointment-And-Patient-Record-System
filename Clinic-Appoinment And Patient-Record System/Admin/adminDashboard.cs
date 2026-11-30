@@ -43,17 +43,17 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
 
         private void VisitsButton_Click(object? sender, EventArgs e)
         {
-            ShowUnavailableSection("Visits");
+            navigation.OpenModal<adminVisits>();
         }
 
         private void BillingButton_Click(object? sender, EventArgs e)
         {
-            ShowUnavailableSection("Billing");
+            navigation.OpenModal<adminBilling>();
         }
 
         private void ReportsButton_Click(object? sender, EventArgs e)
         {
-            ShowUnavailableSection("Reports");
+            navigation.OpenModal<adminReports>();
         }
 
         private void LogoutButton_Click(object? sender, EventArgs e)
