@@ -38,7 +38,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
 
         private void AppointmentsButton_Click(object? sender, EventArgs e)
         {
-            ShowUnavailableSection("Appointments");
+            navigation.OpenModal<adminAppointment>();
         }
 
         private void VisitsButton_Click(object? sender, EventArgs e)
