@@ -52,13 +52,13 @@
             cancelReasonTextBox = new TextBox();
             cancelReasonLabel = new Label();
             appointmentsGrid = new DataGridView();
-            statusFilterComboBox = new ComboBox();
-            statusFilterLabel = new Label();
-            appointmentsTitleLabel = new Label();
             dataGridViewTextBoxColumn1 = new DataGridViewTextBoxColumn();
             dataGridViewTextBoxColumn2 = new DataGridViewTextBoxColumn();
             dataGridViewTextBoxColumn3 = new DataGridViewTextBoxColumn();
             dataGridViewTextBoxColumn4 = new DataGridViewTextBoxColumn();
+            statusFilterComboBox = new ComboBox();
+            statusFilterLabel = new Label();
+            appointmentsTitleLabel = new Label();
             headerPanel.SuspendLayout();
             sidebarPanel.SuspendLayout();
             contentPanel.SuspendLayout();
@@ -138,6 +138,7 @@
             myProfileButton.Text = "My Profile";
             myProfileButton.TextAlign = ContentAlignment.MiddleLeft;
             myProfileButton.UseVisualStyleBackColor = true;
+            myProfileButton.Click += myProfileButton_Click;
             // 
             // myAppointmentsButton
             // 
@@ -153,6 +154,7 @@
             myAppointmentsButton.Text = "My Appointments";
             myAppointmentsButton.TextAlign = ContentAlignment.MiddleLeft;
             myAppointmentsButton.UseVisualStyleBackColor = false;
+            myAppointmentsButton.Click += myAppointmentsButton_Click;
             // 
             // bookAppointmentButton
             // 
@@ -166,6 +168,7 @@
             bookAppointmentButton.Text = "Book Appointment";
             bookAppointmentButton.TextAlign = ContentAlignment.MiddleLeft;
             bookAppointmentButton.UseVisualStyleBackColor = true;
+            bookAppointmentButton.Click += bookAppointmentButton_Click;
             // 
             // dashboardButton
             // 
@@ -179,6 +182,7 @@
             dashboardButton.Text = "Dashboard";
             dashboardButton.TextAlign = ContentAlignment.MiddleLeft;
             dashboardButton.UseVisualStyleBackColor = true;
+            dashboardButton.Click += dashboardButton_Click;
             // 
             // contentPanel
             // 
@@ -276,6 +280,34 @@
             appointmentsGrid.Size = new Size(820, 141);
             appointmentsGrid.TabIndex = 3;
             // 
+            // dataGridViewTextBoxColumn1
+            // 
+            dataGridViewTextBoxColumn1.HeaderText = "Date and time";
+            dataGridViewTextBoxColumn1.MinimumWidth = 6;
+            dataGridViewTextBoxColumn1.Name = "dataGridViewTextBoxColumn1";
+            dataGridViewTextBoxColumn1.ReadOnly = true;
+            // 
+            // dataGridViewTextBoxColumn2
+            // 
+            dataGridViewTextBoxColumn2.HeaderText = "Provider";
+            dataGridViewTextBoxColumn2.MinimumWidth = 6;
+            dataGridViewTextBoxColumn2.Name = "dataGridViewTextBoxColumn2";
+            dataGridViewTextBoxColumn2.ReadOnly = true;
+            // 
+            // dataGridViewTextBoxColumn3
+            // 
+            dataGridViewTextBoxColumn3.HeaderText = "Type";
+            dataGridViewTextBoxColumn3.MinimumWidth = 6;
+            dataGridViewTextBoxColumn3.Name = "dataGridViewTextBoxColumn3";
+            dataGridViewTextBoxColumn3.ReadOnly = true;
+            // 
+            // dataGridViewTextBoxColumn4
+            // 
+            dataGridViewTextBoxColumn4.HeaderText = "Status";
+            dataGridViewTextBoxColumn4.MinimumWidth = 6;
+            dataGridViewTextBoxColumn4.Name = "dataGridViewTextBoxColumn4";
+            dataGridViewTextBoxColumn4.ReadOnly = true;
+            // 
             // statusFilterComboBox
             // 
             statusFilterComboBox.DropDownStyle = ComboBoxStyle.DropDownList;
@@ -307,34 +339,6 @@
             appointmentsTitleLabel.Size = new Size(133, 20);
             appointmentsTitleLabel.TabIndex = 0;
             appointmentsTitleLabel.Text = "My appointments";
-            // 
-            // dataGridViewTextBoxColumn1
-            // 
-            dataGridViewTextBoxColumn1.HeaderText = "Date and time";
-            dataGridViewTextBoxColumn1.MinimumWidth = 6;
-            dataGridViewTextBoxColumn1.Name = "dataGridViewTextBoxColumn1";
-            dataGridViewTextBoxColumn1.ReadOnly = true;
-            // 
-            // dataGridViewTextBoxColumn2
-            // 
-            dataGridViewTextBoxColumn2.HeaderText = "Provider";
-            dataGridViewTextBoxColumn2.MinimumWidth = 6;
-            dataGridViewTextBoxColumn2.Name = "dataGridViewTextBoxColumn2";
-            dataGridViewTextBoxColumn2.ReadOnly = true;
-            // 
-            // dataGridViewTextBoxColumn3
-            // 
-            dataGridViewTextBoxColumn3.HeaderText = "Type";
-            dataGridViewTextBoxColumn3.MinimumWidth = 6;
-            dataGridViewTextBoxColumn3.Name = "dataGridViewTextBoxColumn3";
-            dataGridViewTextBoxColumn3.ReadOnly = true;
-            // 
-            // dataGridViewTextBoxColumn4
-            // 
-            dataGridViewTextBoxColumn4.HeaderText = "Status";
-            dataGridViewTextBoxColumn4.MinimumWidth = 6;
-            dataGridViewTextBoxColumn4.Name = "dataGridViewTextBoxColumn4";
-            dataGridViewTextBoxColumn4.ReadOnly = true;
             // 
             // patientMyAppointments
             // 

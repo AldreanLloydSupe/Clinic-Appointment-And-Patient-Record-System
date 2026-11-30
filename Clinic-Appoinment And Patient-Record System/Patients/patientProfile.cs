@@ -43,5 +43,23 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
         }
+
+        private void dashboardButton_Click(object sender, EventArgs e)
+        {
+            FormNavigationService navigation = new(this);
+            navigation.OpenModal<patientDashboard>();
+        }
+
+        private void bookAppointmentButton_Click(object sender, EventArgs e)
+        {
+            FormNavigationService navigation = new(this);
+            navigation.OpenModal<patientBookAppointment>();
+        }
+
+        private void myAppointmentsButton_Click(object sender, EventArgs e)
+        {
+            FormNavigationService navigation = new(this);
+            navigation.OpenModal<patientMyAppointments>();
+        }
     }
 }

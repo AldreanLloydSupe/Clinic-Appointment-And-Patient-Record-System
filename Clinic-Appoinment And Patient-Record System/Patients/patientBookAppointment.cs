@@ -100,5 +100,23 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
                 MessageBox.Show($"The appointment could not be saved. Check the database connection.\n\n{ex.Message}", "Database unavailable", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
+
+        private void dashboardButton_Click(object sender, EventArgs e)
+        {
+            FormNavigationService navigation = new(this);
+            navigation.OpenModal<patientDashboard>();
+        }
+
+        private void myAppointmentsButton_Click(object sender, EventArgs e)
+        {
+            FormNavigationService navigation = new(this);
+            navigation.OpenModal<patientMyAppointments>();
+        }
+
+        private void myProfileButton_Click(object sender, EventArgs e)
+        {
+            FormNavigationService navigation = new(this);
+            navigation.OpenModal<patientProfile>();
+        }
     }
 }

@@ -92,6 +92,7 @@
             registerButton.TabIndex = 6;
             registerButton.Text = "Register as new patient";
             registerButton.UseVisualStyleBackColor = true;
+            registerButton.Click += registerButton_Click_1;
             // 
             // loginButton
             // 

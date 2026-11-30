@@ -170,6 +170,7 @@
             myProfileButton.Text = "My Profile";
             myProfileButton.TextAlign = ContentAlignment.MiddleLeft;
             myProfileButton.UseVisualStyleBackColor = true;
+            myProfileButton.Click += myProfileButton_Click;
             // 
             // myAppointmentsButton
             // 
@@ -183,6 +184,7 @@
             myAppointmentsButton.Text = "My Appointments";
             myAppointmentsButton.TextAlign = ContentAlignment.MiddleLeft;
             myAppointmentsButton.UseVisualStyleBackColor = true;
+            myAppointmentsButton.Click += myAppointmentsButton_Click;
             // 
             // bookAppointmentButton
             // 
@@ -211,6 +213,7 @@
             dashboardButton.Text = "Dashboard";
             dashboardButton.TextAlign = ContentAlignment.MiddleLeft;
             dashboardButton.UseVisualStyleBackColor = true;
+            dashboardButton.Click += dashboardButton_Click;
             // 
             // contentPanel
             // 

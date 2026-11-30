@@ -23,7 +23,20 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
 
         private void bookAppointmentButton_Click(object sender, EventArgs e)
         {
+            FormNavigationService navigation = new(this);
+            navigation.OpenModal<patientBookAppointment>();
+        }
 
+        private void myAppointmentsButton_Click(object sender, EventArgs e)
+        {
+            FormNavigationService navigation = new(this);
+            navigation.OpenModal<patientMyAppointments>();
+        }
+
+        private void myProfileButton_Click(object sender, EventArgs e)
+        {
+            FormNavigationService navigation = new(this);
+            navigation.OpenModal<patientProfile>();
         }
     }
 }

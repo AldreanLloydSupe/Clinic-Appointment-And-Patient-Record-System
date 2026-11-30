@@ -56,5 +56,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System
         {
 
         }
+
+        private void registerButton_Click_1(object sender, EventArgs e)
+        {
+
+        }
     }
 }
