@@ -33,5 +33,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System
         {
             Navigation.OpenModal<Signup>();
         }
+
+        private void loginButton_Click_1(object sender, EventArgs e)
+        {
+
+        }
     }
 }

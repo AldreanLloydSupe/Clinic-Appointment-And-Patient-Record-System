@@ -38,37 +38,36 @@
         /// </summary>
         private void InitializeComponent()
         {
-            components = new System.ComponentModel.Container();
-            titleBar = new System.Windows.Forms.Label();
-            loginPanel = new System.Windows.Forms.Panel();
-            headingLabel = new System.Windows.Forms.Label();
-            usernameLabel = new System.Windows.Forms.Label();
-            passwordLabel = new System.Windows.Forms.Label();
-            usernameTextBox = new System.Windows.Forms.TextBox();
-            passwordTextBox = new System.Windows.Forms.TextBox();
-            loginButton = new System.Windows.Forms.Button();
-            registerButton = new System.Windows.Forms.Button();
+            titleBar = new Label();
+            loginPanel = new Panel();
+            registerButton = new Button();
+            loginButton = new Button();
+            passwordTextBox = new TextBox();
+            usernameTextBox = new TextBox();
+            passwordLabel = new Label();
+            usernameLabel = new Label();
+            headingLabel = new Label();
             loginPanel.SuspendLayout();
             SuspendLayout();
-            //
+            // 
             // titleBar
-            //
-            titleBar.BackColor = System.Drawing.Color.FromArgb(35, 83, 125);
-            titleBar.Dock = System.Windows.Forms.DockStyle.Top;
-            titleBar.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            titleBar.ForeColor = System.Drawing.Color.White;
-            titleBar.Location = new System.Drawing.Point(0, 0);
+            // 
+            titleBar.BackColor = Color.FromArgb(35, 83, 125);
+            titleBar.Dock = DockStyle.Top;
+            titleBar.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            titleBar.ForeColor = Color.White;
+            titleBar.Location = new Point(0, 0);
             titleBar.Name = "titleBar";
-            titleBar.Padding = new System.Windows.Forms.Padding(12, 0, 0, 0);
-            titleBar.Size = new System.Drawing.Size(960, 35);
+            titleBar.Padding = new Padding(14, 0, 0, 0);
+            titleBar.Size = new Size(1097, 47);
             titleBar.TabIndex = 0;
             titleBar.Text = "Clinic System - Login";
-            titleBar.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            //
+            titleBar.TextAlign = ContentAlignment.MiddleLeft;
+            // 
             // loginPanel
-            //
-            loginPanel.BackColor = System.Drawing.Color.White;
-            loginPanel.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            // 
+            loginPanel.BackColor = Color.White;
+            loginPanel.BorderStyle = BorderStyle.FixedSingle;
             loginPanel.Controls.Add(registerButton);
             loginPanel.Controls.Add(loginButton);
             loginPanel.Controls.Add(passwordTextBox);
@@ -76,90 +75,100 @@
             loginPanel.Controls.Add(passwordLabel);
             loginPanel.Controls.Add(usernameLabel);
             loginPanel.Controls.Add(headingLabel);
-            loginPanel.Location = new System.Drawing.Point(299, 235);
+            loginPanel.Location = new Point(342, 313);
+            loginPanel.Margin = new Padding(3, 4, 3, 4);
             loginPanel.Name = "loginPanel";
-            loginPanel.Size = new System.Drawing.Size(362, 138);
+            loginPanel.Size = new Size(413, 183);
             loginPanel.TabIndex = 1;
-            //
-            // headingLabel
-            //
-            headingLabel.AutoSize = true;
-            headingLabel.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            headingLabel.ForeColor = System.Drawing.Color.FromArgb(0, 55, 105);
-            headingLabel.Location = new System.Drawing.Point(10, 12);
-            headingLabel.Name = "headingLabel";
-            headingLabel.Size = new System.Drawing.Size(42, 15);
-            headingLabel.TabIndex = 0;
-            headingLabel.Text = "Sign in";
-            //
-            // usernameLabel
-            //
-            usernameLabel.AutoSize = true;
-            usernameLabel.ForeColor = System.Drawing.Color.FromArgb(0, 55, 105);
-            usernameLabel.Location = new System.Drawing.Point(10, 43);
-            usernameLabel.Name = "usernameLabel";
-            usernameLabel.Size = new System.Drawing.Size(60, 15);
-            usernameLabel.TabIndex = 1;
-            usernameLabel.Text = "Username";
-            //
-            // passwordLabel
-            //
-            passwordLabel.AutoSize = true;
-            passwordLabel.ForeColor = System.Drawing.Color.FromArgb(0, 55, 105);
-            passwordLabel.Location = new System.Drawing.Point(10, 75);
-            passwordLabel.Name = "passwordLabel";
-            passwordLabel.Size = new System.Drawing.Size(57, 15);
-            passwordLabel.TabIndex = 2;
-            passwordLabel.Text = "Password";
-            //
-            // usernameTextBox
-            //
-            usernameTextBox.Location = new System.Drawing.Point(99, 34);
-            usernameTextBox.Name = "usernameTextBox";
-            usernameTextBox.Size = new System.Drawing.Size(250, 23);
-            usernameTextBox.TabIndex = 3;
-            //
-            // passwordTextBox
-            //
-            passwordTextBox.Location = new System.Drawing.Point(99, 66);
-            passwordTextBox.Name = "passwordTextBox";
-            passwordTextBox.Size = new System.Drawing.Size(250, 23);
-            passwordTextBox.TabIndex = 4;
-            passwordTextBox.UseSystemPasswordChar = true;
-            //
-            // loginButton
-            //
-            loginButton.BackColor = System.Drawing.Color.FromArgb(21, 78, 121);
-            loginButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            loginButton.ForeColor = System.Drawing.Color.White;
-            loginButton.Location = new System.Drawing.Point(10, 98);
-            loginButton.Name = "loginButton";
-            loginButton.Size = new System.Drawing.Size(58, 28);
-            loginButton.TabIndex = 5;
-            loginButton.Text = "Login";
-            loginButton.UseVisualStyleBackColor = false;
-            //
+            // 
             // registerButton
-            //
-            registerButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            registerButton.ForeColor = System.Drawing.Color.FromArgb(0, 55, 105);
-            registerButton.Location = new System.Drawing.Point(76, 98);
+            // 
+            registerButton.FlatStyle = FlatStyle.Flat;
+            registerButton.ForeColor = Color.FromArgb(0, 55, 105);
+            registerButton.Location = new Point(87, 131);
+            registerButton.Margin = new Padding(3, 4, 3, 4);
             registerButton.Name = "registerButton";
-            registerButton.Size = new System.Drawing.Size(159, 28);
+            registerButton.Size = new Size(182, 37);
             registerButton.TabIndex = 6;
             registerButton.Text = "Register as new patient";
             registerButton.UseVisualStyleBackColor = true;
+            // 
+            // loginButton
+            // 
+            loginButton.BackColor = Color.FromArgb(21, 78, 121);
+            loginButton.FlatStyle = FlatStyle.Flat;
+            loginButton.ForeColor = Color.White;
+            loginButton.Location = new Point(11, 131);
+            loginButton.Margin = new Padding(3, 4, 3, 4);
+            loginButton.Name = "loginButton";
+            loginButton.Size = new Size(66, 37);
+            loginButton.TabIndex = 5;
+            loginButton.Text = "Login";
+            loginButton.UseVisualStyleBackColor = false;
+            loginButton.Click += loginButton_Click_1;
+            // 
+            // passwordTextBox
+            // 
+            passwordTextBox.Location = new Point(113, 88);
+            passwordTextBox.Margin = new Padding(3, 4, 3, 4);
+            passwordTextBox.Name = "passwordTextBox";
+            passwordTextBox.Size = new Size(285, 27);
+            passwordTextBox.TabIndex = 4;
+            passwordTextBox.UseSystemPasswordChar = true;
+            // 
+            // usernameTextBox
+            // 
+            usernameTextBox.Location = new Point(113, 45);
+            usernameTextBox.Margin = new Padding(3, 4, 3, 4);
+            usernameTextBox.Name = "usernameTextBox";
+            usernameTextBox.Size = new Size(285, 27);
+            usernameTextBox.TabIndex = 3;
+            // 
+            // passwordLabel
+            // 
+            passwordLabel.AutoSize = true;
+            passwordLabel.ForeColor = Color.FromArgb(0, 55, 105);
+            passwordLabel.Location = new Point(11, 100);
+            passwordLabel.Name = "passwordLabel";
+            passwordLabel.Size = new Size(70, 20);
+            passwordLabel.TabIndex = 2;
+            passwordLabel.Text = "Password";
+            // 
+            // usernameLabel
+            // 
+            usernameLabel.AutoSize = true;
+            usernameLabel.ForeColor = Color.FromArgb(0, 55, 105);
+            usernameLabel.Location = new Point(11, 57);
+            usernameLabel.Name = "usernameLabel";
+            usernameLabel.Size = new Size(75, 20);
+            usernameLabel.TabIndex = 1;
+            usernameLabel.Text = "Username";
+            // 
+            // headingLabel
+            // 
+            headingLabel.AutoSize = true;
+            headingLabel.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            headingLabel.ForeColor = Color.FromArgb(0, 55, 105);
+            headingLabel.Location = new Point(11, 16);
+            headingLabel.Name = "headingLabel";
+            headingLabel.Size = new Size(56, 20);
+            headingLabel.TabIndex = 0;
+            headingLabel.Text = "Sign in";
+            // 
+            // Form1
+            // 
+            AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
-            AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
-            BackColor = System.Drawing.Color.FromArgb(241, 243, 246);
-            ClientSize = new System.Drawing.Size(960, 604);
+            BackColor = Color.FromArgb(241, 243, 246);
+            ClientSize = new Size(1097, 805);
             Controls.Add(loginPanel);
             Controls.Add(titleBar);
-            Font = new System.Drawing.Font("Segoe UI", 9F);
-            FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
+            Font = new Font("Segoe UI", 9F);
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            Margin = new Padding(3, 4, 3, 4);
             MaximizeBox = false;
             Name = "Form1";
-            StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
+            StartPosition = FormStartPosition.CenterScreen;
             Text = "Clinic System - Login";
             loginPanel.ResumeLayout(false);
             loginPanel.PerformLayout();

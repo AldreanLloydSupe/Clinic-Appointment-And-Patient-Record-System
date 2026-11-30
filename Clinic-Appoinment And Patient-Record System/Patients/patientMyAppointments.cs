@@ -1,0 +1,75 @@
+﻿using System;
+using System.Windows.Forms;
+
+namespace Clinic_Appoinment_And_Patient_Record_System.Patients
+{
+    public partial class patientMyAppointments : Form
+    {
+        public patientMyAppointments()
+        {
+            InitializeComponent();
+        }
+
+        private void statusFilterComboBox_SelectedIndexChanged(object? sender, EventArgs e)
+        {
+            string selectedStatus = statusFilterComboBox.SelectedItem?.ToString() ?? "All";
+
+            foreach (DataGridViewRow row in appointmentsGrid.Rows)
+            {
+                string rowStatus = row.Cells[3].Value?.ToString() ?? string.Empty;
+                row.Visible = selectedStatus == "All" || rowStatus.Equals(selectedStatus, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        private void rescheduleButton_Click(object? sender, EventArgs e)
+        {
+            if (appointmentsGrid.CurrentRow == null)
+            {
+                MessageBox.Show(
+                    "Please select an appointment to reschedule.",
+                    "Appointment required",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+                return;
+            }
+
+            MessageBox.Show(
+                "The selected appointment is ready to be rescheduled.",
+                "Reschedule appointment",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+        }
+
+        private void cancelAppointmentButton_Click(object? sender, EventArgs e)
+        {
+            if (appointmentsGrid.CurrentRow == null)
+            {
+                MessageBox.Show(
+                    "Please select an appointment to cancel.",
+                    "Appointment required",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(cancelReasonTextBox.Text))
+            {
+                MessageBox.Show(
+                    "Please enter a reason for cancelling the appointment.",
+                    "Cancel reason required",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+                cancelReasonTextBox.Focus();
+                return;
+            }
+
+            appointmentsGrid.CurrentRow.Cells[3].Value = "Cancelled";
+            cancelReasonTextBox.Clear();
+            MessageBox.Show(
+                "The appointment has been cancelled.",
+                "Appointment cancelled",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+        }
+    }
+}

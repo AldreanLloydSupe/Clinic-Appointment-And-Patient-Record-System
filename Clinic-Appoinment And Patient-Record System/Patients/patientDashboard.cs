@@ -14,5 +14,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
         {
             InitializeComponent();
         }
+
+        private void bookAppointmentButton_Click(object sender, EventArgs e)
+        {
+
+        }
     }
 }
