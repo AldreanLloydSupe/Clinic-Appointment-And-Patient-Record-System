@@ -12,6 +12,7 @@
         private System.Windows.Forms.Button visitsButton;
         private System.Windows.Forms.Button billingButton;
         private System.Windows.Forms.Button reportsButton;
+        private System.Windows.Forms.Button logoutButton;
         private System.Windows.Forms.Panel summaryPanel;
         private System.Windows.Forms.Panel appointmentsSummaryPanel;
         private System.Windows.Forms.Panel patientsSummaryPanel;
@@ -68,6 +69,7 @@
             this.visitsButton = new System.Windows.Forms.Button();
             this.billingButton = new System.Windows.Forms.Button();
             this.reportsButton = new System.Windows.Forms.Button();
+            this.logoutButton = new System.Windows.Forms.Button();
             this.summaryPanel = new System.Windows.Forms.Panel();
             this.appointmentsSummaryPanel = new System.Windows.Forms.Panel();
             this.patientsSummaryPanel = new System.Windows.Forms.Panel();
@@ -136,6 +138,7 @@
             //
             this.navigationPanel.BackColor = System.Drawing.Color.White;
             this.navigationPanel.Controls.Add(this.reportsButton);
+            this.navigationPanel.Controls.Add(this.logoutButton);
             this.navigationPanel.Controls.Add(this.billingButton);
             this.navigationPanel.Controls.Add(this.visitsButton);
             this.navigationPanel.Controls.Add(this.appointmentsButton);
@@ -181,6 +184,14 @@
             this.reportsButton.Location = new System.Drawing.Point(445, 8);
             this.reportsButton.Size = new System.Drawing.Size(75, 30);
             this.reportsButton.Text = "Reports";
+            this.logoutButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.logoutButton.ForeColor = System.Drawing.Color.FromArgb(0, 55, 105);
+            this.logoutButton.Location = new System.Drawing.Point(850, 8);
+            this.logoutButton.Name = "logoutButton";
+            this.logoutButton.Size = new System.Drawing.Size(90, 30);
+            this.logoutButton.TabIndex = 8;
+            this.logoutButton.Text = "Logout";
+            this.logoutButton.UseVisualStyleBackColor = true;
             this.dashboardButton.Font = new System.Drawing.Font("Segoe UI", 9F);
             this.dashboardButton.Name = "dashboardButton";
             this.dashboardButton.TabIndex = 2;

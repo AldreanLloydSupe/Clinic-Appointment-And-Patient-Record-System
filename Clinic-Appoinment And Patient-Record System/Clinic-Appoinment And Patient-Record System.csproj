@@ -10,8 +10,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Folder Include="Admin\" />
-    <Folder Include="Patient\" />
+    <Folder Include="Clinic-Appoinment And Patient-Record System\Admin-Services\" />
+    <Folder Include="Clinic-Appoinment And Patient-Record System\Admin\" />
   </ItemGroup>
 
 </Project>
