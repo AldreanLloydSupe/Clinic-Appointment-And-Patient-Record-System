@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -10,16 +10,25 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
 {
     public partial class patiendRecords : Form
     {
+        private readonly IFormNavigation navigation;
+
         public patiendRecords()
         {
             InitializeComponent();
+            navigation = new FormNavigationService(this);
+            roleLabel.Text = UserSession.RoleDisplay("Administrator", "Administrator");
             ApplyLayoutForDesigner();
             dashboardButton.Click += DashboardButton_Click;
+            patientsButton.Click += (_, _) => Activate();
+            appointmentsButton.Click += (_, _) => navigation.ShowPage<adminAppointment>();
+            visitsButton.Click += (_, _) => navigation.ShowPage<adminVisits>();
+            billingButton.Click += (_, _) => navigation.ShowPage<adminBilling>();
+            reportsButton.Click += (_, _) => navigation.ShowPage<adminReports>();
         }
 
         private void DashboardButton_Click(object? sender, EventArgs e)
         {
-            Close();
+            navigation.ReturnToRoot();
         }
 
         private void ApplyLayoutForDesigner()

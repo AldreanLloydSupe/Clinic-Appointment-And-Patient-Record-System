@@ -21,9 +21,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System
             Close();
         }
 
-        private void registerButton_Click(object sender, EventArgs e)
+        private async void registerButton_Click(object sender, EventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(fullNameTextBox.Text) ||
+            if (string.IsNullOrWhiteSpace(firstNameTextBox.Text) ||
+                string.IsNullOrWhiteSpace(lastNameTextBox.Text) ||
                 string.IsNullOrWhiteSpace(contactNumberTextBox.Text) ||
                 string.IsNullOrWhiteSpace(usernameTextBox.Text) ||
                 string.IsNullOrWhiteSpace(passwordTextBox.Text))
@@ -40,17 +41,26 @@ namespace Clinic_Appoinment_And_Patient_Record_System
 
             try
             {
-                ClinicServices.Patients.RegisterAsync(
-                    fullNameTextBox.Text,
+                registerButton.Enabled = false;
+                Cursor = Cursors.WaitCursor;
+
+                await ClinicServices.Patients.RegisterAsync(
+                    firstNameTextBox.Text,
+                    lastNameTextBox.Text,
                     usernameTextBox.Text,
                     contactNumberTextBox.Text,
-                    passwordTextBox.Text).GetAwaiter().GetResult();
+                    passwordTextBox.Text);
                 MessageBox.Show("Patient account created. You can now log in.", "Registration complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 Close();
             }
             catch (Exception ex)
             {
                 MessageBox.Show($"The account could not be created. Check the database connection or email address.\n\n{ex.Message}", "Registration failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            finally
+            {
+                registerButton.Enabled = true;
+                Cursor = Cursors.Default;
             }
         }
     }

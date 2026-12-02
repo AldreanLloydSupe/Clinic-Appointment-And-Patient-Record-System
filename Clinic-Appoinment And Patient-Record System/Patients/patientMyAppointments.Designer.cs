@@ -349,6 +349,8 @@
             Controls.Add(sidebarPanel);
             Controls.Add(headerPanel);
             MinimumSize = new Size(850, 550);
+            FormBorderStyle = FormBorderStyle.Sizable;
+            MaximizeBox = true;
             Name = "patientMyAppointments";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Patient - My Appointments";

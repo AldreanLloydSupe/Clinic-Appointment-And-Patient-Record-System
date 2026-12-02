@@ -13,17 +13,16 @@ public sealed class PatientService
         this.repository = repository;
     }
 
-    public Task<long> RegisterAsync(string fullName, string email, string phone, string password, CancellationToken cancellationToken = default)
+    public Task<long> RegisterAsync(string firstName, string lastName, string email, string phone, string password, CancellationToken cancellationToken = default)
     {
-        var nameParts = fullName.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
-        if (nameParts.Length < 2) throw new ArgumentException("Enter the patient's first and last name.");
+        if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName)) throw new ArgumentException("Enter the patient's first and last name.");
         if (string.IsNullOrWhiteSpace(email)) throw new ArgumentException("Username/email is required.");
         if (password.Length < 8) throw new ArgumentException("Password must contain at least 8 characters.");
 
         var patient = new NewPatient(
             $"PAT-{Guid.NewGuid():N}"[..16].ToUpperInvariant(),
-            nameParts[0],
-            nameParts[1],
+            firstName.Trim(),
+            lastName.Trim(),
             email.Trim(),
             phone.Trim(),
             PasswordService.Hash(password));

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -16,6 +16,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
         public adminDashboard()
         {
             InitializeComponent();
+            roleLabel.Text = UserSession.RoleDisplay("Administrator", "Administrator");
             navigation = new FormNavigationService(this);
             dashboardButton.Click += DashboardButton_Click;
             patientsButton.Click += PatientsButton_Click;
@@ -33,27 +34,27 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
 
         private void PatientsButton_Click(object? sender, EventArgs e)
         {
-            navigation.OpenModal<patiendRecords>();
+            navigation.ShowPage<patiendRecords>();
         }
 
         private void AppointmentsButton_Click(object? sender, EventArgs e)
         {
-            navigation.OpenModal<adminAppointment>();
+            navigation.ShowPage<adminAppointment>();
         }
 
         private void VisitsButton_Click(object? sender, EventArgs e)
         {
-            navigation.OpenModal<adminVisits>();
+            navigation.ShowPage<adminVisits>();
         }
 
         private void BillingButton_Click(object? sender, EventArgs e)
         {
-            navigation.OpenModal<adminBilling>();
+            navigation.ShowPage<adminBilling>();
         }
 
         private void ReportsButton_Click(object? sender, EventArgs e)
         {
-            navigation.OpenModal<adminReports>();
+            navigation.ShowPage<adminReports>();
         }
 
         private void LogoutButton_Click(object? sender, EventArgs e)

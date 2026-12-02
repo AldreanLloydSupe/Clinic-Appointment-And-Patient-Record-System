@@ -258,6 +258,7 @@
             // contentPanel
             // 
             contentPanel.BackColor = Color.FromArgb(241, 243, 246);
+            contentPanel.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             contentPanel.Controls.Add(bookingPanel);
             contentPanel.Controls.Add(appointmentsPanel);
             contentPanel.Controls.Add(upcomingPanel);
@@ -292,6 +293,7 @@
             bookingPanel.Controls.Add(providerLabel);
             bookingPanel.Controls.Add(bookingTitleLabel);
             bookingPanel.Location = new Point(494, 124);
+            bookingPanel.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right;
             bookingPanel.Margin = new Padding(3, 4, 3, 4);
             bookingPanel.Name = "bookingPanel";
             bookingPanel.Size = new Size(416, 654);
@@ -472,6 +474,7 @@
             appointmentsPanel.Controls.Add(appointmentsGrid);
             appointmentsPanel.Controls.Add(appointmentsTitleLabel);
             appointmentsPanel.Location = new Point(14, 227);
+            appointmentsPanel.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
             appointmentsPanel.Margin = new Padding(3, 4, 3, 4);
             appointmentsPanel.Name = "appointmentsPanel";
             appointmentsPanel.Size = new Size(468, 551);
@@ -677,9 +680,10 @@
             Controls.Add(sidebarPanel);
             Controls.Add(headerPanel);
             Font = new Font("Segoe UI", 9F);
-            FormBorderStyle = FormBorderStyle.FixedSingle;
+            FormBorderStyle = FormBorderStyle.Sizable;
             Margin = new Padding(3, 4, 3, 4);
-            MaximizeBox = false;
+            MaximizeBox = true;
+            MinimumSize = new Size(850, 550);
             Name = "patientDashboard";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Patient Dashboard";

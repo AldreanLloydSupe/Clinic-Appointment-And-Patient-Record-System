@@ -147,12 +147,13 @@
             // 
             // roleLabel
             // 
-            roleLabel.AutoSize = true;
+            roleLabel.AutoSize = false;
             roleLabel.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             roleLabel.ForeColor = Color.White;
-            roleLabel.Location = new Point(833, 9);
+            roleLabel.Location = new Point(600, 7);
             roleLabel.Name = "roleLabel";
-            roleLabel.Size = new Size(115, 15);
+            roleLabel.Size = new Size(340, 20);
+            roleLabel.TextAlign = ContentAlignment.MiddleRight;
             roleLabel.TabIndex = 1;
             roleLabel.Text = "Role: Administrator";
             // 
@@ -605,13 +606,14 @@
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.FromArgb(241, 243, 246);
             ClientSize = new Size(958, 600);
+            MinimumSize = new Size(958, 600);
             Controls.Add(profilePanel);
             Controls.Add(searchPanel);
             Controls.Add(navigationPanel);
             Controls.Add(headerPanel);
             Font = new Font("Segoe UI", 9F);
-            FormBorderStyle = FormBorderStyle.FixedSingle;
-            MaximizeBox = false;
+            FormBorderStyle = FormBorderStyle.Sizable;
+            MaximizeBox = true;
             Name = "patiendRecords";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Patient Records";

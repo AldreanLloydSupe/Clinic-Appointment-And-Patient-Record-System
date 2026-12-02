@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -11,11 +11,19 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
 {
     public partial class patientBookAppointment : Form
     {
+        private readonly IFormNavigation navigation;
         private Button? selectedTimeButton;
 
         public patientBookAppointment()
         {
             InitializeComponent();
+            navigation = new FormNavigationService(this);
+            welcomeLabel.Text = UserSession.WelcomeDisplay("Patient");
+            dashboardButton.Click += (_, _) => navigation.ReturnToRoot();
+            bookAppointmentButton.Click += (_, _) => Activate();
+            myAppointmentsButton.Click += (_, _) => navigation.ShowPage<patientMyAppointments>();
+            myProfileButton.Click += (_, _) => navigation.ShowPage<patientProfile>();
+            logoutButton.Click += (_, _) => Close();
 
             foreach (Button timeButton in new[]
             {
@@ -61,7 +69,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
             }
         }
 
-        private void requestAppointmentButton_Click(object? sender, EventArgs e)
+        private async void requestAppointmentButton_Click(object? sender, EventArgs e)
         {
             if (selectedTimeButton == null)
             {
@@ -82,6 +90,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
 
             try
             {
+                requestAppointmentButton.Enabled = false;
+                clearButton.Enabled = false;
+                Cursor = Cursors.WaitCursor;
+
                 var appointment = new NewAppointment(
                     "CURRENT_PATIENT",
                     "Current patient",
@@ -91,13 +103,19 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
                     selectedTimeButton.Text,
                     reasonTextBox.Text.Trim());
 
-                ClinicServices.Appointments.RequestAsync(appointment).GetAwaiter().GetResult();
+                await ClinicServices.Appointments.RequestAsync(appointment);
                 MessageBox.Show("Your appointment request has been saved.", "Request submitted", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 clearButton.PerformClick();
             }
             catch (Exception ex)
             {
                 MessageBox.Show($"The appointment could not be saved. Check the database connection.\n\n{ex.Message}", "Database unavailable", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            finally
+            {
+                requestAppointmentButton.Enabled = true;
+                clearButton.Enabled = true;
+                Cursor = Cursors.Default;
             }
         }
 

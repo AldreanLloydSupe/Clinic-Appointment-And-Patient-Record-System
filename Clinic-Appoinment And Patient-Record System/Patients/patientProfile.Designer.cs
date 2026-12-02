@@ -418,6 +418,8 @@
             Controls.Add(sidebarPanel);
             Controls.Add(headerPanel);
             MinimumSize = new Size(850, 550);
+            FormBorderStyle = FormBorderStyle.Sizable;
+            MaximizeBox = true;
             Name = "patientProfile";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Patient - My Profile";

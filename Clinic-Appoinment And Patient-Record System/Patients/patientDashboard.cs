@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -11,32 +11,22 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
 {
     public partial class patientDashboard : Form
     {
+        private readonly IFormNavigation navigation;
+
         public patientDashboard()
         {
             InitializeComponent();
-            var patient = PatientSession.Current;
-            if (patient != null)
-            {
-                welcomeLabel.Text = $"Welcome, {patient.FullName}";
-            }
+            navigation = new FormNavigationService(this);
+            welcomeLabel.Text = UserSession.WelcomeDisplay("Patient");
+            dashboardButton.Click += (_, _) => Activate();
+            bookAppointmentButton.Click += (_, _) => navigation.ShowPage<patientBookAppointment>();
+            myAppointmentsButton.Click += (_, _) => navigation.ShowPage<patientMyAppointments>();
+            myProfileButton.Click += (_, _) => navigation.ShowPage<patientProfile>();
+            logoutButton.Click += (_, _) => Close();
         }
 
         private void bookAppointmentButton_Click(object sender, EventArgs e)
         {
-            FormNavigationService navigation = new(this);
-            navigation.OpenModal<patientBookAppointment>();
-        }
-
-        private void myAppointmentsButton_Click(object sender, EventArgs e)
-        {
-            FormNavigationService navigation = new(this);
-            navigation.OpenModal<patientMyAppointments>();
-        }
-
-        private void myProfileButton_Click(object sender, EventArgs e)
-        {
-            FormNavigationService navigation = new(this);
-            navigation.OpenModal<patientProfile>();
         }
     }
 }

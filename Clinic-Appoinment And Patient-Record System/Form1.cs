@@ -14,21 +14,29 @@ namespace Clinic_Appoinment_And_Patient_Record_System
             registerButton.Click += RegisterButton_Click;
         }
 
-        private void LoginButton_Click(object? sender, EventArgs e)
+        private async void LoginButton_Click(object? sender, EventArgs e)
         {
+            loginButton.Enabled = false;
+            registerButton.Enabled = false;
+            Cursor = Cursors.WaitCursor;
+
+            try
+            {
             if (adminAuthenticator.Authenticate(usernameTextBox.Text, passwordTextBox.Text))
             {
-                Navigation.OpenModal<adminDashboard>();
+                UserSession.Current = new AuthenticatedUser("admin", "Administrator", "Administrator");
+                Navigation.ShowPage<adminDashboard>();
                 return;
             }
 
             try
             {
-                var patient = ClinicServices.Patients.AuthenticateAsync(usernameTextBox.Text, passwordTextBox.Text).GetAwaiter().GetResult();
+                var patient = await ClinicServices.Patients.AuthenticateAsync(usernameTextBox.Text, passwordTextBox.Text);
                 if (patient != null)
                 {
                     PatientSession.Current = patient;
-                    Navigation.OpenModal<patientDashboard>();
+                    UserSession.Current = new AuthenticatedUser(patient.PatientCode, patient.FullName, "Patient");
+                    Navigation.ShowPage<patientDashboard>();
                     return;
                 }
             }
@@ -45,11 +53,23 @@ namespace Clinic_Appoinment_And_Patient_Record_System
                 "Login failed",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
+            }
+            catch (Exception ex)
+            {
+                passwordTextBox.Clear();
+                MessageBox.Show($"Login could not connect to the database.\n\n{ex.Message}", "Database unavailable", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            finally
+            {
+                loginButton.Enabled = true;
+                registerButton.Enabled = true;
+                Cursor = Cursors.Default;
+            }
         }
 
         private void RegisterButton_Click(object? sender, EventArgs e)
         {
-            Navigation.OpenModal<Signup>();
+            Navigation.ShowPage<Signup>();
         }
 
         private void loginButton_Click_1(object sender, EventArgs e)

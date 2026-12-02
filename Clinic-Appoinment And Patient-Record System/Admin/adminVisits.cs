@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -16,13 +16,14 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
         public adminVisits()
         {
             InitializeComponent();
+            roleLabel.Text = UserSession.RoleDisplay("Administrator", "Administrator");
             navigation = new FormNavigationService(this);
-            dashboardButton.Click += (_, _) => Close();
-            patientsButton.Click += (_, _) => navigation.OpenModal<patiendRecords>();
-            appointmentsButton.Click += (_, _) => navigation.OpenModal<adminAppointment>();
+            dashboardButton.Click += (_, _) => navigation.ReturnToRoot();
+            patientsButton.Click += (_, _) => navigation.ShowPage<patiendRecords>();
+            appointmentsButton.Click += (_, _) => navigation.ShowPage<adminAppointment>();
             visitsButton.Click += (_, _) => Activate();
-            billingButton.Click += (_, _) => navigation.OpenModal<adminBilling>();
-            reportsButton.Click += (_, _) => navigation.OpenModal<adminReports>();
+            billingButton.Click += (_, _) => navigation.ShowPage<adminBilling>();
+            reportsButton.Click += (_, _) => navigation.ShowPage<adminReports>();
             queueGrid.SelectionChanged += QueueGrid_SelectionChanged;
             saveDraftButton.Click += SaveDraftButton_Click;
             completeButton.Click += CompleteButton_Click;

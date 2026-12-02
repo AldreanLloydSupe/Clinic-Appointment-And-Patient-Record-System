@@ -230,6 +230,7 @@
             // availableTimesPanel
             // 
             availableTimesPanel.BackColor = Color.White;
+            availableTimesPanel.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             availableTimesPanel.BorderStyle = BorderStyle.FixedSingle;
             availableTimesPanel.Controls.Add(statusLabel);
             availableTimesPanel.Controls.Add(time1300Button);
@@ -336,6 +337,7 @@
             // bookingPanel
             // 
             bookingPanel.BackColor = Color.White;
+            bookingPanel.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
             bookingPanel.BorderStyle = BorderStyle.FixedSingle;
             bookingPanel.Controls.Add(clearButton);
             bookingPanel.Controls.Add(requestAppointmentButton);
@@ -477,6 +479,8 @@
             Controls.Add(sidebarPanel);
             Controls.Add(headerPanel);
             MinimumSize = new Size(850, 550);
+            FormBorderStyle = FormBorderStyle.Sizable;
+            MaximizeBox = true;
             Name = "patientBookAppointment";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Patient - Book Appointment";

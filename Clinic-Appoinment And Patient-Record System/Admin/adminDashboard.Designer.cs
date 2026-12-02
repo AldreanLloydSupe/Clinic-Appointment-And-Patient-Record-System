@@ -58,334 +58,496 @@
         /// </summary>
         private void InitializeComponent()
         {
-            this.components = new System.ComponentModel.Container();
-            this.headerPanel = new System.Windows.Forms.Panel();
-            this.dashboardTitleLabel = new System.Windows.Forms.Label();
-            this.roleLabel = new System.Windows.Forms.Label();
-            this.navigationPanel = new System.Windows.Forms.Panel();
-            this.dashboardButton = new System.Windows.Forms.Button();
-            this.patientsButton = new System.Windows.Forms.Button();
-            this.appointmentsButton = new System.Windows.Forms.Button();
-            this.visitsButton = new System.Windows.Forms.Button();
-            this.billingButton = new System.Windows.Forms.Button();
-            this.reportsButton = new System.Windows.Forms.Button();
-            this.logoutButton = new System.Windows.Forms.Button();
-            this.summaryPanel = new System.Windows.Forms.Panel();
-            this.appointmentsSummaryPanel = new System.Windows.Forms.Panel();
-            this.patientsSummaryPanel = new System.Windows.Forms.Panel();
-            this.noShowsSummaryPanel = new System.Windows.Forms.Panel();
-            this.appointmentsCountLabel = new System.Windows.Forms.Label();
-            this.appointmentsTextLabel = new System.Windows.Forms.Label();
-            this.patientsCountLabel = new System.Windows.Forms.Label();
-            this.patientsTextLabel = new System.Windows.Forms.Label();
-            this.noShowsCountLabel = new System.Windows.Forms.Label();
-            this.noShowsTextLabel = new System.Windows.Forms.Label();
-            this.schedulePanel = new System.Windows.Forms.Panel();
-            this.scheduleTitleLabel = new System.Windows.Forms.Label();
-            this.scheduleGrid = new System.Windows.Forms.DataGridView();
-            this.checkInButton = new System.Windows.Forms.Button();
-            this.noShowButton = new System.Windows.Forms.Button();
-            this.providerQueuePanel = new System.Windows.Forms.Panel();
-            this.providerQueueTitleLabel = new System.Windows.Forms.Label();
-            this.providerQueueGrid = new System.Windows.Forms.DataGridView();
-            this.headerPanel.SuspendLayout();
-            this.navigationPanel.SuspendLayout();
-            this.summaryPanel.SuspendLayout();
-            this.appointmentsSummaryPanel.SuspendLayout();
-            this.patientsSummaryPanel.SuspendLayout();
-            this.noShowsSummaryPanel.SuspendLayout();
-            this.schedulePanel.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.scheduleGrid)).BeginInit();
-            this.providerQueuePanel.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.providerQueueGrid)).BeginInit();
-            this.SuspendLayout();
-            //
+            DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
+            headerPanel = new Panel();
+            roleLabel = new Label();
+            dashboardTitleLabel = new Label();
+            navigationPanel = new Panel();
+            reportsButton = new Button();
+            logoutButton = new Button();
+            billingButton = new Button();
+            visitsButton = new Button();
+            appointmentsButton = new Button();
+            patientsButton = new Button();
+            dashboardButton = new Button();
+            summaryPanel = new Panel();
+            noShowsSummaryPanel = new Panel();
+            noShowsTextLabel = new Label();
+            noShowsCountLabel = new Label();
+            patientsSummaryPanel = new Panel();
+            patientsTextLabel = new Label();
+            patientsCountLabel = new Label();
+            appointmentsSummaryPanel = new Panel();
+            appointmentsTextLabel = new Label();
+            appointmentsCountLabel = new Label();
+            schedulePanel = new Panel();
+            noShowButton = new Button();
+            checkInButton = new Button();
+            scheduleGrid = new DataGridView();
+            scheduleTitleLabel = new Label();
+            providerQueuePanel = new Panel();
+            providerQueueGrid = new DataGridView();
+            providerQueueTitleLabel = new Label();
+            dataGridViewTextBoxColumn1 = new DataGridViewTextBoxColumn();
+            dataGridViewTextBoxColumn2 = new DataGridViewTextBoxColumn();
+            dataGridViewTextBoxColumn3 = new DataGridViewTextBoxColumn();
+            dataGridViewTextBoxColumn4 = new DataGridViewTextBoxColumn();
+            dataGridViewTextBoxColumn5 = new DataGridViewTextBoxColumn();
+            dataGridViewTextBoxColumn6 = new DataGridViewTextBoxColumn();
+            dataGridViewTextBoxColumn7 = new DataGridViewTextBoxColumn();
+            headerPanel.SuspendLayout();
+            navigationPanel.SuspendLayout();
+            summaryPanel.SuspendLayout();
+            noShowsSummaryPanel.SuspendLayout();
+            patientsSummaryPanel.SuspendLayout();
+            appointmentsSummaryPanel.SuspendLayout();
+            schedulePanel.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)scheduleGrid).BeginInit();
+            providerQueuePanel.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)providerQueueGrid).BeginInit();
+            SuspendLayout();
+            // 
             // headerPanel
-            //
-            this.headerPanel.BackColor = System.Drawing.Color.FromArgb(35, 83, 125);
-            this.headerPanel.Controls.Add(this.roleLabel);
-            this.headerPanel.Controls.Add(this.dashboardTitleLabel);
-            this.headerPanel.Dock = System.Windows.Forms.DockStyle.Top;
-            this.headerPanel.Location = new System.Drawing.Point(0, 0);
-            this.headerPanel.Name = "headerPanel";
-            this.headerPanel.Size = new System.Drawing.Size(959, 35);
-            this.headerPanel.TabIndex = 0;
-            //
-            // dashboardTitleLabel
-            //
-            this.dashboardTitleLabel.AutoSize = true;
-            this.dashboardTitleLabel.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            this.dashboardTitleLabel.ForeColor = System.Drawing.Color.White;
-            this.dashboardTitleLabel.Location = new System.Drawing.Point(12, 9);
-            this.dashboardTitleLabel.Name = "dashboardTitleLabel";
-            this.dashboardTitleLabel.Size = new System.Drawing.Size(67, 15);
-            this.dashboardTitleLabel.TabIndex = 0;
-            this.dashboardTitleLabel.Text = "Dashboard";
-            //
+            // 
+            headerPanel.BackColor = Color.FromArgb(35, 83, 125);
+            headerPanel.Controls.Add(roleLabel);
+            headerPanel.Controls.Add(dashboardTitleLabel);
+            headerPanel.Dock = DockStyle.Top;
+            headerPanel.Location = new Point(0, 0);
+            headerPanel.Name = "headerPanel";
+            headerPanel.Size = new Size(959, 35);
+            headerPanel.TabIndex = 0;
+            // 
             // roleLabel
-            //
-            this.roleLabel.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right;
-            this.roleLabel.AutoSize = true;
-            this.roleLabel.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            this.roleLabel.ForeColor = System.Drawing.Color.White;
-            this.roleLabel.Location = new System.Drawing.Point(832, 9);
-            this.roleLabel.Name = "roleLabel";
-            this.roleLabel.Size = new System.Drawing.Size(115, 15);
-            this.roleLabel.TabIndex = 1;
-            this.roleLabel.Text = "Role: Administrator";
-            //
+            // 
+            roleLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            roleLabel.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            roleLabel.ForeColor = Color.White;
+            roleLabel.Location = new Point(12, 7);
+            roleLabel.Name = "roleLabel";
+            roleLabel.Size = new Size(340, 20);
+            roleLabel.TextAlign = ContentAlignment.MiddleLeft;
+            roleLabel.TabIndex = 1;
+            roleLabel.Text = "Role: Administrator";
+            // 
+            // dashboardTitleLabel
+            // 
+            dashboardTitleLabel.AutoSize = true;
+            dashboardTitleLabel.Visible = false;
+            dashboardTitleLabel.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            dashboardTitleLabel.ForeColor = Color.White;
+            dashboardTitleLabel.Location = new Point(12, 9);
+            dashboardTitleLabel.Name = "dashboardTitleLabel";
+            dashboardTitleLabel.Size = new Size(66, 15);
+            dashboardTitleLabel.TabIndex = 0;
+            dashboardTitleLabel.Text = "Dashboard";
+            // 
             // navigationPanel
-            //
-            this.navigationPanel.BackColor = System.Drawing.Color.White;
-            this.navigationPanel.Controls.Add(this.reportsButton);
-            this.navigationPanel.Controls.Add(this.logoutButton);
-            this.navigationPanel.Controls.Add(this.billingButton);
-            this.navigationPanel.Controls.Add(this.visitsButton);
-            this.navigationPanel.Controls.Add(this.appointmentsButton);
-            this.navigationPanel.Controls.Add(this.patientsButton);
-            this.navigationPanel.Controls.Add(this.dashboardButton);
-            this.navigationPanel.Dock = System.Windows.Forms.DockStyle.Top;
-            this.navigationPanel.Location = new System.Drawing.Point(0, 35);
-            this.navigationPanel.Name = "navigationPanel";
-            this.navigationPanel.Size = new System.Drawing.Size(959, 46);
-            this.navigationPanel.TabIndex = 1;
-            //
-            // navigation buttons
-            //
-            this.dashboardButton.BackColor = System.Drawing.Color.FromArgb(35, 83, 125);
-            this.dashboardButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.dashboardButton.ForeColor = System.Drawing.Color.White;
-            this.dashboardButton.Location = new System.Drawing.Point(12, 8);
-            this.dashboardButton.Size = new System.Drawing.Size(93, 30);
-            this.dashboardButton.Text = "Dashboard";
-            this.dashboardButton.UseVisualStyleBackColor = false;
-            this.patientsButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.patientsButton.ForeColor = System.Drawing.Color.FromArgb(0, 55, 105);
-            this.patientsButton.Location = new System.Drawing.Point(111, 8);
-            this.patientsButton.Size = new System.Drawing.Size(75, 30);
-            this.patientsButton.Text = "Patients";
-            this.appointmentsButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.appointmentsButton.ForeColor = System.Drawing.Color.FromArgb(0, 55, 105);
-            this.appointmentsButton.Location = new System.Drawing.Point(192, 8);
-            this.appointmentsButton.Size = new System.Drawing.Size(111, 30);
-            this.appointmentsButton.Text = "Appointments";
-            this.visitsButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.visitsButton.ForeColor = System.Drawing.Color.FromArgb(0, 55, 105);
-            this.visitsButton.Location = new System.Drawing.Point(309, 8);
-            this.visitsButton.Size = new System.Drawing.Size(60, 30);
-            this.visitsButton.Text = "Visits";
-            this.billingButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.billingButton.ForeColor = System.Drawing.Color.FromArgb(0, 55, 105);
-            this.billingButton.Location = new System.Drawing.Point(375, 8);
-            this.billingButton.Size = new System.Drawing.Size(64, 30);
-            this.billingButton.Text = "Billing";
-            this.reportsButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.reportsButton.ForeColor = System.Drawing.Color.FromArgb(0, 55, 105);
-            this.reportsButton.Location = new System.Drawing.Point(445, 8);
-            this.reportsButton.Size = new System.Drawing.Size(75, 30);
-            this.reportsButton.Text = "Reports";
-            this.logoutButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.logoutButton.ForeColor = System.Drawing.Color.FromArgb(0, 55, 105);
-            this.logoutButton.Location = new System.Drawing.Point(850, 8);
-            this.logoutButton.Name = "logoutButton";
-            this.logoutButton.Size = new System.Drawing.Size(90, 30);
-            this.logoutButton.TabIndex = 8;
-            this.logoutButton.Text = "Logout";
-            this.logoutButton.UseVisualStyleBackColor = true;
-            this.dashboardButton.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.dashboardButton.Name = "dashboardButton";
-            this.dashboardButton.TabIndex = 2;
-            this.dashboardButton.UseVisualStyleBackColor = false;
-            this.patientsButton.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.patientsButton.Name = "patientsButton";
-            this.patientsButton.TabIndex = 3;
-            this.patientsButton.UseVisualStyleBackColor = true;
-            this.appointmentsButton.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.appointmentsButton.Name = "appointmentsButton";
-            this.appointmentsButton.TabIndex = 4;
-            this.appointmentsButton.UseVisualStyleBackColor = true;
-            this.visitsButton.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.visitsButton.Name = "visitsButton";
-            this.visitsButton.TabIndex = 5;
-            this.visitsButton.UseVisualStyleBackColor = true;
-            this.billingButton.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.billingButton.Name = "billingButton";
-            this.billingButton.TabIndex = 6;
-            this.billingButton.UseVisualStyleBackColor = true;
-            this.reportsButton.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.reportsButton.Name = "reportsButton";
-            this.reportsButton.TabIndex = 7;
-            this.reportsButton.UseVisualStyleBackColor = true;
-            //
+            // 
+            navigationPanel.BackColor = Color.White;
+            navigationPanel.Controls.Add(reportsButton);
+            navigationPanel.Controls.Add(logoutButton);
+            navigationPanel.Controls.Add(billingButton);
+            navigationPanel.Controls.Add(visitsButton);
+            navigationPanel.Controls.Add(appointmentsButton);
+            navigationPanel.Controls.Add(patientsButton);
+            navigationPanel.Controls.Add(dashboardButton);
+            navigationPanel.Dock = DockStyle.Top;
+            navigationPanel.Location = new Point(0, 35);
+            navigationPanel.Name = "navigationPanel";
+            navigationPanel.Size = new Size(959, 46);
+            navigationPanel.TabIndex = 1;
+            // 
+            // reportsButton
+            // 
+            reportsButton.FlatStyle = FlatStyle.Flat;
+            reportsButton.Font = new Font("Segoe UI", 9F);
+            reportsButton.ForeColor = Color.FromArgb(0, 55, 105);
+            reportsButton.Location = new Point(445, 8);
+            reportsButton.Name = "reportsButton";
+            reportsButton.Size = new Size(75, 30);
+            reportsButton.TabIndex = 7;
+            reportsButton.Text = "Reports";
+            reportsButton.UseVisualStyleBackColor = true;
+            // 
+            // logoutButton
+            // 
+            logoutButton.FlatStyle = FlatStyle.Flat;
+            logoutButton.ForeColor = Color.FromArgb(0, 55, 105);
+            logoutButton.Location = new Point(850, 8);
+            logoutButton.Name = "logoutButton";
+            logoutButton.Size = new Size(90, 30);
+            logoutButton.TabIndex = 8;
+            logoutButton.Text = "Logout";
+            logoutButton.UseVisualStyleBackColor = true;
+            // 
+            // billingButton
+            // 
+            billingButton.FlatStyle = FlatStyle.Flat;
+            billingButton.Font = new Font("Segoe UI", 9F);
+            billingButton.ForeColor = Color.FromArgb(0, 55, 105);
+            billingButton.Location = new Point(375, 8);
+            billingButton.Name = "billingButton";
+            billingButton.Size = new Size(64, 30);
+            billingButton.TabIndex = 6;
+            billingButton.Text = "Billing";
+            billingButton.UseVisualStyleBackColor = true;
+            // 
+            // visitsButton
+            // 
+            visitsButton.FlatStyle = FlatStyle.Flat;
+            visitsButton.Font = new Font("Segoe UI", 9F);
+            visitsButton.ForeColor = Color.FromArgb(0, 55, 105);
+            visitsButton.Location = new Point(309, 8);
+            visitsButton.Name = "visitsButton";
+            visitsButton.Size = new Size(60, 30);
+            visitsButton.TabIndex = 5;
+            visitsButton.Text = "Visits";
+            visitsButton.UseVisualStyleBackColor = true;
+            // 
+            // appointmentsButton
+            // 
+            appointmentsButton.FlatStyle = FlatStyle.Flat;
+            appointmentsButton.Font = new Font("Segoe UI", 9F);
+            appointmentsButton.ForeColor = Color.FromArgb(0, 55, 105);
+            appointmentsButton.Location = new Point(192, 8);
+            appointmentsButton.Name = "appointmentsButton";
+            appointmentsButton.Size = new Size(111, 30);
+            appointmentsButton.TabIndex = 4;
+            appointmentsButton.Text = "Appointments";
+            appointmentsButton.UseVisualStyleBackColor = true;
+            // 
+            // patientsButton
+            // 
+            patientsButton.FlatStyle = FlatStyle.Flat;
+            patientsButton.Font = new Font("Segoe UI", 9F);
+            patientsButton.ForeColor = Color.FromArgb(0, 55, 105);
+            patientsButton.Location = new Point(111, 8);
+            patientsButton.Name = "patientsButton";
+            patientsButton.Size = new Size(75, 30);
+            patientsButton.TabIndex = 3;
+            patientsButton.Text = "Patients";
+            patientsButton.UseVisualStyleBackColor = true;
+            // 
+            // dashboardButton
+            // 
+            dashboardButton.BackColor = Color.FromArgb(35, 83, 125);
+            dashboardButton.FlatStyle = FlatStyle.Flat;
+            dashboardButton.Font = new Font("Segoe UI", 9F);
+            dashboardButton.ForeColor = Color.White;
+            dashboardButton.Location = new Point(12, 8);
+            dashboardButton.Name = "dashboardButton";
+            dashboardButton.Size = new Size(93, 30);
+            dashboardButton.TabIndex = 2;
+            dashboardButton.Text = "Dashboard";
+            dashboardButton.UseVisualStyleBackColor = false;
+            // 
             // summaryPanel
-            //
-            this.summaryPanel.Controls.Add(this.noShowsSummaryPanel);
-            this.summaryPanel.Controls.Add(this.patientsSummaryPanel);
-            this.summaryPanel.Controls.Add(this.appointmentsSummaryPanel);
-            this.summaryPanel.Location = new System.Drawing.Point(12, 94);
-            this.summaryPanel.Name = "summaryPanel";
-            this.summaryPanel.Size = new System.Drawing.Size(600, 74);
-            this.summaryPanel.TabIndex = 2;
-            //
-            // summary cards
-            //
-            this.appointmentsSummaryPanel.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            this.appointmentsSummaryPanel.Controls.Add(this.appointmentsTextLabel);
-            this.appointmentsSummaryPanel.Controls.Add(this.appointmentsCountLabel);
-            this.appointmentsSummaryPanel.Location = new System.Drawing.Point(0, 0);
-            this.appointmentsSummaryPanel.Size = new System.Drawing.Size(192, 74);
-            this.patientsSummaryPanel.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            this.patientsSummaryPanel.Controls.Add(this.patientsTextLabel);
-            this.patientsSummaryPanel.Controls.Add(this.patientsCountLabel);
-            this.patientsSummaryPanel.Location = new System.Drawing.Point(204, 0);
-            this.patientsSummaryPanel.Size = new System.Drawing.Size(192, 74);
-            this.noShowsSummaryPanel.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            this.noShowsSummaryPanel.Controls.Add(this.noShowsTextLabel);
-            this.noShowsSummaryPanel.Controls.Add(this.noShowsCountLabel);
-            this.noShowsSummaryPanel.Location = new System.Drawing.Point(408, 0);
-            this.noShowsSummaryPanel.Size = new System.Drawing.Size(192, 74);
-            this.appointmentsCountLabel.AutoSize = true;
-            this.appointmentsCountLabel.Font = new System.Drawing.Font("Segoe UI", 20F, System.Drawing.FontStyle.Bold);
-            this.appointmentsCountLabel.ForeColor = System.Drawing.Color.FromArgb(0, 55, 105);
-            this.appointmentsCountLabel.Location = new System.Drawing.Point(10, 10);
-            this.appointmentsCountLabel.Text = "0";
-            this.appointmentsTextLabel.AutoSize = true;
-            this.appointmentsTextLabel.ForeColor = System.Drawing.Color.FromArgb(0, 55, 105);
-            this.appointmentsTextLabel.Location = new System.Drawing.Point(10, 46);
-            this.appointmentsTextLabel.Text = "Appointments today";
-            this.patientsCountLabel.AutoSize = true;
-            this.patientsCountLabel.Font = new System.Drawing.Font("Segoe UI", 20F, System.Drawing.FontStyle.Bold);
-            this.patientsCountLabel.ForeColor = System.Drawing.Color.FromArgb(0, 55, 105);
-            this.patientsCountLabel.Location = new System.Drawing.Point(10, 10);
-            this.patientsCountLabel.Text = "0";
-            this.patientsTextLabel.AutoSize = true;
-            this.patientsTextLabel.ForeColor = System.Drawing.Color.FromArgb(0, 55, 105);
-            this.patientsTextLabel.Location = new System.Drawing.Point(10, 46);
-            this.patientsTextLabel.Text = "Patients waiting";
-            this.noShowsCountLabel.AutoSize = true;
-            this.noShowsCountLabel.Font = new System.Drawing.Font("Segoe UI", 20F, System.Drawing.FontStyle.Bold);
-            this.noShowsCountLabel.ForeColor = System.Drawing.Color.FromArgb(0, 55, 105);
-            this.noShowsCountLabel.Location = new System.Drawing.Point(10, 10);
-            this.noShowsCountLabel.Text = "0";
-            this.noShowsTextLabel.AutoSize = true;
-            this.noShowsTextLabel.ForeColor = System.Drawing.Color.FromArgb(0, 55, 105);
-            this.noShowsTextLabel.Location = new System.Drawing.Point(10, 46);
-            this.noShowsTextLabel.Text = "No-shows";
-            //
+            // 
+            summaryPanel.Controls.Add(noShowsSummaryPanel);
+            summaryPanel.Controls.Add(patientsSummaryPanel);
+            summaryPanel.Controls.Add(appointmentsSummaryPanel);
+            summaryPanel.Location = new Point(12, 94);
+            summaryPanel.Name = "summaryPanel";
+            summaryPanel.Size = new Size(600, 74);
+            summaryPanel.TabIndex = 2;
+            // 
+            // noShowsSummaryPanel
+            // 
+            noShowsSummaryPanel.BorderStyle = BorderStyle.FixedSingle;
+            noShowsSummaryPanel.Controls.Add(noShowsTextLabel);
+            noShowsSummaryPanel.Controls.Add(noShowsCountLabel);
+            noShowsSummaryPanel.Location = new Point(408, 0);
+            noShowsSummaryPanel.Name = "noShowsSummaryPanel";
+            noShowsSummaryPanel.Size = new Size(192, 74);
+            noShowsSummaryPanel.TabIndex = 0;
+            // 
+            // noShowsTextLabel
+            // 
+            noShowsTextLabel.AutoSize = true;
+            noShowsTextLabel.ForeColor = Color.FromArgb(0, 55, 105);
+            noShowsTextLabel.Location = new Point(10, 46);
+            noShowsTextLabel.Name = "noShowsTextLabel";
+            noShowsTextLabel.Size = new Size(61, 15);
+            noShowsTextLabel.TabIndex = 0;
+            noShowsTextLabel.Text = "No-shows";
+            // 
+            // noShowsCountLabel
+            // 
+            noShowsCountLabel.AutoSize = true;
+            noShowsCountLabel.Font = new Font("Segoe UI", 20F, FontStyle.Bold);
+            noShowsCountLabel.ForeColor = Color.FromArgb(0, 55, 105);
+            noShowsCountLabel.Location = new Point(10, 10);
+            noShowsCountLabel.Name = "noShowsCountLabel";
+            noShowsCountLabel.Size = new Size(33, 37);
+            noShowsCountLabel.TabIndex = 1;
+            noShowsCountLabel.Text = "0";
+            // 
+            // patientsSummaryPanel
+            // 
+            patientsSummaryPanel.BorderStyle = BorderStyle.FixedSingle;
+            patientsSummaryPanel.Controls.Add(patientsTextLabel);
+            patientsSummaryPanel.Controls.Add(patientsCountLabel);
+            patientsSummaryPanel.Location = new Point(204, 0);
+            patientsSummaryPanel.Name = "patientsSummaryPanel";
+            patientsSummaryPanel.Size = new Size(192, 74);
+            patientsSummaryPanel.TabIndex = 1;
+            // 
+            // patientsTextLabel
+            // 
+            patientsTextLabel.AutoSize = true;
+            patientsTextLabel.ForeColor = Color.FromArgb(0, 55, 105);
+            patientsTextLabel.Location = new Point(10, 46);
+            patientsTextLabel.Name = "patientsTextLabel";
+            patientsTextLabel.Size = new Size(91, 15);
+            patientsTextLabel.TabIndex = 0;
+            patientsTextLabel.Text = "Patients waiting";
+            // 
+            // patientsCountLabel
+            // 
+            patientsCountLabel.AutoSize = true;
+            patientsCountLabel.Font = new Font("Segoe UI", 20F, FontStyle.Bold);
+            patientsCountLabel.ForeColor = Color.FromArgb(0, 55, 105);
+            patientsCountLabel.Location = new Point(10, 10);
+            patientsCountLabel.Name = "patientsCountLabel";
+            patientsCountLabel.Size = new Size(33, 37);
+            patientsCountLabel.TabIndex = 1;
+            patientsCountLabel.Text = "0";
+            // 
+            // appointmentsSummaryPanel
+            // 
+            appointmentsSummaryPanel.BorderStyle = BorderStyle.FixedSingle;
+            appointmentsSummaryPanel.Controls.Add(appointmentsTextLabel);
+            appointmentsSummaryPanel.Controls.Add(appointmentsCountLabel);
+            appointmentsSummaryPanel.Location = new Point(0, 0);
+            appointmentsSummaryPanel.Name = "appointmentsSummaryPanel";
+            appointmentsSummaryPanel.Size = new Size(192, 74);
+            appointmentsSummaryPanel.TabIndex = 2;
+            // 
+            // appointmentsTextLabel
+            // 
+            appointmentsTextLabel.AutoSize = true;
+            appointmentsTextLabel.ForeColor = Color.FromArgb(0, 55, 105);
+            appointmentsTextLabel.Location = new Point(10, 46);
+            appointmentsTextLabel.Name = "appointmentsTextLabel";
+            appointmentsTextLabel.Size = new Size(116, 15);
+            appointmentsTextLabel.TabIndex = 0;
+            appointmentsTextLabel.Text = "Appointments today";
+            // 
+            // appointmentsCountLabel
+            // 
+            appointmentsCountLabel.AutoSize = true;
+            appointmentsCountLabel.Font = new Font("Segoe UI", 20F, FontStyle.Bold);
+            appointmentsCountLabel.ForeColor = Color.FromArgb(0, 55, 105);
+            appointmentsCountLabel.Location = new Point(10, 10);
+            appointmentsCountLabel.Name = "appointmentsCountLabel";
+            appointmentsCountLabel.Size = new Size(33, 37);
+            appointmentsCountLabel.TabIndex = 1;
+            appointmentsCountLabel.Text = "0";
+            // 
             // schedulePanel
-            //
-            this.schedulePanel.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            this.schedulePanel.Controls.Add(this.noShowButton);
-            this.schedulePanel.Controls.Add(this.checkInButton);
-            this.schedulePanel.Controls.Add(this.scheduleGrid);
-            this.schedulePanel.Controls.Add(this.scheduleTitleLabel);
-            this.schedulePanel.Location = new System.Drawing.Point(12, 180);
-            this.schedulePanel.Name = "schedulePanel";
-            this.schedulePanel.Size = new System.Drawing.Size(600, 408);
-            this.schedulePanel.TabIndex = 3;
-            this.scheduleTitleLabel.AutoSize = true;
-            this.scheduleTitleLabel.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            this.scheduleTitleLabel.ForeColor = System.Drawing.Color.FromArgb(0, 55, 105);
-            this.scheduleTitleLabel.Location = new System.Drawing.Point(10, 12);
-            this.scheduleTitleLabel.Text = "Today schedule";
-            this.scheduleGrid.AllowUserToAddRows = false;
-            this.scheduleGrid.AllowUserToDeleteRows = false;
-            this.scheduleGrid.AllowUserToResizeRows = false;
-            this.scheduleGrid.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
-            this.scheduleGrid.BackgroundColor = System.Drawing.Color.White;
-            this.scheduleGrid.BorderStyle = System.Windows.Forms.BorderStyle.None;
-            this.scheduleGrid.ColumnHeadersDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(218, 227, 237);
-            this.scheduleGrid.ColumnHeadersDefaultCellStyle.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            this.scheduleGrid.EnableHeadersVisualStyles = false;
-            this.scheduleGrid.Location = new System.Drawing.Point(10, 35);
-            this.scheduleGrid.ReadOnly = true;
-            this.scheduleGrid.RowHeadersVisible = false;
-            this.scheduleGrid.Size = new System.Drawing.Size(578, 141);
-            this.scheduleGrid.TabIndex = 1;
-            this.scheduleGrid.Columns.Add("Time", "Time");
-            this.scheduleGrid.Columns.Add("Patient", "Patient");
-            this.scheduleGrid.Columns.Add("Provider", "Provider");
-            this.scheduleGrid.Columns.Add("Status", "Status");
-            this.checkInButton.BackColor = System.Drawing.Color.FromArgb(35, 83, 125);
-            this.checkInButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.checkInButton.ForeColor = System.Drawing.Color.White;
-            this.checkInButton.Location = new System.Drawing.Point(10, 184);
-            this.checkInButton.Size = new System.Drawing.Size(79, 30);
-            this.checkInButton.Text = "Check in";
-            this.checkInButton.UseVisualStyleBackColor = false;
-            this.noShowButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.noShowButton.ForeColor = System.Drawing.Color.FromArgb(0, 55, 105);
-            this.noShowButton.Location = new System.Drawing.Point(98, 184);
-            this.noShowButton.Size = new System.Drawing.Size(113, 30);
-            this.noShowButton.Text = "Mark no-show";
-            //
+            // 
+            schedulePanel.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            schedulePanel.BorderStyle = BorderStyle.FixedSingle;
+            schedulePanel.Controls.Add(noShowButton);
+            schedulePanel.Controls.Add(checkInButton);
+            schedulePanel.Controls.Add(scheduleGrid);
+            schedulePanel.Controls.Add(scheduleTitleLabel);
+            schedulePanel.Location = new Point(12, 180);
+            schedulePanel.Name = "schedulePanel";
+            schedulePanel.Size = new Size(600, 408);
+            schedulePanel.TabIndex = 3;
+            // 
+            // noShowButton
+            // 
+            noShowButton.FlatStyle = FlatStyle.Flat;
+            noShowButton.ForeColor = Color.FromArgb(0, 55, 105);
+            noShowButton.Location = new Point(98, 184);
+            noShowButton.Name = "noShowButton";
+            noShowButton.Size = new Size(113, 30);
+            noShowButton.TabIndex = 0;
+            noShowButton.Text = "Mark no-show";
+            // 
+            // checkInButton
+            // 
+            checkInButton.BackColor = Color.FromArgb(35, 83, 125);
+            checkInButton.FlatStyle = FlatStyle.Flat;
+            checkInButton.ForeColor = Color.White;
+            checkInButton.Location = new Point(10, 184);
+            checkInButton.Name = "checkInButton";
+            checkInButton.Size = new Size(79, 30);
+            checkInButton.TabIndex = 1;
+            checkInButton.Text = "Check in";
+            checkInButton.UseVisualStyleBackColor = false;
+            // 
+            // scheduleGrid
+            // 
+            scheduleGrid.AllowUserToAddRows = false;
+            scheduleGrid.AllowUserToDeleteRows = false;
+            scheduleGrid.AllowUserToResizeRows = false;
+            scheduleGrid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            scheduleGrid.BackgroundColor = Color.White;
+            scheduleGrid.BorderStyle = BorderStyle.None;
+            dataGridViewCellStyle1.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle1.BackColor = Color.FromArgb(218, 227, 237);
+            dataGridViewCellStyle1.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            dataGridViewCellStyle1.ForeColor = SystemColors.WindowText;
+            dataGridViewCellStyle1.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle1.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle1.WrapMode = DataGridViewTriState.True;
+            scheduleGrid.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
+            scheduleGrid.Columns.AddRange(new DataGridViewColumn[] { dataGridViewTextBoxColumn4, dataGridViewTextBoxColumn5, dataGridViewTextBoxColumn6, dataGridViewTextBoxColumn7 });
+            scheduleGrid.EnableHeadersVisualStyles = false;
+            scheduleGrid.Location = new Point(10, 35);
+            scheduleGrid.Name = "scheduleGrid";
+            scheduleGrid.ReadOnly = true;
+            scheduleGrid.RowHeadersVisible = false;
+            scheduleGrid.Size = new Size(578, 141);
+            scheduleGrid.TabIndex = 1;
+            // 
+            // scheduleTitleLabel
+            // 
+            scheduleTitleLabel.AutoSize = true;
+            scheduleTitleLabel.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            scheduleTitleLabel.ForeColor = Color.FromArgb(0, 55, 105);
+            scheduleTitleLabel.Location = new Point(10, 12);
+            scheduleTitleLabel.Name = "scheduleTitleLabel";
+            scheduleTitleLabel.Size = new Size(91, 15);
+            scheduleTitleLabel.TabIndex = 2;
+            scheduleTitleLabel.Text = "Today schedule";
+            // 
             // providerQueuePanel
-            //
-            this.providerQueuePanel.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            this.providerQueuePanel.Controls.Add(this.providerQueueGrid);
-            this.providerQueuePanel.Controls.Add(this.providerQueueTitleLabel);
-            this.providerQueuePanel.Location = new System.Drawing.Point(624, 94);
-            this.providerQueuePanel.Name = "providerQueuePanel";
-            this.providerQueuePanel.Size = new System.Drawing.Size(322, 494);
-            this.providerQueuePanel.TabIndex = 4;
-            this.providerQueueTitleLabel.AutoSize = true;
-            this.providerQueueTitleLabel.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            this.providerQueueTitleLabel.ForeColor = System.Drawing.Color.FromArgb(0, 55, 105);
-            this.providerQueueTitleLabel.Location = new System.Drawing.Point(10, 12);
-            this.providerQueueTitleLabel.Text = "Provider queue";
-            this.providerQueueGrid.AllowUserToAddRows = false;
-            this.providerQueueGrid.AllowUserToDeleteRows = false;
-            this.providerQueueGrid.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
-            this.providerQueueGrid.BackgroundColor = System.Drawing.Color.White;
-            this.providerQueueGrid.BorderStyle = System.Windows.Forms.BorderStyle.None;
-            this.providerQueueGrid.ColumnHeadersDefaultCellStyle.BackColor = System.Drawing.Color.FromArgb(218, 227, 237);
-            this.providerQueueGrid.ColumnHeadersDefaultCellStyle.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            this.providerQueueGrid.EnableHeadersVisualStyles = false;
-            this.providerQueueGrid.Location = new System.Drawing.Point(10, 35);
-            this.providerQueueGrid.ReadOnly = true;
-            this.providerQueueGrid.RowHeadersVisible = false;
-            this.providerQueueGrid.Size = new System.Drawing.Size(300, 85);
-            this.providerQueueGrid.TabIndex = 1;
-            this.providerQueueGrid.Columns.Add("Number", "#");
-            this.providerQueueGrid.Columns.Add("Patient", "Patient");
-            this.providerQueueGrid.Columns.Add("Arrived", "Arrived");
-            //
+            // 
+            providerQueuePanel.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right;
+            providerQueuePanel.BorderStyle = BorderStyle.FixedSingle;
+            providerQueuePanel.Controls.Add(providerQueueGrid);
+            providerQueuePanel.Controls.Add(providerQueueTitleLabel);
+            providerQueuePanel.Location = new Point(624, 94);
+            providerQueuePanel.Name = "providerQueuePanel";
+            providerQueuePanel.Size = new Size(322, 494);
+            providerQueuePanel.TabIndex = 4;
+            // 
+            // providerQueueGrid
+            // 
+            providerQueueGrid.AllowUserToAddRows = false;
+            providerQueueGrid.AllowUserToDeleteRows = false;
+            providerQueueGrid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            providerQueueGrid.BackgroundColor = Color.White;
+            providerQueueGrid.BorderStyle = BorderStyle.None;
+            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle2.BackColor = Color.FromArgb(218, 227, 237);
+            dataGridViewCellStyle2.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            dataGridViewCellStyle2.ForeColor = SystemColors.WindowText;
+            dataGridViewCellStyle2.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle2.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle2.WrapMode = DataGridViewTriState.True;
+            providerQueueGrid.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
+            providerQueueGrid.Columns.AddRange(new DataGridViewColumn[] { dataGridViewTextBoxColumn1, dataGridViewTextBoxColumn2, dataGridViewTextBoxColumn3 });
+            providerQueueGrid.EnableHeadersVisualStyles = false;
+            providerQueueGrid.Location = new Point(10, 35);
+            providerQueueGrid.Name = "providerQueueGrid";
+            providerQueueGrid.ReadOnly = true;
+            providerQueueGrid.RowHeadersVisible = false;
+            providerQueueGrid.Size = new Size(300, 85);
+            providerQueueGrid.TabIndex = 1;
+            // 
+            // providerQueueTitleLabel
+            // 
+            providerQueueTitleLabel.AutoSize = true;
+            providerQueueTitleLabel.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            providerQueueTitleLabel.ForeColor = Color.FromArgb(0, 55, 105);
+            providerQueueTitleLabel.Location = new Point(10, 12);
+            providerQueueTitleLabel.Name = "providerQueueTitleLabel";
+            providerQueueTitleLabel.Size = new Size(93, 15);
+            providerQueueTitleLabel.TabIndex = 2;
+            providerQueueTitleLabel.Text = "Provider queue";
+            // 
+            // dataGridViewTextBoxColumn1
+            // 
+            dataGridViewTextBoxColumn1.HeaderText = "#";
+            dataGridViewTextBoxColumn1.Name = "dataGridViewTextBoxColumn1";
+            dataGridViewTextBoxColumn1.ReadOnly = true;
+            // 
+            // dataGridViewTextBoxColumn2
+            // 
+            dataGridViewTextBoxColumn2.HeaderText = "Patient";
+            dataGridViewTextBoxColumn2.Name = "dataGridViewTextBoxColumn2";
+            dataGridViewTextBoxColumn2.ReadOnly = true;
+            // 
+            // dataGridViewTextBoxColumn3
+            // 
+            dataGridViewTextBoxColumn3.HeaderText = "Arrived";
+            dataGridViewTextBoxColumn3.Name = "dataGridViewTextBoxColumn3";
+            dataGridViewTextBoxColumn3.ReadOnly = true;
+            // 
+            // dataGridViewTextBoxColumn4
+            // 
+            dataGridViewTextBoxColumn4.HeaderText = "Time";
+            dataGridViewTextBoxColumn4.Name = "dataGridViewTextBoxColumn4";
+            dataGridViewTextBoxColumn4.ReadOnly = true;
+            // 
+            // dataGridViewTextBoxColumn5
+            // 
+            dataGridViewTextBoxColumn5.HeaderText = "Patient";
+            dataGridViewTextBoxColumn5.Name = "dataGridViewTextBoxColumn5";
+            dataGridViewTextBoxColumn5.ReadOnly = true;
+            // 
+            // dataGridViewTextBoxColumn6
+            // 
+            dataGridViewTextBoxColumn6.HeaderText = "Provider";
+            dataGridViewTextBoxColumn6.Name = "dataGridViewTextBoxColumn6";
+            dataGridViewTextBoxColumn6.ReadOnly = true;
+            // 
+            // dataGridViewTextBoxColumn7
+            // 
+            dataGridViewTextBoxColumn7.HeaderText = "Status";
+            dataGridViewTextBoxColumn7.Name = "dataGridViewTextBoxColumn7";
+            dataGridViewTextBoxColumn7.ReadOnly = true;
+            // 
             // adminDashboard
-            //
-            this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.BackColor = System.Drawing.Color.FromArgb(241, 243, 246);
-            this.ClientSize = new System.Drawing.Size(959, 604);
-            this.Controls.Add(this.providerQueuePanel);
-            this.Controls.Add(this.schedulePanel);
-            this.Controls.Add(this.summaryPanel);
-            this.Controls.Add(this.navigationPanel);
-            this.Controls.Add(this.headerPanel);
-            this.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
-            this.MaximizeBox = false;
-            this.Name = "adminDashboard";
-            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
-            this.Text = "Dashboard";
-            this.headerPanel.ResumeLayout(false);
-            this.headerPanel.PerformLayout();
-            this.navigationPanel.ResumeLayout(false);
-            this.summaryPanel.ResumeLayout(false);
-            this.appointmentsSummaryPanel.ResumeLayout(false);
-            this.appointmentsSummaryPanel.PerformLayout();
-            this.patientsSummaryPanel.ResumeLayout(false);
-            this.patientsSummaryPanel.PerformLayout();
-            this.noShowsSummaryPanel.ResumeLayout(false);
-            this.noShowsSummaryPanel.PerformLayout();
-            this.schedulePanel.ResumeLayout(false);
-            this.schedulePanel.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.scheduleGrid)).EndInit();
-            this.providerQueuePanel.ResumeLayout(false);
-            this.providerQueuePanel.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.providerQueueGrid)).EndInit();
-            this.ResumeLayout(false);
+            // 
+            AutoScaleDimensions = new SizeF(7F, 15F);
+            AutoScaleMode = AutoScaleMode.Font;
+            BackColor = Color.FromArgb(241, 243, 246);
+            ClientSize = new Size(959, 604);
+            Controls.Add(providerQueuePanel);
+            Controls.Add(schedulePanel);
+            Controls.Add(summaryPanel);
+            Controls.Add(navigationPanel);
+            Controls.Add(headerPanel);
+            Font = new Font("Segoe UI", 9F);
+            MinimumSize = new Size(959, 604);
+            Name = "adminDashboard";
+            StartPosition = FormStartPosition.CenterScreen;
+            Text = "Dashboard";
+            headerPanel.ResumeLayout(false);
+            headerPanel.PerformLayout();
+            navigationPanel.ResumeLayout(false);
+            summaryPanel.ResumeLayout(false);
+            noShowsSummaryPanel.ResumeLayout(false);
+            noShowsSummaryPanel.PerformLayout();
+            patientsSummaryPanel.ResumeLayout(false);
+            patientsSummaryPanel.PerformLayout();
+            appointmentsSummaryPanel.ResumeLayout(false);
+            appointmentsSummaryPanel.PerformLayout();
+            schedulePanel.ResumeLayout(false);
+            schedulePanel.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)scheduleGrid).EndInit();
+            providerQueuePanel.ResumeLayout(false);
+            providerQueuePanel.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)providerQueueGrid).EndInit();
+            ResumeLayout(false);
         }
 
         #endregion
+
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn4;
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn5;
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn6;
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn7;
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn1;
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn2;
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn3;
     }
 }
