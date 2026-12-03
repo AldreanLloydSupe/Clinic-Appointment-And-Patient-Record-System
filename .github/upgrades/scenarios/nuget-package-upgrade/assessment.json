@@ -1,0 +1,98 @@
+{
+  "settings": {
+    "components": {
+      "code": true,
+      "binaries": false
+    },
+    "targetId": ""
+  },
+  "analysisStartTime": "2026-12-03T07:11:05.0458675Z",
+  "analysisEndTime": "2026-12-03T07:11:07.752464Z",
+  "privacyModeHelpUrl": "https://go.microsoft.com/fwlink/?linkid=2270980",
+  "stats": {
+    "summary": {
+      "projects": 1,
+      "issues": 1,
+      "incidents": 1,
+      "effort": 0
+    },
+    "charts": {
+      "severity": {
+        "Mandatory": 0,
+        "Optional": 0,
+        "Potential": 0,
+        "Information": 1
+      },
+      "category": {
+        "Pkg": 1
+      }
+    }
+  },
+  "projects": [
+    {
+      "path": "Clinic-Appoinment And Patient-Record System\\Clinic-Appoinment And Patient-Record System.csproj",
+      "startingProject": true,
+      "issues": 1,
+      "storyPoints": 0,
+      "properties": {
+        "appName": "Clinic-Appoinment And Patient-Record System",
+        "projectKind": "WinForms",
+        "frameworks": [
+          "net10.0-windows"
+        ],
+        "languages": [
+          "C#"
+        ],
+        "tools": [
+          "MSBuild"
+        ],
+        "isSdkStyle": true,
+        "isTestProject": false,
+        "numberOfFiles": 65,
+        "numberOfCodeFiles": 49,
+        "linesTotal": 7894,
+        "linesOfCode": 5974,
+        "totalApiScanned": 0,
+        "minLinesOfCodeToChange": 0,
+        "maxLinesOfCodeToChange": 0
+      },
+      "ruleInstances": [
+        {
+          "incidentId": "671d7b5d-41ab-46e2-a2f9-d5df0c5658f5",
+          "ruleId": "Pkg.0001",
+          "description": "Project references \u0027MySqlConnector\u0027 2.4.0; proposed upgrade to 3.0.0.",
+          "projectPath": "Clinic-Appoinment And Patient-Record System\\Clinic-Appoinment And Patient-Record System.csproj",
+          "state": "Active",
+          "location": {
+            "snippetModel": {
+              "unrestricted": "MySqlConnector, 2.4.0",
+              "protected": "MySqlConnector, 2.4.0"
+            },
+            "kind": "File",
+            "path": "Clinic-Appoinment And Patient-Record System\\Clinic-Appoinment And Patient-Record System.csproj",
+            "snippet": "MySqlConnector, 2.4.0",
+            "protectedSnippet": "MySqlConnector, 2.4.0",
+            "label": "MySqlConnector 2.4.0",
+            "properties": {
+              "PackageId": "MySqlConnector",
+              "PackageVersion": "2.4.0",
+              "PackageNewVersion": "3.0.0",
+              "PackageReplacements": null
+            }
+          }
+        }
+      ],
+      "features": []
+    }
+  ],
+  "rules": {
+    "Pkg.0001": {
+      "id": "Pkg.0001",
+      "isFeature": false,
+      "description": "Project references a package included in this upgrade.\n\nThe project references one of the packages being upgraded. This finding records the reference (current and proposed version) so the assessment lists every affected project even when no breaking API changes were detected.",
+      "label": "Project references an upgraded package",
+      "severity": "Information",
+      "effort": 0
+    }
+  }
+}

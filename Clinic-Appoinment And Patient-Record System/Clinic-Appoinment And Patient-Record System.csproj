@@ -10,7 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="MySqlConnector" Version="2.4.0" />
+    <PackageReference Include="MySqlConnector" Version="3.0.0" />
     <Folder Include="Clinic-Appoinment And Patient-Record System\Admin-Services\" />
     <Folder Include="Clinic-Appoinment And Patient-Record System\Admin\" />
   </ItemGroup>
