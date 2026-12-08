@@ -1,42 +1,79 @@
-﻿namespace Clinic_Appoinment_And_Patient_Record_System.Admin
+using System.ComponentModel;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace Clinic_Appoinment_And_Patient_Record_System.Admin
 {
     partial class adminReports
     {
+        private IContainer components = null;
+        private Panel sidebarPanel;
+        private Panel brandPanel;
+        private Panel profilePanel;
+        private Panel mainPanel;
         private Panel headerPanel;
-        private Label titleLabel;
-        private Label roleLabel;
-        private Panel navigationPanel;
-        private Button dashboardButton;
-        private Button patientsButton;
-        private Button appointmentsButton;
-        private Button visitsButton;
-        private Button billingButton;
-        private Button reportsButton;
+        private Panel contentPanel;
         private Panel filterPanel;
+        private Panel appointmentsPanel;
+        private Panel cancellationsPanel;
+        private Panel billingPanel;
+        private Panel visitsPanel;
+        private FlowLayoutPanel navigationPanel;
+        private TableLayoutPanel contentLayout;
+        private TableLayoutPanel reportsLayout;
+        private TableLayoutPanel filterLayout;
+        private TableLayoutPanel cancellationChartLayout;
+        private Label clinicNameLabel;
+        private Label pageTitleLabel;
+        private Label dateLabel;
+        private Label adminNameLabel;
+        private Label roleLabel;
+        private Label filtersTitleLabel;
         private Label fromLabel;
         private Label toLabel;
         private Label providerLabel;
+        private Label appointmentsTitleLabel;
+        private Label cancellationsTitleLabel;
+        private Label billingTitleLabel;
+        private Label visitsTitleLabel;
+        private Button dashboardButton;
+        private Button usersButton;
+        private Button providersButton;
+        private Button settingsButton;
+        private Button reportsButton;
+        private Button accessLogButton;
+        private Button logoutButton;
+        private Button runButton;
+        private Button exportCsvButton;
+        private Button exportPdfButton;
         private DateTimePicker fromDatePicker;
         private DateTimePicker toDatePicker;
         private ComboBox providerComboBox;
-        private Button runButton;
-        private Button exportButton;
-        private Button printButton;
-        private Panel appointmentsPanel;
-        private Label appointmentsTitleLabel;
         private DataGridView appointmentsGrid;
-        private Panel billingPanel;
-        private Label billingTitleLabel;
         private DataGridView billingGrid;
-        /// <summary>
-        /// Required designer variable.
-        /// </summary>
-        private System.ComponentModel.IContainer components = null;
+        private DataGridView visitsGrid;
+        private Label mondayLabel;
+        private Label tuesdayLabel;
+        private Label wednesdayLabel;
+        private Label thursdayLabel;
+        private Label fridayLabel;
+        private Label saturdayLabel;
+        private Label sundayLabel;
+        private Label mondayCountLabel;
+        private Label tuesdayCountLabel;
+        private Label wednesdayCountLabel;
+        private Label thursdayCountLabel;
+        private Label fridayCountLabel;
+        private Label saturdayCountLabel;
+        private Label sundayCountLabel;
+        private ProgressBar mondayBar;
+        private ProgressBar tuesdayBar;
+        private ProgressBar wednesdayBar;
+        private ProgressBar thursdayBar;
+        private ProgressBar fridayBar;
+        private ProgressBar saturdayBar;
+        private ProgressBar sundayBar;
 
-        /// <summary>
-        /// Clean up any resources being used.
-        /// </summary>
-        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null))
@@ -48,29 +85,1257 @@
 
         #region Windows Form Designer generated code
 
-        /// <summary>
-        /// Required method for Designer support - do not modify
-        /// the contents of this method with the code editor.
-        /// </summary>
         private void InitializeComponent()
         {
-            components = new System.ComponentModel.Container(); headerPanel = new Panel(); titleLabel = new Label(); roleLabel = new Label(); navigationPanel = new Panel(); dashboardButton = new Button(); patientsButton = new Button(); appointmentsButton = new Button(); visitsButton = new Button(); billingButton = new Button(); reportsButton = new Button(); filterPanel = new Panel(); fromLabel = new Label(); toLabel = new Label(); providerLabel = new Label(); fromDatePicker = new DateTimePicker(); toDatePicker = new DateTimePicker(); providerComboBox = new ComboBox(); runButton = new Button(); exportButton = new Button(); printButton = new Button(); appointmentsPanel = new Panel(); appointmentsTitleLabel = new Label(); appointmentsGrid = new DataGridView(); billingPanel = new Panel(); billingTitleLabel = new Label(); billingGrid = new DataGridView();
-            headerPanel.SuspendLayout(); navigationPanel.SuspendLayout(); filterPanel.SuspendLayout(); appointmentsPanel.SuspendLayout(); ((System.ComponentModel.ISupportInitialize)appointmentsGrid).BeginInit(); billingPanel.SuspendLayout(); ((System.ComponentModel.ISupportInitialize)billingGrid).BeginInit(); SuspendLayout();
-            headerPanel.BackColor = Color.FromArgb(35, 83, 125); headerPanel.Dock = DockStyle.Top; headerPanel.Height = 35; headerPanel.Controls.Add(titleLabel); headerPanel.Controls.Add(roleLabel);
-            titleLabel.AutoSize = true; titleLabel.Font = new Font("Segoe UI", 9F, FontStyle.Bold); titleLabel.ForeColor = Color.White; titleLabel.Location = new Point(12, 9); titleLabel.Text = "Reports Viewer"; roleLabel.AutoSize = false; roleLabel.Font = new Font("Segoe UI", 9F, FontStyle.Bold); roleLabel.ForeColor = Color.White; roleLabel.Location = new Point(600, 7); roleLabel.Size = new Size(340, 20); roleLabel.TextAlign = ContentAlignment.MiddleRight; roleLabel.Text = "Role: Administrator";
-            navigationPanel.BackColor = Color.White; navigationPanel.Dock = DockStyle.Top; navigationPanel.Height = 46; navigationPanel.Controls.Add(dashboardButton); navigationPanel.Controls.Add(patientsButton); navigationPanel.Controls.Add(appointmentsButton); navigationPanel.Controls.Add(visitsButton); navigationPanel.Controls.Add(billingButton); navigationPanel.Controls.Add(reportsButton);
-            dashboardButton.FlatStyle = FlatStyle.Flat; dashboardButton.ForeColor = Color.FromArgb(0, 55, 105); dashboardButton.Location = new Point(12, 8); dashboardButton.Size = new Size(93, 30); dashboardButton.Text = "Dashboard"; patientsButton.FlatStyle = FlatStyle.Flat; patientsButton.ForeColor = Color.FromArgb(0, 55, 105); patientsButton.Location = new Point(111, 8); patientsButton.Size = new Size(75, 30); patientsButton.Text = "Patients"; appointmentsButton.FlatStyle = FlatStyle.Flat; appointmentsButton.ForeColor = Color.FromArgb(0, 55, 105); appointmentsButton.Location = new Point(192, 8); appointmentsButton.Size = new Size(111, 30); appointmentsButton.Text = "Appointments"; visitsButton.FlatStyle = FlatStyle.Flat; visitsButton.ForeColor = Color.FromArgb(0, 55, 105); visitsButton.Location = new Point(309, 8); visitsButton.Size = new Size(60, 30); visitsButton.Text = "Visits"; billingButton.FlatStyle = FlatStyle.Flat; billingButton.ForeColor = Color.FromArgb(0, 55, 105); billingButton.Location = new Point(375, 8); billingButton.Size = new Size(64, 30); billingButton.Text = "Billing"; reportsButton.BackColor = Color.FromArgb(35, 83, 125); reportsButton.FlatStyle = FlatStyle.Flat; reportsButton.ForeColor = Color.White; reportsButton.Location = new Point(445, 8); reportsButton.Size = new Size(75, 30); reportsButton.Text = "Reports"; reportsButton.UseVisualStyleBackColor = false;
-            filterPanel.BackColor = Color.White; filterPanel.Dock = DockStyle.Top; filterPanel.Height = 48; filterPanel.Controls.Add(fromLabel); filterPanel.Controls.Add(fromDatePicker); filterPanel.Controls.Add(toLabel); filterPanel.Controls.Add(toDatePicker); filterPanel.Controls.Add(providerLabel); filterPanel.Controls.Add(providerComboBox); filterPanel.Controls.Add(runButton); filterPanel.Controls.Add(exportButton); filterPanel.Controls.Add(printButton);
-            fromLabel.AutoSize = true; fromLabel.Location = new Point(12, 14); fromLabel.Text = "From"; fromDatePicker.Format = DateTimePickerFormat.Short; fromDatePicker.ShowCheckBox = true; fromDatePicker.Checked = false; fromDatePicker.Location = new Point(45, 9); fromDatePicker.Size = new Size(116, 23); toLabel.AutoSize = true; toLabel.Location = new Point(168, 14); toLabel.Text = "To"; toDatePicker.Format = DateTimePickerFormat.Short; toDatePicker.ShowCheckBox = true; toDatePicker.Checked = false; toDatePicker.Location = new Point(190, 9); toDatePicker.Size = new Size(116, 23); providerLabel.AutoSize = true; providerLabel.Location = new Point(303, 14); providerLabel.Text = "Provider"; providerComboBox.DropDownStyle = ComboBoxStyle.DropDownList; providerComboBox.Location = new Point(359, 9); providerComboBox.Size = new Size(70, 23); providerComboBox.Items.Add("All"); providerComboBox.SelectedIndex = 0;
-            runButton.BackColor = Color.FromArgb(35, 83, 125); runButton.FlatStyle = FlatStyle.Flat; runButton.ForeColor = Color.White; runButton.Location = new Point(432, 8); runButton.Size = new Size(52, 30); runButton.Text = "Run"; runButton.UseVisualStyleBackColor = false; exportButton.FlatStyle = FlatStyle.Flat; exportButton.ForeColor = Color.FromArgb(0, 55, 105); exportButton.Location = new Point(490, 8); exportButton.Size = new Size(94, 30); exportButton.Text = "Export CSV"; printButton.FlatStyle = FlatStyle.Flat; printButton.ForeColor = Color.FromArgb(0, 55, 105); printButton.Location = new Point(590, 8); printButton.Size = new Size(57, 30); printButton.Text = "Print";
-            appointmentsPanel.BackColor = Color.White; appointmentsPanel.BorderStyle = BorderStyle.FixedSingle; appointmentsPanel.Location = new Point(12, 141); appointmentsPanel.Size = new Size(461, 445); appointmentsPanel.Controls.Add(appointmentsTitleLabel); appointmentsPanel.Controls.Add(appointmentsGrid); appointmentsTitleLabel.AutoSize = true; appointmentsTitleLabel.Font = new Font("Segoe UI", 9F, FontStyle.Bold); appointmentsTitleLabel.ForeColor = Color.FromArgb(0, 55, 105); appointmentsTitleLabel.Location = new Point(10, 12); appointmentsTitleLabel.Text = "Appointments by provider and status";
-            appointmentsGrid.AllowUserToAddRows = false; appointmentsGrid.AllowUserToDeleteRows = false; appointmentsGrid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill; appointmentsGrid.BackgroundColor = Color.White; appointmentsGrid.BorderStyle = BorderStyle.None; appointmentsGrid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(218, 227, 237); appointmentsGrid.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9F, FontStyle.Bold); appointmentsGrid.EnableHeadersVisualStyles = false; appointmentsGrid.Location = new Point(10, 35); appointmentsGrid.ReadOnly = true; appointmentsGrid.RowHeadersVisible = false; appointmentsGrid.Size = new Size(439, 85); appointmentsGrid.Columns.Add("Provider", "Provider"); appointmentsGrid.Columns.Add("Completed", "Completed"); appointmentsGrid.Columns.Add("Cancelled", "Cancelled"); appointmentsGrid.Columns.Add("NoShow", "No Show");
-            billingPanel.BackColor = Color.White; billingPanel.BorderStyle = BorderStyle.FixedSingle; billingPanel.Location = new Point(485, 141); billingPanel.Size = new Size(461, 445); billingPanel.Controls.Add(billingTitleLabel); billingPanel.Controls.Add(billingGrid); billingTitleLabel.AutoSize = true; billingTitleLabel.Font = new Font("Segoe UI", 9F, FontStyle.Bold); billingTitleLabel.ForeColor = Color.FromArgb(0, 55, 105); billingTitleLabel.Location = new Point(10, 12); billingTitleLabel.Text = "Billing totals";
-            billingGrid.AllowUserToAddRows = false; billingGrid.AllowUserToDeleteRows = false; billingGrid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill; billingGrid.BackgroundColor = Color.White; billingGrid.BorderStyle = BorderStyle.None; billingGrid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(218, 227, 237); billingGrid.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9F, FontStyle.Bold); billingGrid.EnableHeadersVisualStyles = false; billingGrid.Location = new Point(10, 35); billingGrid.ReadOnly = true; billingGrid.RowHeadersVisible = false; billingGrid.Size = new Size(439, 56); billingGrid.Columns.Add("Billed", "Billed"); billingGrid.Columns.Add("Paid", "Paid"); billingGrid.Columns.Add("Outstanding", "Outstanding");
-            AutoScaleDimensions = new SizeF(7F, 15F); AutoScaleMode = AutoScaleMode.Font; BackColor = Color.FromArgb(241, 243, 246); ClientSize = new Size(958, 600); MinimumSize = new Size(958, 600); Controls.Add(billingPanel); Controls.Add(appointmentsPanel); Controls.Add(filterPanel); Controls.Add(navigationPanel); Controls.Add(headerPanel); Font = new Font("Segoe UI", 9F); FormBorderStyle = FormBorderStyle.Sizable; MaximizeBox = true; Name = "adminReports"; StartPosition = FormStartPosition.CenterScreen; Text = "Reports Viewer";
-            headerPanel.ResumeLayout(false); headerPanel.PerformLayout(); navigationPanel.ResumeLayout(false); filterPanel.ResumeLayout(false); filterPanel.PerformLayout(); appointmentsPanel.ResumeLayout(false); appointmentsPanel.PerformLayout(); ((System.ComponentModel.ISupportInitialize)appointmentsGrid).EndInit(); billingPanel.ResumeLayout(false); billingPanel.PerformLayout(); ((System.ComponentModel.ISupportInitialize)billingGrid).EndInit(); ResumeLayout(false);
+            DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle5 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle6 = new DataGridViewCellStyle();
+            sidebarPanel = new Panel();
+            navigationPanel = new FlowLayoutPanel();
+            dashboardButton = new Button();
+            usersButton = new Button();
+            providersButton = new Button();
+            settingsButton = new Button();
+            reportsButton = new Button();
+            accessLogButton = new Button();
+            profilePanel = new Panel();
+            logoutButton = new Button();
+            roleLabel = new Label();
+            adminNameLabel = new Label();
+            brandPanel = new Panel();
+            clinicNameLabel = new Label();
+            mainPanel = new Panel();
+            contentPanel = new Panel();
+            contentLayout = new TableLayoutPanel();
+            filterPanel = new Panel();
+            filterLayout = new TableLayoutPanel();
+            filtersTitleLabel = new Label();
+            fromLabel = new Label();
+            fromDatePicker = new DateTimePicker();
+            toLabel = new Label();
+            toDatePicker = new DateTimePicker();
+            providerLabel = new Label();
+            providerComboBox = new ComboBox();
+            runButton = new Button();
+            exportCsvButton = new Button();
+            exportPdfButton = new Button();
+            reportsLayout = new TableLayoutPanel();
+            appointmentsPanel = new Panel();
+            appointmentsGrid = new DataGridView();
+            dataGridViewTextBoxColumn9 = new DataGridViewTextBoxColumn();
+            dataGridViewTextBoxColumn10 = new DataGridViewTextBoxColumn();
+            dataGridViewTextBoxColumn11 = new DataGridViewTextBoxColumn();
+            dataGridViewTextBoxColumn12 = new DataGridViewTextBoxColumn();
+            dataGridViewTextBoxColumn13 = new DataGridViewTextBoxColumn();
+            appointmentsTitleLabel = new Label();
+            cancellationsPanel = new Panel();
+            cancellationChartLayout = new TableLayoutPanel();
+            mondayLabel = new Label();
+            mondayBar = new ProgressBar();
+            mondayCountLabel = new Label();
+            tuesdayLabel = new Label();
+            tuesdayBar = new ProgressBar();
+            tuesdayCountLabel = new Label();
+            wednesdayLabel = new Label();
+            wednesdayBar = new ProgressBar();
+            wednesdayCountLabel = new Label();
+            thursdayLabel = new Label();
+            thursdayBar = new ProgressBar();
+            thursdayCountLabel = new Label();
+            fridayLabel = new Label();
+            fridayBar = new ProgressBar();
+            fridayCountLabel = new Label();
+            saturdayLabel = new Label();
+            saturdayBar = new ProgressBar();
+            saturdayCountLabel = new Label();
+            sundayLabel = new Label();
+            sundayBar = new ProgressBar();
+            sundayCountLabel = new Label();
+            cancellationsTitleLabel = new Label();
+            billingPanel = new Panel();
+            billingGrid = new DataGridView();
+            dataGridViewTextBoxColumn1 = new DataGridViewTextBoxColumn();
+            dataGridViewTextBoxColumn2 = new DataGridViewTextBoxColumn();
+            dataGridViewTextBoxColumn3 = new DataGridViewTextBoxColumn();
+            dataGridViewTextBoxColumn4 = new DataGridViewTextBoxColumn();
+            dataGridViewTextBoxColumn5 = new DataGridViewTextBoxColumn();
+            billingTitleLabel = new Label();
+            visitsPanel = new Panel();
+            visitsGrid = new DataGridView();
+            dataGridViewTextBoxColumn6 = new DataGridViewTextBoxColumn();
+            dataGridViewTextBoxColumn7 = new DataGridViewTextBoxColumn();
+            dataGridViewTextBoxColumn8 = new DataGridViewTextBoxColumn();
+            visitsTitleLabel = new Label();
+            headerPanel = new Panel();
+            dateLabel = new Label();
+            pageTitleLabel = new Label();
+            sidebarPanel.SuspendLayout();
+            navigationPanel.SuspendLayout();
+            profilePanel.SuspendLayout();
+            brandPanel.SuspendLayout();
+            mainPanel.SuspendLayout();
+            contentPanel.SuspendLayout();
+            contentLayout.SuspendLayout();
+            filterPanel.SuspendLayout();
+            filterLayout.SuspendLayout();
+            reportsLayout.SuspendLayout();
+            appointmentsPanel.SuspendLayout();
+            ((ISupportInitialize)appointmentsGrid).BeginInit();
+            cancellationsPanel.SuspendLayout();
+            cancellationChartLayout.SuspendLayout();
+            billingPanel.SuspendLayout();
+            ((ISupportInitialize)billingGrid).BeginInit();
+            visitsPanel.SuspendLayout();
+            ((ISupportInitialize)visitsGrid).BeginInit();
+            headerPanel.SuspendLayout();
+            SuspendLayout();
+            // 
+            // sidebarPanel
+            // 
+            sidebarPanel.BackColor = Color.FromArgb(22, 52, 80);
+            sidebarPanel.Controls.Add(navigationPanel);
+            sidebarPanel.Controls.Add(profilePanel);
+            sidebarPanel.Controls.Add(brandPanel);
+            sidebarPanel.Dock = DockStyle.Left;
+            sidebarPanel.Location = new Point(0, 0);
+            sidebarPanel.Margin = new Padding(3, 4, 3, 4);
+            sidebarPanel.Name = "sidebarPanel";
+            sidebarPanel.Size = new Size(247, 1024);
+            sidebarPanel.TabIndex = 1;
+            // 
+            // navigationPanel
+            // 
+            navigationPanel.BackColor = Color.FromArgb(22, 52, 80);
+            navigationPanel.Controls.Add(dashboardButton);
+            navigationPanel.Controls.Add(usersButton);
+            navigationPanel.Controls.Add(providersButton);
+            navigationPanel.Controls.Add(settingsButton);
+            navigationPanel.Controls.Add(reportsButton);
+            navigationPanel.Controls.Add(accessLogButton);
+            navigationPanel.Dock = DockStyle.Top;
+            navigationPanel.FlowDirection = FlowDirection.TopDown;
+            navigationPanel.Location = new Point(0, 109);
+            navigationPanel.Margin = new Padding(3, 4, 3, 4);
+            navigationPanel.Name = "navigationPanel";
+            navigationPanel.Size = new Size(247, 384);
+            navigationPanel.TabIndex = 0;
+            navigationPanel.WrapContents = false;
+            // 
+            // dashboardButton
+            // 
+            dashboardButton.BackColor = Color.FromArgb(22, 52, 80);
+            dashboardButton.FlatAppearance.BorderSize = 0;
+            dashboardButton.FlatStyle = FlatStyle.Flat;
+            dashboardButton.Font = new Font("Segoe UI", 10F);
+            dashboardButton.ForeColor = Color.White;
+            dashboardButton.Location = new Point(3, 4);
+            dashboardButton.Margin = new Padding(3, 4, 3, 4);
+            dashboardButton.Name = "dashboardButton";
+            dashboardButton.Size = new Size(247, 64);
+            dashboardButton.TabIndex = 0;
+            dashboardButton.Text = "   Dashboard";
+            dashboardButton.TextAlign = ContentAlignment.MiddleLeft;
+            dashboardButton.UseVisualStyleBackColor = false;
+            // 
+            // usersButton
+            // 
+            usersButton.BackColor = Color.FromArgb(22, 52, 80);
+            usersButton.FlatAppearance.BorderSize = 0;
+            usersButton.FlatStyle = FlatStyle.Flat;
+            usersButton.Font = new Font("Segoe UI", 10F);
+            usersButton.ForeColor = Color.White;
+            usersButton.Location = new Point(3, 76);
+            usersButton.Margin = new Padding(3, 4, 3, 4);
+            usersButton.Name = "usersButton";
+            usersButton.Size = new Size(247, 64);
+            usersButton.TabIndex = 1;
+            usersButton.Text = "   Users";
+            usersButton.TextAlign = ContentAlignment.MiddleLeft;
+            usersButton.UseVisualStyleBackColor = false;
+            // 
+            // providersButton
+            // 
+            providersButton.BackColor = Color.FromArgb(22, 52, 80);
+            providersButton.FlatAppearance.BorderSize = 0;
+            providersButton.FlatStyle = FlatStyle.Flat;
+            providersButton.Font = new Font("Segoe UI", 10F);
+            providersButton.ForeColor = Color.White;
+            providersButton.Location = new Point(3, 148);
+            providersButton.Margin = new Padding(3, 4, 3, 4);
+            providersButton.Name = "providersButton";
+            providersButton.Size = new Size(247, 64);
+            providersButton.TabIndex = 2;
+            providersButton.Text = "   Providers";
+            providersButton.TextAlign = ContentAlignment.MiddleLeft;
+            providersButton.UseVisualStyleBackColor = false;
+            // 
+            // settingsButton
+            // 
+            settingsButton.BackColor = Color.FromArgb(22, 52, 80);
+            settingsButton.FlatAppearance.BorderSize = 0;
+            settingsButton.FlatStyle = FlatStyle.Flat;
+            settingsButton.Font = new Font("Segoe UI", 10F);
+            settingsButton.ForeColor = Color.White;
+            settingsButton.Location = new Point(3, 220);
+            settingsButton.Margin = new Padding(3, 4, 3, 4);
+            settingsButton.Name = "settingsButton";
+            settingsButton.Size = new Size(247, 64);
+            settingsButton.TabIndex = 3;
+            settingsButton.Text = "   Settings";
+            settingsButton.TextAlign = ContentAlignment.MiddleLeft;
+            settingsButton.UseVisualStyleBackColor = false;
+            // 
+            // reportsButton
+            // 
+            reportsButton.BackColor = Color.FromArgb(0, 137, 125);
+            reportsButton.FlatAppearance.BorderSize = 0;
+            reportsButton.FlatStyle = FlatStyle.Flat;
+            reportsButton.Font = new Font("Segoe UI", 10F);
+            reportsButton.ForeColor = Color.White;
+            reportsButton.Location = new Point(3, 292);
+            reportsButton.Margin = new Padding(3, 4, 3, 4);
+            reportsButton.Name = "reportsButton";
+            reportsButton.Size = new Size(247, 64);
+            reportsButton.TabIndex = 4;
+            reportsButton.Text = "   Reports";
+            reportsButton.TextAlign = ContentAlignment.MiddleLeft;
+            reportsButton.UseVisualStyleBackColor = false;
+            // 
+            // accessLogButton
+            // 
+            accessLogButton.BackColor = Color.FromArgb(22, 52, 80);
+            accessLogButton.FlatAppearance.BorderSize = 0;
+            accessLogButton.FlatStyle = FlatStyle.Flat;
+            accessLogButton.Font = new Font("Segoe UI", 10F);
+            accessLogButton.ForeColor = Color.White;
+            accessLogButton.Location = new Point(3, 364);
+            accessLogButton.Margin = new Padding(3, 4, 3, 4);
+            accessLogButton.Name = "accessLogButton";
+            accessLogButton.Size = new Size(247, 64);
+            accessLogButton.TabIndex = 5;
+            accessLogButton.Text = "   Access Log";
+            accessLogButton.TextAlign = ContentAlignment.MiddleLeft;
+            accessLogButton.UseVisualStyleBackColor = false;
+            // 
+            // profilePanel
+            // 
+            profilePanel.BackColor = Color.FromArgb(22, 52, 80);
+            profilePanel.Controls.Add(logoutButton);
+            profilePanel.Controls.Add(roleLabel);
+            profilePanel.Controls.Add(adminNameLabel);
+            profilePanel.Dock = DockStyle.Bottom;
+            profilePanel.Location = new Point(0, 885);
+            profilePanel.Margin = new Padding(3, 4, 3, 4);
+            profilePanel.Name = "profilePanel";
+            profilePanel.Padding = new Padding(23, 11, 23, 19);
+            profilePanel.Size = new Size(247, 139);
+            profilePanel.TabIndex = 1;
+            // 
+            // logoutButton
+            // 
+            logoutButton.BackColor = Color.FromArgb(42, 77, 108);
+            logoutButton.Dock = DockStyle.Bottom;
+            logoutButton.FlatAppearance.BorderSize = 0;
+            logoutButton.FlatStyle = FlatStyle.Flat;
+            logoutButton.ForeColor = Color.White;
+            logoutButton.Location = new Point(23, 72);
+            logoutButton.Margin = new Padding(3, 4, 3, 4);
+            logoutButton.Name = "logoutButton";
+            logoutButton.Size = new Size(201, 48);
+            logoutButton.TabIndex = 0;
+            logoutButton.Text = "Log out";
+            logoutButton.UseVisualStyleBackColor = false;
+            // 
+            // roleLabel
+            // 
+            roleLabel.Dock = DockStyle.Top;
+            roleLabel.Font = new Font("Segoe UI", 8F);
+            roleLabel.ForeColor = Color.White;
+            roleLabel.Location = new Point(23, 40);
+            roleLabel.Name = "roleLabel";
+            roleLabel.Size = new Size(201, 27);
+            roleLabel.TabIndex = 1;
+            roleLabel.Text = "Administrator";
+            // 
+            // adminNameLabel
+            // 
+            adminNameLabel.Dock = DockStyle.Top;
+            adminNameLabel.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            adminNameLabel.ForeColor = Color.White;
+            adminNameLabel.Location = new Point(23, 11);
+            adminNameLabel.Name = "adminNameLabel";
+            adminNameLabel.Size = new Size(201, 29);
+            adminNameLabel.TabIndex = 2;
+            adminNameLabel.Text = "System Administrator";
+            adminNameLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // brandPanel
+            // 
+            brandPanel.BackColor = Color.FromArgb(20, 48, 73);
+            brandPanel.Controls.Add(clinicNameLabel);
+            brandPanel.Dock = DockStyle.Top;
+            brandPanel.Location = new Point(0, 0);
+            brandPanel.Margin = new Padding(3, 4, 3, 4);
+            brandPanel.Name = "brandPanel";
+            brandPanel.Size = new Size(247, 109);
+            brandPanel.TabIndex = 2;
+            // 
+            // clinicNameLabel
+            // 
+            clinicNameLabel.Dock = DockStyle.Fill;
+            clinicNameLabel.Font = new Font("Segoe UI", 14F, FontStyle.Bold);
+            clinicNameLabel.ForeColor = Color.White;
+            clinicNameLabel.Location = new Point(0, 0);
+            clinicNameLabel.Name = "clinicNameLabel";
+            clinicNameLabel.Padding = new Padding(23, 0, 0, 0);
+            clinicNameLabel.Size = new Size(247, 109);
+            clinicNameLabel.TabIndex = 0;
+            clinicNameLabel.Text = "Admin";
+            clinicNameLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // mainPanel
+            // 
+            mainPanel.BackColor = Color.FromArgb(243, 246, 249);
+            mainPanel.Controls.Add(contentPanel);
+            mainPanel.Controls.Add(headerPanel);
+            mainPanel.Dock = DockStyle.Fill;
+            mainPanel.Location = new Point(247, 0);
+            mainPanel.Margin = new Padding(3, 4, 3, 4);
+            mainPanel.Name = "mainPanel";
+            mainPanel.Size = new Size(1238, 1024);
+            mainPanel.TabIndex = 0;
+            // 
+            // contentPanel
+            // 
+            contentPanel.AutoScroll = true;
+            contentPanel.BackColor = Color.FromArgb(243, 246, 249);
+            contentPanel.Controls.Add(contentLayout);
+            contentPanel.Dock = DockStyle.Fill;
+            contentPanel.Location = new Point(0, 88);
+            contentPanel.Margin = new Padding(3, 4, 3, 4);
+            contentPanel.Name = "contentPanel";
+            contentPanel.Padding = new Padding(21, 24, 21, 24);
+            contentPanel.Size = new Size(1238, 936);
+            contentPanel.TabIndex = 0;
+            // 
+            // contentLayout
+            // 
+            contentLayout.BackColor = Color.FromArgb(243, 246, 249);
+            contentLayout.ColumnCount = 1;
+            contentLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            contentLayout.Controls.Add(filterPanel, 0, 0);
+            contentLayout.Controls.Add(reportsLayout, 0, 1);
+            contentLayout.Dock = DockStyle.Fill;
+            contentLayout.Location = new Point(21, 24);
+            contentLayout.Margin = new Padding(3, 4, 3, 4);
+            contentLayout.Name = "contentLayout";
+            contentLayout.RowCount = 2;
+            contentLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 128F));
+            contentLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            contentLayout.Size = new Size(1196, 888);
+            contentLayout.TabIndex = 0;
+            // 
+            // filterPanel
+            // 
+            filterPanel.BackColor = Color.White;
+            filterPanel.BorderStyle = BorderStyle.FixedSingle;
+            filterPanel.Controls.Add(filterLayout);
+            filterPanel.Dock = DockStyle.Fill;
+            filterPanel.Location = new Point(0, 0);
+            filterPanel.Margin = new Padding(0, 0, 0, 19);
+            filterPanel.Name = "filterPanel";
+            filterPanel.Padding = new Padding(18, 11, 18, 11);
+            filterPanel.Size = new Size(1196, 109);
+            filterPanel.TabIndex = 0;
+            // 
+            // filterLayout
+            // 
+            filterLayout.ColumnCount = 9;
+            filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 41F));
+            filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 18F));
+            filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 27F));
+            filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 18F));
+            filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 71F));
+            filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28F));
+            filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 16F));
+            filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 16F));
+            filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 16F));
+            filterLayout.Controls.Add(filtersTitleLabel, 0, 0);
+            filterLayout.Controls.Add(fromLabel, 0, 1);
+            filterLayout.Controls.Add(fromDatePicker, 1, 1);
+            filterLayout.Controls.Add(toLabel, 2, 1);
+            filterLayout.Controls.Add(toDatePicker, 3, 1);
+            filterLayout.Controls.Add(providerLabel, 4, 1);
+            filterLayout.Controls.Add(providerComboBox, 5, 1);
+            filterLayout.Controls.Add(runButton, 6, 1);
+            filterLayout.Controls.Add(exportCsvButton, 7, 1);
+            filterLayout.Controls.Add(exportPdfButton, 8, 1);
+            filterLayout.Dock = DockStyle.Fill;
+            filterLayout.Location = new Point(18, 11);
+            filterLayout.Margin = new Padding(3, 4, 3, 4);
+            filterLayout.Name = "filterLayout";
+            filterLayout.RowCount = 2;
+            filterLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 37F));
+            filterLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            filterLayout.Size = new Size(1158, 85);
+            filterLayout.TabIndex = 0;
+            // 
+            // filtersTitleLabel
+            // 
+            filterLayout.SetColumnSpan(filtersTitleLabel, 9);
+            filtersTitleLabel.Dock = DockStyle.Fill;
+            filtersTitleLabel.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
+            filtersTitleLabel.ForeColor = Color.FromArgb(53, 65, 77);
+            filtersTitleLabel.Location = new Point(3, 0);
+            filtersTitleLabel.Name = "filtersTitleLabel";
+            filtersTitleLabel.Size = new Size(1152, 37);
+            filtersTitleLabel.TabIndex = 0;
+            filtersTitleLabel.Text = "Filters";
+            filtersTitleLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // fromLabel
+            // 
+            fromLabel.Dock = DockStyle.Fill;
+            fromLabel.Font = new Font("Segoe UI", 9F);
+            fromLabel.ForeColor = Color.FromArgb(53, 65, 77);
+            fromLabel.Location = new Point(3, 37);
+            fromLabel.Name = "fromLabel";
+            fromLabel.Size = new Size(35, 48);
+            fromLabel.TabIndex = 1;
+            fromLabel.Text = "From:";
+            fromLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // fromDatePicker
+            // 
+            fromDatePicker.CustomFormat = "MM/dd/yyyy";
+            fromDatePicker.Dock = DockStyle.Fill;
+            fromDatePicker.Font = new Font("Segoe UI", 9F);
+            fromDatePicker.Format = DateTimePickerFormat.Custom;
+            fromDatePicker.Location = new Point(46, 41);
+            fromDatePicker.Margin = new Padding(5, 4, 9, 4);
+            fromDatePicker.Name = "fromDatePicker";
+            fromDatePicker.Size = new Size(149, 27);
+            fromDatePicker.TabIndex = 2;
+            fromDatePicker.Value = new DateTime(2026, 12, 1, 0, 0, 0, 0);
+            // 
+            // toLabel
+            // 
+            toLabel.Dock = DockStyle.Fill;
+            toLabel.Font = new Font("Segoe UI", 9F);
+            toLabel.ForeColor = Color.FromArgb(53, 65, 77);
+            toLabel.Location = new Point(207, 37);
+            toLabel.Name = "toLabel";
+            toLabel.Size = new Size(21, 48);
+            toLabel.TabIndex = 3;
+            toLabel.Text = "To:";
+            toLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // toDatePicker
+            // 
+            toDatePicker.CustomFormat = "MM/dd/yyyy";
+            toDatePicker.Dock = DockStyle.Fill;
+            toDatePicker.Font = new Font("Segoe UI", 9F);
+            toDatePicker.Format = DateTimePickerFormat.Custom;
+            toDatePicker.Location = new Point(236, 41);
+            toDatePicker.Margin = new Padding(5, 4, 9, 4);
+            toDatePicker.Name = "toDatePicker";
+            toDatePicker.Size = new Size(149, 27);
+            toDatePicker.TabIndex = 4;
+            toDatePicker.Value = new DateTime(2026, 12, 7, 0, 0, 0, 0);
+            // 
+            // providerLabel
+            // 
+            providerLabel.Dock = DockStyle.Fill;
+            providerLabel.Font = new Font("Segoe UI", 9F);
+            providerLabel.ForeColor = Color.FromArgb(53, 65, 77);
+            providerLabel.Location = new Point(397, 37);
+            providerLabel.Name = "providerLabel";
+            providerLabel.Size = new Size(65, 48);
+            providerLabel.TabIndex = 5;
+            providerLabel.Text = "Provider:";
+            providerLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // providerComboBox
+            // 
+            providerComboBox.Dock = DockStyle.Fill;
+            providerComboBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            providerComboBox.Font = new Font("Segoe UI", 9F);
+            providerComboBox.FormattingEnabled = true;
+            providerComboBox.Items.AddRange(new object[] { "All providers", "Dr. Ana Reyes", "Dr. Luis Santos", "Dr. Carla Mendoza" });
+            providerComboBox.Location = new Point(470, 41);
+            providerComboBox.Margin = new Padding(5, 4, 9, 4);
+            providerComboBox.Name = "providerComboBox";
+            providerComboBox.Size = new Size(240, 28);
+            providerComboBox.TabIndex = 6;
+            // 
+            // runButton
+            // 
+            runButton.BackColor = Color.FromArgb(0, 137, 125);
+            runButton.FlatAppearance.BorderSize = 0;
+            runButton.FlatStyle = FlatStyle.Flat;
+            runButton.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            runButton.ForeColor = Color.White;
+            runButton.Location = new Point(724, 41);
+            runButton.Margin = new Padding(5, 4, 7, 4);
+            runButton.Name = "runButton";
+            runButton.Size = new Size(86, 31);
+            runButton.TabIndex = 7;
+            runButton.Text = "Run Report";
+            runButton.UseVisualStyleBackColor = false;
+            // 
+            // exportCsvButton
+            // 
+            exportCsvButton.BackColor = Color.White;
+            exportCsvButton.FlatAppearance.BorderColor = Color.FromArgb(218, 225, 232);
+            exportCsvButton.FlatStyle = FlatStyle.Flat;
+            exportCsvButton.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            exportCsvButton.ForeColor = Color.FromArgb(53, 65, 77);
+            exportCsvButton.Location = new Point(869, 41);
+            exportCsvButton.Margin = new Padding(5, 4, 7, 4);
+            exportCsvButton.Name = "exportCsvButton";
+            exportCsvButton.Size = new Size(86, 31);
+            exportCsvButton.TabIndex = 8;
+            exportCsvButton.Text = "Export CSV";
+            exportCsvButton.UseVisualStyleBackColor = false;
+            // 
+            // exportPdfButton
+            // 
+            exportPdfButton.BackColor = Color.White;
+            exportPdfButton.FlatAppearance.BorderColor = Color.FromArgb(218, 225, 232);
+            exportPdfButton.FlatStyle = FlatStyle.Flat;
+            exportPdfButton.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            exportPdfButton.ForeColor = Color.FromArgb(53, 65, 77);
+            exportPdfButton.Location = new Point(1014, 41);
+            exportPdfButton.Margin = new Padding(5, 4, 0, 4);
+            exportPdfButton.Name = "exportPdfButton";
+            exportPdfButton.Size = new Size(86, 31);
+            exportPdfButton.TabIndex = 9;
+            exportPdfButton.Text = "Export PDF";
+            exportPdfButton.UseVisualStyleBackColor = false;
+            // 
+            // reportsLayout
+            // 
+            reportsLayout.BackColor = Color.FromArgb(243, 246, 249);
+            reportsLayout.ColumnCount = 2;
+            reportsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            reportsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            reportsLayout.Controls.Add(appointmentsPanel, 0, 0);
+            reportsLayout.Controls.Add(cancellationsPanel, 1, 0);
+            reportsLayout.Controls.Add(billingPanel, 0, 1);
+            reportsLayout.Controls.Add(visitsPanel, 1, 1);
+            reportsLayout.Dock = DockStyle.Fill;
+            reportsLayout.Location = new Point(3, 132);
+            reportsLayout.Margin = new Padding(3, 4, 3, 4);
+            reportsLayout.Name = "reportsLayout";
+            reportsLayout.RowCount = 2;
+            reportsLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
+            reportsLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
+            reportsLayout.Size = new Size(1190, 752);
+            reportsLayout.TabIndex = 1;
+            // 
+            // appointmentsPanel
+            // 
+            appointmentsPanel.BackColor = Color.White;
+            appointmentsPanel.BorderStyle = BorderStyle.FixedSingle;
+            appointmentsPanel.Controls.Add(appointmentsGrid);
+            appointmentsPanel.Controls.Add(appointmentsTitleLabel);
+            appointmentsPanel.Dock = DockStyle.Fill;
+            appointmentsPanel.Location = new Point(0, 0);
+            appointmentsPanel.Margin = new Padding(0, 0, 9, 11);
+            appointmentsPanel.Name = "appointmentsPanel";
+            appointmentsPanel.Padding = new Padding(18, 13, 18, 19);
+            appointmentsPanel.Size = new Size(586, 365);
+            appointmentsPanel.TabIndex = 0;
+            // 
+            // appointmentsGrid
+            // 
+            appointmentsGrid.AllowUserToAddRows = false;
+            appointmentsGrid.AllowUserToDeleteRows = false;
+            appointmentsGrid.AllowUserToResizeRows = false;
+            appointmentsGrid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            appointmentsGrid.BackgroundColor = Color.White;
+            appointmentsGrid.BorderStyle = BorderStyle.None;
+            appointmentsGrid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+            appointmentsGrid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
+            dataGridViewCellStyle1.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle1.BackColor = Color.FromArgb(239, 243, 246);
+            dataGridViewCellStyle1.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            dataGridViewCellStyle1.ForeColor = Color.FromArgb(53, 65, 77);
+            dataGridViewCellStyle1.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle1.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle1.WrapMode = DataGridViewTriState.True;
+            appointmentsGrid.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
+            appointmentsGrid.ColumnHeadersHeight = 36;
+            appointmentsGrid.Columns.AddRange(new DataGridViewColumn[] { dataGridViewTextBoxColumn9, dataGridViewTextBoxColumn10, dataGridViewTextBoxColumn11, dataGridViewTextBoxColumn12, dataGridViewTextBoxColumn13 });
+            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle2.BackColor = SystemColors.Window;
+            dataGridViewCellStyle2.Font = new Font("Segoe UI", 9F);
+            dataGridViewCellStyle2.ForeColor = Color.FromArgb(53, 65, 77);
+            dataGridViewCellStyle2.SelectionBackColor = Color.White;
+            dataGridViewCellStyle2.SelectionForeColor = Color.FromArgb(53, 65, 77);
+            dataGridViewCellStyle2.WrapMode = DataGridViewTriState.False;
+            appointmentsGrid.DefaultCellStyle = dataGridViewCellStyle2;
+            appointmentsGrid.EnableHeadersVisualStyles = false;
+            appointmentsGrid.GridColor = Color.FromArgb(220, 226, 232);
+            appointmentsGrid.Location = new Point(0, 0);
+            appointmentsGrid.Margin = new Padding(3, 4, 3, 4);
+            appointmentsGrid.MultiSelect = false;
+            appointmentsGrid.Name = "appointmentsGrid";
+            appointmentsGrid.ReadOnly = true;
+            appointmentsGrid.RowHeadersVisible = false;
+            appointmentsGrid.RowHeadersWidth = 51;
+            appointmentsGrid.RowTemplate.Height = 31;
+            appointmentsGrid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            appointmentsGrid.Size = new Size(274, 200);
+            appointmentsGrid.TabIndex = 0;
+            // 
+            // dataGridViewTextBoxColumn9
+            // 
+            dataGridViewTextBoxColumn9.HeaderText = "Provider";
+            dataGridViewTextBoxColumn9.MinimumWidth = 6;
+            dataGridViewTextBoxColumn9.Name = "dataGridViewTextBoxColumn9";
+            dataGridViewTextBoxColumn9.ReadOnly = true;
+            // 
+            // dataGridViewTextBoxColumn10
+            // 
+            dataGridViewTextBoxColumn10.HeaderText = "Total";
+            dataGridViewTextBoxColumn10.MinimumWidth = 6;
+            dataGridViewTextBoxColumn10.Name = "dataGridViewTextBoxColumn10";
+            dataGridViewTextBoxColumn10.ReadOnly = true;
+            // 
+            // dataGridViewTextBoxColumn11
+            // 
+            dataGridViewTextBoxColumn11.HeaderText = "Completed";
+            dataGridViewTextBoxColumn11.MinimumWidth = 6;
+            dataGridViewTextBoxColumn11.Name = "dataGridViewTextBoxColumn11";
+            dataGridViewTextBoxColumn11.ReadOnly = true;
+            // 
+            // dataGridViewTextBoxColumn12
+            // 
+            dataGridViewTextBoxColumn12.HeaderText = "Cancelled";
+            dataGridViewTextBoxColumn12.MinimumWidth = 6;
+            dataGridViewTextBoxColumn12.Name = "dataGridViewTextBoxColumn12";
+            dataGridViewTextBoxColumn12.ReadOnly = true;
+            // 
+            // dataGridViewTextBoxColumn13
+            // 
+            dataGridViewTextBoxColumn13.HeaderText = "No Show";
+            dataGridViewTextBoxColumn13.MinimumWidth = 6;
+            dataGridViewTextBoxColumn13.Name = "dataGridViewTextBoxColumn13";
+            dataGridViewTextBoxColumn13.ReadOnly = true;
+            // 
+            // appointmentsTitleLabel
+            // 
+            appointmentsTitleLabel.Dock = DockStyle.Top;
+            appointmentsTitleLabel.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
+            appointmentsTitleLabel.ForeColor = Color.FromArgb(53, 65, 77);
+            appointmentsTitleLabel.Location = new Point(18, 13);
+            appointmentsTitleLabel.Name = "appointmentsTitleLabel";
+            appointmentsTitleLabel.Size = new Size(548, 45);
+            appointmentsTitleLabel.TabIndex = 1;
+            appointmentsTitleLabel.Text = "Appointments by provider and status";
+            appointmentsTitleLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // cancellationsPanel
+            // 
+            cancellationsPanel.BackColor = Color.White;
+            cancellationsPanel.BorderStyle = BorderStyle.FixedSingle;
+            cancellationsPanel.Controls.Add(cancellationChartLayout);
+            cancellationsPanel.Controls.Add(cancellationsTitleLabel);
+            cancellationsPanel.Dock = DockStyle.Fill;
+            cancellationsPanel.Location = new Point(604, 0);
+            cancellationsPanel.Margin = new Padding(9, 0, 0, 11);
+            cancellationsPanel.Name = "cancellationsPanel";
+            cancellationsPanel.Padding = new Padding(18, 13, 18, 19);
+            cancellationsPanel.Size = new Size(586, 365);
+            cancellationsPanel.TabIndex = 1;
+            // 
+            // cancellationChartLayout
+            // 
+            cancellationChartLayout.ColumnCount = 3;
+            cancellationChartLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 73F));
+            cancellationChartLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            cancellationChartLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 37F));
+            cancellationChartLayout.Controls.Add(mondayLabel, 0, 0);
+            cancellationChartLayout.Controls.Add(mondayBar, 1, 0);
+            cancellationChartLayout.Controls.Add(mondayCountLabel, 2, 0);
+            cancellationChartLayout.Controls.Add(tuesdayLabel, 0, 1);
+            cancellationChartLayout.Controls.Add(tuesdayBar, 1, 1);
+            cancellationChartLayout.Controls.Add(tuesdayCountLabel, 2, 1);
+            cancellationChartLayout.Controls.Add(wednesdayLabel, 0, 2);
+            cancellationChartLayout.Controls.Add(wednesdayBar, 1, 2);
+            cancellationChartLayout.Controls.Add(wednesdayCountLabel, 2, 2);
+            cancellationChartLayout.Controls.Add(thursdayLabel, 0, 3);
+            cancellationChartLayout.Controls.Add(thursdayBar, 1, 3);
+            cancellationChartLayout.Controls.Add(thursdayCountLabel, 2, 3);
+            cancellationChartLayout.Controls.Add(fridayLabel, 0, 4);
+            cancellationChartLayout.Controls.Add(fridayBar, 1, 4);
+            cancellationChartLayout.Controls.Add(fridayCountLabel, 2, 4);
+            cancellationChartLayout.Controls.Add(saturdayLabel, 0, 5);
+            cancellationChartLayout.Controls.Add(saturdayBar, 1, 5);
+            cancellationChartLayout.Controls.Add(saturdayCountLabel, 2, 5);
+            cancellationChartLayout.Controls.Add(sundayLabel, 0, 6);
+            cancellationChartLayout.Controls.Add(sundayBar, 1, 6);
+            cancellationChartLayout.Controls.Add(sundayCountLabel, 2, 6);
+            cancellationChartLayout.Dock = DockStyle.Fill;
+            cancellationChartLayout.Location = new Point(18, 58);
+            cancellationChartLayout.Margin = new Padding(3, 4, 3, 4);
+            cancellationChartLayout.Name = "cancellationChartLayout";
+            cancellationChartLayout.RowCount = 7;
+            cancellationChartLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 14.28F));
+            cancellationChartLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 14.28F));
+            cancellationChartLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 14.28F));
+            cancellationChartLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 14.28F));
+            cancellationChartLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 14.28F));
+            cancellationChartLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 14.28F));
+            cancellationChartLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 14.32F));
+            cancellationChartLayout.Size = new Size(548, 286);
+            cancellationChartLayout.TabIndex = 0;
+            // 
+            // mondayLabel
+            // 
+            mondayLabel.Dock = DockStyle.Fill;
+            mondayLabel.Font = new Font("Segoe UI", 9F);
+            mondayLabel.ForeColor = Color.FromArgb(111, 124, 139);
+            mondayLabel.Location = new Point(3, 0);
+            mondayLabel.Name = "mondayLabel";
+            mondayLabel.Size = new Size(67, 40);
+            mondayLabel.TabIndex = 0;
+            mondayLabel.Text = "Mon 1";
+            mondayLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // mondayBar
+            // 
+            mondayBar.Dock = DockStyle.Fill;
+            mondayBar.ForeColor = Color.FromArgb(0, 137, 125);
+            mondayBar.Location = new Point(75, 8);
+            mondayBar.Margin = new Padding(2, 8, 9, 8);
+            mondayBar.Maximum = 5;
+            mondayBar.Name = "mondayBar";
+            mondayBar.Size = new Size(427, 24);
+            mondayBar.Style = ProgressBarStyle.Continuous;
+            mondayBar.TabIndex = 1;
+            mondayBar.Value = 3;
+            // 
+            // mondayCountLabel
+            // 
+            mondayCountLabel.Dock = DockStyle.Fill;
+            mondayCountLabel.Font = new Font("Segoe UI", 9F);
+            mondayCountLabel.Location = new Point(514, 0);
+            mondayCountLabel.Name = "mondayCountLabel";
+            mondayCountLabel.Size = new Size(31, 40);
+            mondayCountLabel.TabIndex = 2;
+            mondayCountLabel.Text = "3";
+            mondayCountLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // tuesdayLabel
+            // 
+            tuesdayLabel.Dock = DockStyle.Fill;
+            tuesdayLabel.Font = new Font("Segoe UI", 9F);
+            tuesdayLabel.ForeColor = Color.FromArgb(111, 124, 139);
+            tuesdayLabel.Location = new Point(3, 40);
+            tuesdayLabel.Name = "tuesdayLabel";
+            tuesdayLabel.Size = new Size(67, 40);
+            tuesdayLabel.TabIndex = 3;
+            tuesdayLabel.Text = "Tue 2";
+            tuesdayLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // tuesdayBar
+            // 
+            tuesdayBar.Dock = DockStyle.Fill;
+            tuesdayBar.ForeColor = Color.FromArgb(0, 137, 125);
+            tuesdayBar.Location = new Point(75, 48);
+            tuesdayBar.Margin = new Padding(2, 8, 9, 8);
+            tuesdayBar.Maximum = 5;
+            tuesdayBar.Name = "tuesdayBar";
+            tuesdayBar.Size = new Size(427, 24);
+            tuesdayBar.Style = ProgressBarStyle.Continuous;
+            tuesdayBar.TabIndex = 4;
+            tuesdayBar.Value = 1;
+            // 
+            // tuesdayCountLabel
+            // 
+            tuesdayCountLabel.Dock = DockStyle.Fill;
+            tuesdayCountLabel.Font = new Font("Segoe UI", 9F);
+            tuesdayCountLabel.Location = new Point(514, 40);
+            tuesdayCountLabel.Name = "tuesdayCountLabel";
+            tuesdayCountLabel.Size = new Size(31, 40);
+            tuesdayCountLabel.TabIndex = 5;
+            tuesdayCountLabel.Text = "1";
+            tuesdayCountLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // wednesdayLabel
+            // 
+            wednesdayLabel.Dock = DockStyle.Fill;
+            wednesdayLabel.Font = new Font("Segoe UI", 9F);
+            wednesdayLabel.ForeColor = Color.FromArgb(111, 124, 139);
+            wednesdayLabel.Location = new Point(3, 80);
+            wednesdayLabel.Name = "wednesdayLabel";
+            wednesdayLabel.Size = new Size(67, 40);
+            wednesdayLabel.TabIndex = 6;
+            wednesdayLabel.Text = "Wed 3";
+            wednesdayLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // wednesdayBar
+            // 
+            wednesdayBar.Dock = DockStyle.Fill;
+            wednesdayBar.ForeColor = Color.FromArgb(0, 137, 125);
+            wednesdayBar.Location = new Point(75, 88);
+            wednesdayBar.Margin = new Padding(2, 8, 9, 8);
+            wednesdayBar.Maximum = 5;
+            wednesdayBar.Name = "wednesdayBar";
+            wednesdayBar.Size = new Size(427, 24);
+            wednesdayBar.Style = ProgressBarStyle.Continuous;
+            wednesdayBar.TabIndex = 7;
+            wednesdayBar.Value = 2;
+            // 
+            // wednesdayCountLabel
+            // 
+            wednesdayCountLabel.Dock = DockStyle.Fill;
+            wednesdayCountLabel.Font = new Font("Segoe UI", 9F);
+            wednesdayCountLabel.Location = new Point(514, 80);
+            wednesdayCountLabel.Name = "wednesdayCountLabel";
+            wednesdayCountLabel.Size = new Size(31, 40);
+            wednesdayCountLabel.TabIndex = 8;
+            wednesdayCountLabel.Text = "2";
+            wednesdayCountLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // thursdayLabel
+            // 
+            thursdayLabel.Dock = DockStyle.Fill;
+            thursdayLabel.Font = new Font("Segoe UI", 9F);
+            thursdayLabel.ForeColor = Color.FromArgb(111, 124, 139);
+            thursdayLabel.Location = new Point(3, 120);
+            thursdayLabel.Name = "thursdayLabel";
+            thursdayLabel.Size = new Size(67, 40);
+            thursdayLabel.TabIndex = 9;
+            thursdayLabel.Text = "Thu 4";
+            thursdayLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // thursdayBar
+            // 
+            thursdayBar.Dock = DockStyle.Fill;
+            thursdayBar.ForeColor = Color.FromArgb(0, 137, 125);
+            thursdayBar.Location = new Point(75, 128);
+            thursdayBar.Margin = new Padding(2, 8, 9, 8);
+            thursdayBar.Maximum = 5;
+            thursdayBar.Name = "thursdayBar";
+            thursdayBar.Size = new Size(427, 24);
+            thursdayBar.Style = ProgressBarStyle.Continuous;
+            thursdayBar.TabIndex = 10;
+            // 
+            // thursdayCountLabel
+            // 
+            thursdayCountLabel.Dock = DockStyle.Fill;
+            thursdayCountLabel.Font = new Font("Segoe UI", 9F);
+            thursdayCountLabel.Location = new Point(514, 120);
+            thursdayCountLabel.Name = "thursdayCountLabel";
+            thursdayCountLabel.Size = new Size(31, 40);
+            thursdayCountLabel.TabIndex = 11;
+            thursdayCountLabel.Text = "0";
+            thursdayCountLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // fridayLabel
+            // 
+            fridayLabel.Dock = DockStyle.Fill;
+            fridayLabel.Font = new Font("Segoe UI", 9F);
+            fridayLabel.ForeColor = Color.FromArgb(111, 124, 139);
+            fridayLabel.Location = new Point(3, 160);
+            fridayLabel.Name = "fridayLabel";
+            fridayLabel.Size = new Size(67, 40);
+            fridayLabel.TabIndex = 12;
+            fridayLabel.Text = "Fri 5";
+            fridayLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // fridayBar
+            // 
+            fridayBar.Dock = DockStyle.Fill;
+            fridayBar.ForeColor = Color.FromArgb(0, 137, 125);
+            fridayBar.Location = new Point(75, 168);
+            fridayBar.Margin = new Padding(2, 8, 9, 8);
+            fridayBar.Maximum = 5;
+            fridayBar.Name = "fridayBar";
+            fridayBar.Size = new Size(427, 24);
+            fridayBar.Style = ProgressBarStyle.Continuous;
+            fridayBar.TabIndex = 13;
+            fridayBar.Value = 4;
+            // 
+            // fridayCountLabel
+            // 
+            fridayCountLabel.Dock = DockStyle.Fill;
+            fridayCountLabel.Font = new Font("Segoe UI", 9F);
+            fridayCountLabel.Location = new Point(514, 160);
+            fridayCountLabel.Name = "fridayCountLabel";
+            fridayCountLabel.Size = new Size(31, 40);
+            fridayCountLabel.TabIndex = 14;
+            fridayCountLabel.Text = "4";
+            fridayCountLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // saturdayLabel
+            // 
+            saturdayLabel.Dock = DockStyle.Fill;
+            saturdayLabel.Font = new Font("Segoe UI", 9F);
+            saturdayLabel.ForeColor = Color.FromArgb(111, 124, 139);
+            saturdayLabel.Location = new Point(3, 200);
+            saturdayLabel.Name = "saturdayLabel";
+            saturdayLabel.Size = new Size(67, 40);
+            saturdayLabel.TabIndex = 15;
+            saturdayLabel.Text = "Sat 6";
+            saturdayLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // saturdayBar
+            // 
+            saturdayBar.Dock = DockStyle.Fill;
+            saturdayBar.ForeColor = Color.FromArgb(0, 137, 125);
+            saturdayBar.Location = new Point(75, 208);
+            saturdayBar.Margin = new Padding(2, 8, 9, 8);
+            saturdayBar.Maximum = 5;
+            saturdayBar.Name = "saturdayBar";
+            saturdayBar.Size = new Size(427, 24);
+            saturdayBar.Style = ProgressBarStyle.Continuous;
+            saturdayBar.TabIndex = 16;
+            saturdayBar.Value = 1;
+            // 
+            // saturdayCountLabel
+            // 
+            saturdayCountLabel.Dock = DockStyle.Fill;
+            saturdayCountLabel.Font = new Font("Segoe UI", 9F);
+            saturdayCountLabel.Location = new Point(514, 200);
+            saturdayCountLabel.Name = "saturdayCountLabel";
+            saturdayCountLabel.Size = new Size(31, 40);
+            saturdayCountLabel.TabIndex = 17;
+            saturdayCountLabel.Text = "1";
+            saturdayCountLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // sundayLabel
+            // 
+            sundayLabel.Dock = DockStyle.Fill;
+            sundayLabel.Font = new Font("Segoe UI", 9F);
+            sundayLabel.ForeColor = Color.FromArgb(111, 124, 139);
+            sundayLabel.Location = new Point(3, 240);
+            sundayLabel.Name = "sundayLabel";
+            sundayLabel.Size = new Size(67, 46);
+            sundayLabel.TabIndex = 18;
+            sundayLabel.Text = "Sun 7";
+            sundayLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // sundayBar
+            // 
+            sundayBar.Dock = DockStyle.Fill;
+            sundayBar.ForeColor = Color.FromArgb(0, 137, 125);
+            sundayBar.Location = new Point(75, 248);
+            sundayBar.Margin = new Padding(2, 8, 9, 8);
+            sundayBar.Maximum = 5;
+            sundayBar.Name = "sundayBar";
+            sundayBar.Size = new Size(427, 30);
+            sundayBar.Style = ProgressBarStyle.Continuous;
+            sundayBar.TabIndex = 19;
+            sundayBar.Value = 2;
+            // 
+            // sundayCountLabel
+            // 
+            sundayCountLabel.Dock = DockStyle.Fill;
+            sundayCountLabel.Font = new Font("Segoe UI", 9F);
+            sundayCountLabel.Location = new Point(514, 240);
+            sundayCountLabel.Name = "sundayCountLabel";
+            sundayCountLabel.Size = new Size(31, 46);
+            sundayCountLabel.TabIndex = 20;
+            sundayCountLabel.Text = "2";
+            sundayCountLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // cancellationsTitleLabel
+            // 
+            cancellationsTitleLabel.Dock = DockStyle.Top;
+            cancellationsTitleLabel.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
+            cancellationsTitleLabel.ForeColor = Color.FromArgb(53, 65, 77);
+            cancellationsTitleLabel.Location = new Point(18, 13);
+            cancellationsTitleLabel.Name = "cancellationsTitleLabel";
+            cancellationsTitleLabel.Size = new Size(548, 45);
+            cancellationsTitleLabel.TabIndex = 1;
+            cancellationsTitleLabel.Text = "Cancellations and no-shows by day";
+            cancellationsTitleLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // billingPanel
+            // 
+            billingPanel.BackColor = Color.White;
+            billingPanel.BorderStyle = BorderStyle.FixedSingle;
+            billingPanel.Controls.Add(billingGrid);
+            billingPanel.Controls.Add(billingTitleLabel);
+            billingPanel.Dock = DockStyle.Fill;
+            billingPanel.Location = new Point(0, 387);
+            billingPanel.Margin = new Padding(0, 11, 9, 0);
+            billingPanel.Name = "billingPanel";
+            billingPanel.Padding = new Padding(18, 13, 18, 19);
+            billingPanel.Size = new Size(586, 365);
+            billingPanel.TabIndex = 2;
+            // 
+            // billingGrid
+            // 
+            billingGrid.AllowUserToAddRows = false;
+            billingGrid.AllowUserToDeleteRows = false;
+            billingGrid.AllowUserToResizeRows = false;
+            billingGrid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            billingGrid.BackgroundColor = Color.White;
+            billingGrid.BorderStyle = BorderStyle.None;
+            billingGrid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+            billingGrid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
+            dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle3.BackColor = Color.FromArgb(239, 243, 246);
+            dataGridViewCellStyle3.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            dataGridViewCellStyle3.ForeColor = Color.FromArgb(53, 65, 77);
+            dataGridViewCellStyle3.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle3.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle3.WrapMode = DataGridViewTriState.True;
+            billingGrid.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle3;
+            billingGrid.ColumnHeadersHeight = 36;
+            billingGrid.Columns.AddRange(new DataGridViewColumn[] { dataGridViewTextBoxColumn1, dataGridViewTextBoxColumn2, dataGridViewTextBoxColumn3, dataGridViewTextBoxColumn4, dataGridViewTextBoxColumn5 });
+            dataGridViewCellStyle4.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle4.BackColor = SystemColors.Window;
+            dataGridViewCellStyle4.Font = new Font("Segoe UI", 9F);
+            dataGridViewCellStyle4.ForeColor = Color.FromArgb(53, 65, 77);
+            dataGridViewCellStyle4.SelectionBackColor = Color.White;
+            dataGridViewCellStyle4.SelectionForeColor = Color.FromArgb(53, 65, 77);
+            dataGridViewCellStyle4.WrapMode = DataGridViewTriState.False;
+            billingGrid.DefaultCellStyle = dataGridViewCellStyle4;
+            billingGrid.EnableHeadersVisualStyles = false;
+            billingGrid.GridColor = Color.FromArgb(220, 226, 232);
+            billingGrid.Location = new Point(0, 0);
+            billingGrid.Margin = new Padding(3, 4, 3, 4);
+            billingGrid.MultiSelect = false;
+            billingGrid.Name = "billingGrid";
+            billingGrid.ReadOnly = true;
+            billingGrid.RowHeadersVisible = false;
+            billingGrid.RowHeadersWidth = 51;
+            billingGrid.RowTemplate.Height = 31;
+            billingGrid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            billingGrid.Size = new Size(274, 200);
+            billingGrid.TabIndex = 0;
+            // 
+            // dataGridViewTextBoxColumn1
+            // 
+            dataGridViewTextBoxColumn1.HeaderText = "Date";
+            dataGridViewTextBoxColumn1.MinimumWidth = 6;
+            dataGridViewTextBoxColumn1.Name = "dataGridViewTextBoxColumn1";
+            dataGridViewTextBoxColumn1.ReadOnly = true;
+            // 
+            // dataGridViewTextBoxColumn2
+            // 
+            dataGridViewTextBoxColumn2.HeaderText = "Invoices";
+            dataGridViewTextBoxColumn2.MinimumWidth = 6;
+            dataGridViewTextBoxColumn2.Name = "dataGridViewTextBoxColumn2";
+            dataGridViewTextBoxColumn2.ReadOnly = true;
+            // 
+            // dataGridViewTextBoxColumn3
+            // 
+            dataGridViewTextBoxColumn3.HeaderText = "Billed";
+            dataGridViewTextBoxColumn3.MinimumWidth = 6;
+            dataGridViewTextBoxColumn3.Name = "dataGridViewTextBoxColumn3";
+            dataGridViewTextBoxColumn3.ReadOnly = true;
+            // 
+            // dataGridViewTextBoxColumn4
+            // 
+            dataGridViewTextBoxColumn4.HeaderText = "Collected";
+            dataGridViewTextBoxColumn4.MinimumWidth = 6;
+            dataGridViewTextBoxColumn4.Name = "dataGridViewTextBoxColumn4";
+            dataGridViewTextBoxColumn4.ReadOnly = true;
+            // 
+            // dataGridViewTextBoxColumn5
+            // 
+            dataGridViewTextBoxColumn5.HeaderText = "Balance";
+            dataGridViewTextBoxColumn5.MinimumWidth = 6;
+            dataGridViewTextBoxColumn5.Name = "dataGridViewTextBoxColumn5";
+            dataGridViewTextBoxColumn5.ReadOnly = true;
+            // 
+            // billingTitleLabel
+            // 
+            billingTitleLabel.Dock = DockStyle.Top;
+            billingTitleLabel.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
+            billingTitleLabel.ForeColor = Color.FromArgb(53, 65, 77);
+            billingTitleLabel.Location = new Point(18, 13);
+            billingTitleLabel.Name = "billingTitleLabel";
+            billingTitleLabel.Size = new Size(548, 45);
+            billingTitleLabel.TabIndex = 1;
+            billingTitleLabel.Text = "Billing totals";
+            billingTitleLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // visitsPanel
+            // 
+            visitsPanel.BackColor = Color.White;
+            visitsPanel.BorderStyle = BorderStyle.FixedSingle;
+            visitsPanel.Controls.Add(visitsGrid);
+            visitsPanel.Controls.Add(visitsTitleLabel);
+            visitsPanel.Dock = DockStyle.Fill;
+            visitsPanel.Location = new Point(604, 387);
+            visitsPanel.Margin = new Padding(9, 11, 0, 0);
+            visitsPanel.Name = "visitsPanel";
+            visitsPanel.Padding = new Padding(18, 13, 18, 19);
+            visitsPanel.Size = new Size(586, 365);
+            visitsPanel.TabIndex = 3;
+            // 
+            // visitsGrid
+            // 
+            visitsGrid.AllowUserToAddRows = false;
+            visitsGrid.AllowUserToDeleteRows = false;
+            visitsGrid.AllowUserToResizeRows = false;
+            visitsGrid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            visitsGrid.BackgroundColor = Color.White;
+            visitsGrid.BorderStyle = BorderStyle.None;
+            visitsGrid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+            visitsGrid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
+            dataGridViewCellStyle5.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle5.BackColor = Color.FromArgb(239, 243, 246);
+            dataGridViewCellStyle5.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            dataGridViewCellStyle5.ForeColor = Color.FromArgb(53, 65, 77);
+            dataGridViewCellStyle5.SelectionBackColor = SystemColors.Highlight;
+            dataGridViewCellStyle5.SelectionForeColor = SystemColors.HighlightText;
+            dataGridViewCellStyle5.WrapMode = DataGridViewTriState.True;
+            visitsGrid.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle5;
+            visitsGrid.ColumnHeadersHeight = 36;
+            visitsGrid.Columns.AddRange(new DataGridViewColumn[] { dataGridViewTextBoxColumn6, dataGridViewTextBoxColumn7, dataGridViewTextBoxColumn8 });
+            dataGridViewCellStyle6.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle6.BackColor = SystemColors.Window;
+            dataGridViewCellStyle6.Font = new Font("Segoe UI", 9F);
+            dataGridViewCellStyle6.ForeColor = Color.FromArgb(53, 65, 77);
+            dataGridViewCellStyle6.SelectionBackColor = Color.White;
+            dataGridViewCellStyle6.SelectionForeColor = Color.FromArgb(53, 65, 77);
+            dataGridViewCellStyle6.WrapMode = DataGridViewTriState.False;
+            visitsGrid.DefaultCellStyle = dataGridViewCellStyle6;
+            visitsGrid.EnableHeadersVisualStyles = false;
+            visitsGrid.GridColor = Color.FromArgb(220, 226, 232);
+            visitsGrid.Location = new Point(0, 0);
+            visitsGrid.Margin = new Padding(3, 4, 3, 4);
+            visitsGrid.MultiSelect = false;
+            visitsGrid.Name = "visitsGrid";
+            visitsGrid.ReadOnly = true;
+            visitsGrid.RowHeadersVisible = false;
+            visitsGrid.RowHeadersWidth = 51;
+            visitsGrid.RowTemplate.Height = 31;
+            visitsGrid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            visitsGrid.Size = new Size(274, 200);
+            visitsGrid.TabIndex = 0;
+            // 
+            // dataGridViewTextBoxColumn6
+            // 
+            dataGridViewTextBoxColumn6.HeaderText = "Patient";
+            dataGridViewTextBoxColumn6.MinimumWidth = 6;
+            dataGridViewTextBoxColumn6.Name = "dataGridViewTextBoxColumn6";
+            dataGridViewTextBoxColumn6.ReadOnly = true;
+            // 
+            // dataGridViewTextBoxColumn7
+            // 
+            dataGridViewTextBoxColumn7.HeaderText = "Visits";
+            dataGridViewTextBoxColumn7.MinimumWidth = 6;
+            dataGridViewTextBoxColumn7.Name = "dataGridViewTextBoxColumn7";
+            dataGridViewTextBoxColumn7.ReadOnly = true;
+            // 
+            // dataGridViewTextBoxColumn8
+            // 
+            dataGridViewTextBoxColumn8.HeaderText = "Last visit";
+            dataGridViewTextBoxColumn8.MinimumWidth = 6;
+            dataGridViewTextBoxColumn8.Name = "dataGridViewTextBoxColumn8";
+            dataGridViewTextBoxColumn8.ReadOnly = true;
+            // 
+            // visitsTitleLabel
+            // 
+            visitsTitleLabel.Dock = DockStyle.Top;
+            visitsTitleLabel.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
+            visitsTitleLabel.ForeColor = Color.FromArgb(53, 65, 77);
+            visitsTitleLabel.Location = new Point(18, 13);
+            visitsTitleLabel.Name = "visitsTitleLabel";
+            visitsTitleLabel.Size = new Size(548, 45);
+            visitsTitleLabel.TabIndex = 1;
+            visitsTitleLabel.Text = "Patient visit counts";
+            visitsTitleLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // headerPanel
+            // 
+            headerPanel.BackColor = Color.White;
+            headerPanel.Controls.Add(dateLabel);
+            headerPanel.Controls.Add(pageTitleLabel);
+            headerPanel.Dock = DockStyle.Top;
+            headerPanel.Location = new Point(0, 0);
+            headerPanel.Margin = new Padding(3, 4, 3, 4);
+            headerPanel.Name = "headerPanel";
+            headerPanel.Padding = new Padding(27, 0, 27, 0);
+            headerPanel.Size = new Size(1238, 88);
+            headerPanel.TabIndex = 1;
+            // 
+            // dateLabel
+            // 
+            dateLabel.Dock = DockStyle.Right;
+            dateLabel.Font = new Font("Segoe UI", 9F);
+            dateLabel.ForeColor = Color.FromArgb(111, 124, 139);
+            dateLabel.Location = new Point(937, 0);
+            dateLabel.Name = "dateLabel";
+            dateLabel.Size = new Size(274, 88);
+            dateLabel.TabIndex = 0;
+            dateLabel.Text = "Monday, December 7, 2026\r\n12:30 PM";
+            dateLabel.TextAlign = ContentAlignment.MiddleRight;
+            // 
+            // pageTitleLabel
+            // 
+            pageTitleLabel.Dock = DockStyle.Left;
+            pageTitleLabel.Font = new Font("Segoe UI", 17F, FontStyle.Bold);
+            pageTitleLabel.ForeColor = Color.FromArgb(40, 50, 62);
+            pageTitleLabel.Location = new Point(27, 0);
+            pageTitleLabel.Name = "pageTitleLabel";
+            pageTitleLabel.Size = new Size(343, 88);
+            pageTitleLabel.TabIndex = 1;
+            pageTitleLabel.Text = "Reports";
+            pageTitleLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // adminReports
+            // 
+            AutoScaleDimensions = new SizeF(8F, 20F);
+            AutoScaleMode = AutoScaleMode.Font;
+            BackColor = Color.FromArgb(243, 246, 249);
+            ClientSize = new Size(1485, 1024);
+            Controls.Add(mainPanel);
+            Controls.Add(sidebarPanel);
+            Margin = new Padding(3, 4, 3, 4);
+            MinimumSize = new Size(1140, 851);
+            Name = "adminReports";
+            StartPosition = FormStartPosition.CenterScreen;
+            Text = "Family Care Clinic | Reports";
+            sidebarPanel.ResumeLayout(false);
+            navigationPanel.ResumeLayout(false);
+            profilePanel.ResumeLayout(false);
+            brandPanel.ResumeLayout(false);
+            mainPanel.ResumeLayout(false);
+            contentPanel.ResumeLayout(false);
+            contentLayout.ResumeLayout(false);
+            filterPanel.ResumeLayout(false);
+            filterLayout.ResumeLayout(false);
+            reportsLayout.ResumeLayout(false);
+            appointmentsPanel.ResumeLayout(false);
+            ((ISupportInitialize)appointmentsGrid).EndInit();
+            cancellationsPanel.ResumeLayout(false);
+            cancellationChartLayout.ResumeLayout(false);
+            billingPanel.ResumeLayout(false);
+            ((ISupportInitialize)billingGrid).EndInit();
+            visitsPanel.ResumeLayout(false);
+            ((ISupportInitialize)visitsGrid).EndInit();
+            headerPanel.ResumeLayout(false);
+            ResumeLayout(false);
         }
 
         #endregion
+
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn9;
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn10;
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn11;
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn12;
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn13;
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn1;
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn2;
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn3;
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn4;
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn5;
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn6;
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn7;
+        private DataGridViewTextBoxColumn dataGridViewTextBoxColumn8;
     }
 }

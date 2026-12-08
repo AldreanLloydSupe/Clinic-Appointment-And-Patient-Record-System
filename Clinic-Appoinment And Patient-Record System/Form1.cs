@@ -12,6 +12,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System
             InitializeComponent();
             loginButton.Click += LoginButton_Click;
             registerButton.Click += RegisterButton_Click;
+            showPasswordCheckBox.CheckedChanged += (_, _) =>
+                passwordTextBox.UseSystemPasswordChar = !showPasswordCheckBox.Checked;
         }
 
         private async void LoginButton_Click(object? sender, EventArgs e)

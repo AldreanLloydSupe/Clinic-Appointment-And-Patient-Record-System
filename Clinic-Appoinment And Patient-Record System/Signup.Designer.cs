@@ -18,6 +18,7 @@
         private System.Windows.Forms.TextBox usernameTextBox;
         private System.Windows.Forms.TextBox passwordTextBox;
         private System.Windows.Forms.TextBox confirmPasswordTextBox;
+        private System.Windows.Forms.CheckBox showPasswordCheckBox;
         private System.Windows.Forms.Button registerButton;
         private System.Windows.Forms.Button backToLoginButton;
 
@@ -53,6 +54,7 @@
             registerButton = new Button();
             profileNoteLabel = new Label();
             confirmPasswordTextBox = new TextBox();
+            showPasswordCheckBox = new CheckBox();
             passwordTextBox = new TextBox();
             usernameTextBox = new TextBox();
             contactNumberTextBox = new TextBox();
@@ -90,6 +92,7 @@
             registrationPanel.Controls.Add(registerButton);
             registrationPanel.Controls.Add(profileNoteLabel);
             registrationPanel.Controls.Add(confirmPasswordTextBox);
+            registrationPanel.Controls.Add(showPasswordCheckBox);
             registrationPanel.Controls.Add(passwordTextBox);
             registrationPanel.Controls.Add(usernameTextBox);
             registrationPanel.Controls.Add(contactNumberTextBox);
@@ -129,7 +132,7 @@
             registerButton.Margin = new Padding(3, 4, 3, 4);
             registerButton.Name = "registerButton";
             registerButton.Size = new Size(91, 40);
-            registerButton.TabIndex = 9;
+            registerButton.TabIndex = 10;
             registerButton.Text = "Register";
             registerButton.UseVisualStyleBackColor = false;
             registerButton.Click += registerButton_Click;
@@ -150,8 +153,18 @@
             confirmPasswordTextBox.Margin = new Padding(3, 4, 3, 4);
             confirmPasswordTextBox.Name = "confirmPasswordTextBox";
             confirmPasswordTextBox.Size = new Size(285, 27);
-            confirmPasswordTextBox.TabIndex = 11;
+            confirmPasswordTextBox.TabIndex = 8;
             confirmPasswordTextBox.UseSystemPasswordChar = true;
+            // 
+            // showPasswordCheckBox
+            // 
+            showPasswordCheckBox.AutoSize = true;
+            showPasswordCheckBox.Location = new Point(167, 319);
+            showPasswordCheckBox.Name = "showPasswordCheckBox";
+            showPasswordCheckBox.Size = new Size(116, 24);
+            showPasswordCheckBox.TabIndex = 9;
+            showPasswordCheckBox.Text = "Show passwords";
+            showPasswordCheckBox.UseVisualStyleBackColor = true;
             // 
             // passwordTextBox
             // 
@@ -159,7 +172,7 @@
             passwordTextBox.Margin = new Padding(3, 4, 3, 4);
             passwordTextBox.Name = "passwordTextBox";
             passwordTextBox.Size = new Size(285, 27);
-            passwordTextBox.TabIndex = 12;
+            passwordTextBox.TabIndex = 7;
             passwordTextBox.UseSystemPasswordChar = true;
             // 
             // usernameTextBox
@@ -168,7 +181,7 @@
             usernameTextBox.Margin = new Padding(3, 4, 3, 4);
             usernameTextBox.Name = "usernameTextBox";
             usernameTextBox.Size = new Size(285, 27);
-            usernameTextBox.TabIndex = 13;
+            usernameTextBox.TabIndex = 6;
             // 
             // contactNumberTextBox
             // 
@@ -176,7 +189,7 @@
             contactNumberTextBox.Margin = new Padding(3, 4, 3, 4);
             contactNumberTextBox.Name = "contactNumberTextBox";
             contactNumberTextBox.Size = new Size(285, 27);
-            contactNumberTextBox.TabIndex = 14;
+            contactNumberTextBox.TabIndex = 5;
             // 
             // fullNameTextBox
             // 
@@ -184,12 +197,12 @@
             firstNameTextBox.Margin = new Padding(3, 4, 3, 4);
             firstNameTextBox.Name = "firstNameTextBox";
             firstNameTextBox.Size = new Size(285, 27);
-            firstNameTextBox.TabIndex = 15;
+            firstNameTextBox.TabIndex = 3;
             lastNameTextBox.Location = new Point(167, 108);
             lastNameTextBox.Margin = new Padding(3, 4, 3, 4);
             lastNameTextBox.Name = "lastNameTextBox";
             lastNameTextBox.Size = new Size(285, 27);
-            lastNameTextBox.TabIndex = 16;
+            lastNameTextBox.TabIndex = 4;
             // 
             // confirmPasswordLabel
             // 

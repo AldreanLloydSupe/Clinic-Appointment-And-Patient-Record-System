@@ -1,9 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Text;
 using System.Windows.Forms;
 using Clinic_Appoinment_And_Patient_Record_System;
 
@@ -17,14 +12,17 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
         {
             InitializeComponent();
             roleLabel.Text = UserSession.RoleDisplay("Administrator", "Administrator");
+            dateLabel.Text = DateTime.Now.ToString("dddd, MMMM d, yyyy\r\nh:mm tt");
             navigation = new FormNavigationService(this);
+
             dashboardButton.Click += DashboardButton_Click;
-            patientsButton.Click += PatientsButton_Click;
-            appointmentsButton.Click += AppointmentsButton_Click;
-            visitsButton.Click += VisitsButton_Click;
-            billingButton.Click += BillingButton_Click;
-            reportsButton.Click += ReportsButton_Click;
+            patientsButton.Click += UsersButton_Click;
+            appointmentsButton.Click += ProvidersButton_Click;
+            visitsButton.Click += SettingsButton_Click;
+            billingButton.Click += ReportsButton_Click;
+            reportsButton.Click += AccessLogButton_Click;
             logoutButton.Click += LogoutButton_Click;
+            viewReportButton.Click += ReportsButton_Click;
         }
 
         private void DashboardButton_Click(object? sender, EventArgs e)
@@ -32,29 +30,29 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             Activate();
         }
 
-        private void PatientsButton_Click(object? sender, EventArgs e)
+        private void UsersButton_Click(object? sender, EventArgs e)
         {
-            navigation.ShowPage<patiendRecords>();
+            navigation.ShowPage<adminUsers>();
         }
 
-        private void AppointmentsButton_Click(object? sender, EventArgs e)
+        private void ProvidersButton_Click(object? sender, EventArgs e)
         {
-            navigation.ShowPage<adminAppointment>();
+            navigation.ShowPage<adminProviders>();
         }
 
-        private void VisitsButton_Click(object? sender, EventArgs e)
+        private void SettingsButton_Click(object? sender, EventArgs e)
         {
-            navigation.ShowPage<adminVisits>();
-        }
-
-        private void BillingButton_Click(object? sender, EventArgs e)
-        {
-            navigation.ShowPage<adminBilling>();
+            ShowUnavailableSection("Settings");
         }
 
         private void ReportsButton_Click(object? sender, EventArgs e)
         {
             navigation.ShowPage<adminReports>();
+        }
+
+        private void AccessLogButton_Click(object? sender, EventArgs e)
+        {
+            ShowUnavailableSection("Access Log");
         }
 
         private void LogoutButton_Click(object? sender, EventArgs e)

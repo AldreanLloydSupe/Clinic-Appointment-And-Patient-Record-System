@@ -14,6 +14,12 @@ namespace Clinic_Appoinment_And_Patient_Record_System
         {
             InitializeComponent();
             backToLoginButton.Click += BackToLoginButton_Click;
+            showPasswordCheckBox.CheckedChanged += (_, _) =>
+            {
+                bool showPassword = showPasswordCheckBox.Checked;
+                passwordTextBox.UseSystemPasswordChar = !showPassword;
+                confirmPasswordTextBox.UseSystemPasswordChar = !showPassword;
+            };
         }
 
         private void BackToLoginButton_Click(object? sender, EventArgs e)

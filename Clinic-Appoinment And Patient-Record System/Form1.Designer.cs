@@ -9,6 +9,7 @@
         private System.Windows.Forms.Label passwordLabel;
         private System.Windows.Forms.TextBox usernameTextBox;
         private System.Windows.Forms.TextBox passwordTextBox;
+        private System.Windows.Forms.CheckBox showPasswordCheckBox;
         private System.Windows.Forms.Button loginButton;
         private System.Windows.Forms.Button registerButton;
 
@@ -43,6 +44,7 @@
             registerButton = new Button();
             loginButton = new Button();
             passwordTextBox = new TextBox();
+            showPasswordCheckBox = new CheckBox();
             usernameTextBox = new TextBox();
             passwordLabel = new Label();
             usernameLabel = new Label();
@@ -70,26 +72,27 @@
             loginPanel.BorderStyle = BorderStyle.FixedSingle;
             loginPanel.Controls.Add(registerButton);
             loginPanel.Controls.Add(loginButton);
+            loginPanel.Controls.Add(showPasswordCheckBox);
             loginPanel.Controls.Add(passwordTextBox);
             loginPanel.Controls.Add(usernameTextBox);
             loginPanel.Controls.Add(passwordLabel);
             loginPanel.Controls.Add(usernameLabel);
             loginPanel.Controls.Add(headingLabel);
-            loginPanel.Location = new Point(342, 313);
+            loginPanel.Location = new Point(342, 304);
             loginPanel.Margin = new Padding(3, 4, 3, 4);
             loginPanel.Name = "loginPanel";
-            loginPanel.Size = new Size(413, 183);
+            loginPanel.Size = new Size(413, 201);
             loginPanel.TabIndex = 1;
             // 
             // registerButton
             // 
             registerButton.FlatStyle = FlatStyle.Flat;
             registerButton.ForeColor = Color.FromArgb(0, 55, 105);
-            registerButton.Location = new Point(87, 131);
+            registerButton.Location = new Point(87, 150);
             registerButton.Margin = new Padding(3, 4, 3, 4);
             registerButton.Name = "registerButton";
             registerButton.Size = new Size(182, 37);
-            registerButton.TabIndex = 6;
+            registerButton.TabIndex = 7;
             registerButton.Text = "Register as new patient";
             registerButton.UseVisualStyleBackColor = true;
             registerButton.Click += registerButton_Click_1;
@@ -99,11 +102,11 @@
             loginButton.BackColor = Color.FromArgb(21, 78, 121);
             loginButton.FlatStyle = FlatStyle.Flat;
             loginButton.ForeColor = Color.White;
-            loginButton.Location = new Point(11, 131);
+            loginButton.Location = new Point(11, 150);
             loginButton.Margin = new Padding(3, 4, 3, 4);
             loginButton.Name = "loginButton";
             loginButton.Size = new Size(66, 37);
-            loginButton.TabIndex = 5;
+            loginButton.TabIndex = 6;
             loginButton.Text = "Login";
             loginButton.UseVisualStyleBackColor = false;
             loginButton.Click += loginButton_Click_1;
@@ -116,6 +119,16 @@
             passwordTextBox.Size = new Size(285, 27);
             passwordTextBox.TabIndex = 4;
             passwordTextBox.UseSystemPasswordChar = true;
+            // 
+            // showPasswordCheckBox
+            // 
+            showPasswordCheckBox.AutoSize = true;
+            showPasswordCheckBox.Location = new Point(113, 120);
+            showPasswordCheckBox.Name = "showPasswordCheckBox";
+            showPasswordCheckBox.Size = new Size(110, 24);
+            showPasswordCheckBox.TabIndex = 5;
+            showPasswordCheckBox.Text = "Show password";
+            showPasswordCheckBox.UseVisualStyleBackColor = true;
             // 
             // usernameTextBox
             // 
