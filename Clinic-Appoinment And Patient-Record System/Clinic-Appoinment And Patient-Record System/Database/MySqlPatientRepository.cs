@@ -14,45 +14,93 @@ public sealed class MySqlPatientRepository : IPatientRepository
         this.connectionString = connectionString;
     }
 
-    public async Task<long> CreateAsync(NewPatient patient, CancellationToken cancellationToken = default)
+    public async Task<int> CreateAsync(NewPatient patient, CancellationToken cancellationToken = default)
     {
-        const string sql = """
-            INSERT INTO patients (patient_code, first_name, last_name, email, phone, password_hash)
-            VALUES (@code, @first_name, @last_name, @email, @phone, @password_hash);
-            SELECT LAST_INSERT_ID();
-            """;
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
-        await using var command = new MySqlCommand(sql, connection);
-        command.Parameters.AddWithValue("@code", patient.PatientCode);
-        command.Parameters.AddWithValue("@first_name", patient.FirstName);
-        command.Parameters.AddWithValue("@last_name", patient.LastName);
-        command.Parameters.AddWithValue("@email", patient.Email);
-        command.Parameters.AddWithValue("@phone", patient.Phone);
-        command.Parameters.AddWithValue("@password_hash", patient.PasswordHash);
-        return Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken));
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+
+        const string userSql = """
+            INSERT INTO useraccount (RoleId, Username, PasswordHash, FullName, Email, Phone, IsActive, CreatedAt)
+            SELECT RoleId, @username, @password_hash, @full_name, @email, @phone, 1, CURRENT_TIMESTAMP
+            FROM role
+            WHERE RoleName = 'Patient';
+            """;
+
+        int userId;
+        await using (var userCommand = new MySqlCommand(userSql, connection, (MySqlTransaction)transaction))
+        {
+            userCommand.Parameters.AddWithValue("@username", patient.Email);
+            userCommand.Parameters.AddWithValue("@password_hash", patient.PasswordHash);
+            userCommand.Parameters.AddWithValue("@full_name", $"{patient.FirstName} {patient.LastName}");
+            userCommand.Parameters.AddWithValue("@email", patient.Email);
+            userCommand.Parameters.AddWithValue("@phone", patient.Phone);
+            if (await userCommand.ExecuteNonQueryAsync(cancellationToken) != 1)
+                throw new InvalidOperationException("The Patient role is missing from ClinicDB.");
+            userId = checked((int)userCommand.LastInsertedId);
+        }
+
+        const string patientSql = """
+            INSERT INTO patient
+                (PatientNumber, UserId, FirstName, LastName, DateOfBirth, Phone, Email,
+                 EmergencyContactName, EmergencyContactPhone, IsActive)
+            VALUES
+                (@patient_number, @user_id, @first_name, @last_name, @date_of_birth, @phone, @email,
+                 @emergency_contact_name, @emergency_contact_phone, 1);
+            """;
+
+        int patientId;
+        await using (var patientCommand = new MySqlCommand(patientSql, connection, (MySqlTransaction)transaction))
+        {
+            patientCommand.Parameters.AddWithValue("@patient_number", patient.PatientCode);
+            patientCommand.Parameters.AddWithValue("@user_id", userId);
+            patientCommand.Parameters.AddWithValue("@first_name", patient.FirstName);
+            patientCommand.Parameters.AddWithValue("@last_name", patient.LastName);
+            patientCommand.Parameters.AddWithValue("@date_of_birth", patient.DateOfBirth.Date);
+            patientCommand.Parameters.AddWithValue("@phone", patient.Phone);
+            patientCommand.Parameters.AddWithValue("@email", patient.Email);
+            patientCommand.Parameters.AddWithValue("@emergency_contact_name", patient.EmergencyContactName);
+            patientCommand.Parameters.AddWithValue("@emergency_contact_phone", patient.EmergencyContactPhone);
+            await patientCommand.ExecuteNonQueryAsync(cancellationToken);
+            patientId = checked((int)patientCommand.LastInsertedId);
+        }
+
+        const string profileSql = "INSERT INTO patientmedicalprofile (PatientId) VALUES (@patient_id);";
+        await using (var profileCommand = new MySqlCommand(profileSql, connection, (MySqlTransaction)transaction))
+        {
+            profileCommand.Parameters.AddWithValue("@patient_id", patientId);
+            await profileCommand.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return patientId;
     }
 
     public async Task<PatientAccount?> FindByEmailAsync(string email, CancellationToken cancellationToken = default)
     {
         const string sql = """
-            SELECT id, patient_code, first_name, last_name, email, phone, password_hash
-            FROM patients
-            WHERE email = @email AND is_active = 1
-            LIMIT 1;
+            SELECT p.PatientId, ua.UserId, p.PatientNumber,
+                   CONCAT(p.FirstName, ' ', p.LastName) AS FullName,
+                   COALESCE(ua.Email, '') AS Email, p.Phone, ua.PasswordHash
+            FROM useraccount AS ua
+            INNER JOIN patient AS p ON p.UserId = ua.UserId
+            WHERE ua.Username = @username AND ua.IsActive = 1 AND p.IsActive = 1;
             """;
+
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
         await using var command = new MySqlCommand(sql, connection);
-        command.Parameters.AddWithValue("@email", email);
+        command.Parameters.AddWithValue("@username", email);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         if (!await reader.ReadAsync(cancellationToken)) return null;
+
         return new PatientAccount(
-            reader.GetInt64("id"),
-            reader.GetString("patient_code"),
-            $"{reader.GetString("first_name")} {reader.GetString("last_name")}",
-            reader.GetString("email"),
-            reader.IsDBNull(reader.GetOrdinal("phone")) ? "" : reader.GetString("phone"),
-            reader.GetString("password_hash"));
+            reader.GetInt32("PatientId"),
+            reader.GetInt32("UserId"),
+            reader.GetString("PatientNumber"),
+            reader.GetString("FullName"),
+            reader.GetString("Email"),
+            reader.GetString("Phone"),
+            reader.GetString("PasswordHash"));
     }
 }

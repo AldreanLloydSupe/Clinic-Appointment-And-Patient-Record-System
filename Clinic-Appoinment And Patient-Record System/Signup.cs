@@ -13,6 +13,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System
         public Signup()
         {
             InitializeComponent();
+            CloseConfirmation.AttachExit(this);
             backToLoginButton.Click += BackToLoginButton_Click;
             showPasswordCheckBox.CheckedChanged += (_, _) =>
             {
@@ -32,6 +33,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System
             if (string.IsNullOrWhiteSpace(firstNameTextBox.Text) ||
                 string.IsNullOrWhiteSpace(lastNameTextBox.Text) ||
                 string.IsNullOrWhiteSpace(contactNumberTextBox.Text) ||
+                string.IsNullOrWhiteSpace(emergencyContactNameTextBox.Text) ||
+                string.IsNullOrWhiteSpace(emergencyContactPhoneTextBox.Text) ||
                 string.IsNullOrWhiteSpace(usernameTextBox.Text) ||
                 string.IsNullOrWhiteSpace(passwordTextBox.Text))
             {
@@ -53,8 +56,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System
                 await ClinicServices.Patients.RegisterAsync(
                     firstNameTextBox.Text,
                     lastNameTextBox.Text,
+                    dateOfBirthPicker.Value.Date,
                     usernameTextBox.Text,
                     contactNumberTextBox.Text,
+                    emergencyContactNameTextBox.Text,
+                    emergencyContactPhoneTextBox.Text,
                     passwordTextBox.Text);
                 MessageBox.Show("Patient account created. You can now log in.", "Registration complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 Close();

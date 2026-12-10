@@ -7,14 +7,20 @@
         private System.Windows.Forms.Label headingLabel;
         private System.Windows.Forms.Label firstNameLabel;
         private System.Windows.Forms.Label lastNameLabel;
+        private System.Windows.Forms.Label dateOfBirthLabel;
         private System.Windows.Forms.Label contactNumberLabel;
+        private System.Windows.Forms.Label emergencyContactNameLabel;
+        private System.Windows.Forms.Label emergencyContactPhoneLabel;
         private System.Windows.Forms.Label usernameLabel;
         private System.Windows.Forms.Label passwordLabel;
         private System.Windows.Forms.Label confirmPasswordLabel;
         private System.Windows.Forms.Label profileNoteLabel;
         private System.Windows.Forms.TextBox firstNameTextBox;
         private System.Windows.Forms.TextBox lastNameTextBox;
+        private System.Windows.Forms.DateTimePicker dateOfBirthPicker;
         private System.Windows.Forms.TextBox contactNumberTextBox;
+        private System.Windows.Forms.TextBox emergencyContactNameTextBox;
+        private System.Windows.Forms.TextBox emergencyContactPhoneTextBox;
         private System.Windows.Forms.TextBox usernameTextBox;
         private System.Windows.Forms.TextBox passwordTextBox;
         private System.Windows.Forms.TextBox confirmPasswordTextBox;
@@ -53,6 +59,9 @@
             backToLoginButton = new Button();
             registerButton = new Button();
             profileNoteLabel = new Label();
+            emergencyContactPhoneTextBox = new TextBox();
+            emergencyContactNameTextBox = new TextBox();
+            dateOfBirthPicker = new DateTimePicker();
             confirmPasswordTextBox = new TextBox();
             showPasswordCheckBox = new CheckBox();
             passwordTextBox = new TextBox();
@@ -61,6 +70,9 @@
             firstNameTextBox = new TextBox();
             lastNameTextBox = new TextBox();
             confirmPasswordLabel = new Label();
+            emergencyContactPhoneLabel = new Label();
+            emergencyContactNameLabel = new Label();
+            dateOfBirthLabel = new Label();
             passwordLabel = new Label();
             usernameLabel = new Label();
             contactNumberLabel = new Label();
@@ -96,26 +108,32 @@
             registrationPanel.Controls.Add(passwordTextBox);
             registrationPanel.Controls.Add(usernameTextBox);
             registrationPanel.Controls.Add(contactNumberTextBox);
+            registrationPanel.Controls.Add(emergencyContactPhoneTextBox);
+            registrationPanel.Controls.Add(emergencyContactNameTextBox);
+            registrationPanel.Controls.Add(dateOfBirthPicker);
             registrationPanel.Controls.Add(lastNameTextBox);
             registrationPanel.Controls.Add(firstNameTextBox);
             registrationPanel.Controls.Add(confirmPasswordLabel);
             registrationPanel.Controls.Add(passwordLabel);
             registrationPanel.Controls.Add(usernameLabel);
             registrationPanel.Controls.Add(contactNumberLabel);
+            registrationPanel.Controls.Add(emergencyContactPhoneLabel);
+            registrationPanel.Controls.Add(emergencyContactNameLabel);
+            registrationPanel.Controls.Add(dateOfBirthLabel);
             registrationPanel.Controls.Add(lastNameLabel);
             registrationPanel.Controls.Add(firstNameLabel);
             registrationPanel.Controls.Add(headingLabel);
-            registrationPanel.Location = new Point(311, 203);
+            registrationPanel.Location = new Point(311, 120);
             registrationPanel.Margin = new Padding(3, 4, 3, 4);
             registrationPanel.Name = "registrationPanel";
-            registrationPanel.Size = new Size(473, 442);
+            registrationPanel.Size = new Size(473, 560);
             registrationPanel.TabIndex = 1;
             // 
             // backToLoginButton
             // 
             backToLoginButton.FlatStyle = FlatStyle.Flat;
             backToLoginButton.ForeColor = Color.FromArgb(0, 55, 105);
-            backToLoginButton.Location = new Point(119, 374);
+            backToLoginButton.Location = new Point(119, 510);
             backToLoginButton.Margin = new Padding(3, 4, 3, 4);
             backToLoginButton.Name = "backToLoginButton";
             backToLoginButton.Size = new Size(125, 40);
@@ -128,7 +146,7 @@
             registerButton.BackColor = Color.FromArgb(21, 78, 121);
             registerButton.FlatStyle = FlatStyle.Flat;
             registerButton.ForeColor = Color.White;
-            registerButton.Location = new Point(18, 374);
+            registerButton.Location = new Point(18, 510);
             registerButton.Margin = new Padding(3, 4, 3, 4);
             registerButton.Name = "registerButton";
             registerButton.Size = new Size(91, 40);
@@ -141,51 +159,74 @@
             // 
             profileNoteLabel.AutoSize = true;
             profileNoteLabel.ForeColor = Color.FromArgb(0, 55, 105);
-            profileNoteLabel.Location = new Point(18, 344);
+            profileNoteLabel.Location = new Point(18, 480);
             profileNoteLabel.Name = "profileNoteLabel";
             profileNoteLabel.Size = new Size(334, 20);
             profileNoteLabel.TabIndex = 8;
-            profileNoteLabel.Text = "You can add your other details later in My Profile.";
+            profileNoteLabel.Text = "Required details are used for patient records and appointments.";
+            // 
+            // emergencyContactPhoneTextBox
+            // 
+            emergencyContactPhoneTextBox.Location = new Point(167, 288);
+            emergencyContactPhoneTextBox.Name = "emergencyContactPhoneTextBox";
+            emergencyContactPhoneTextBox.Size = new Size(285, 27);
+            emergencyContactPhoneTextBox.TabIndex = 7;
+            // 
+            // emergencyContactNameTextBox
+            // 
+            emergencyContactNameTextBox.Location = new Point(167, 243);
+            emergencyContactNameTextBox.Name = "emergencyContactNameTextBox";
+            emergencyContactNameTextBox.Size = new Size(285, 27);
+            emergencyContactNameTextBox.TabIndex = 6;
+            // 
+            // dateOfBirthPicker
+            // 
+            dateOfBirthPicker.Format = DateTimePickerFormat.Short;
+            dateOfBirthPicker.Location = new Point(167, 153);
+            dateOfBirthPicker.MaxDate = DateTime.Today;
+            dateOfBirthPicker.Name = "dateOfBirthPicker";
+            dateOfBirthPicker.Size = new Size(285, 27);
+            dateOfBirthPicker.TabIndex = 4;
             // 
             // confirmPasswordTextBox
             // 
-            confirmPasswordTextBox.Location = new Point(167, 289);
+            confirmPasswordTextBox.Location = new Point(167, 423);
             confirmPasswordTextBox.Margin = new Padding(3, 4, 3, 4);
             confirmPasswordTextBox.Name = "confirmPasswordTextBox";
             confirmPasswordTextBox.Size = new Size(285, 27);
-            confirmPasswordTextBox.TabIndex = 8;
+            confirmPasswordTextBox.TabIndex = 10;
             confirmPasswordTextBox.UseSystemPasswordChar = true;
             // 
             // showPasswordCheckBox
             // 
             showPasswordCheckBox.AutoSize = true;
-            showPasswordCheckBox.Location = new Point(167, 319);
+            showPasswordCheckBox.Location = new Point(167, 453);
             showPasswordCheckBox.Name = "showPasswordCheckBox";
             showPasswordCheckBox.Size = new Size(116, 24);
-            showPasswordCheckBox.TabIndex = 9;
+            showPasswordCheckBox.TabIndex = 11;
             showPasswordCheckBox.Text = "Show passwords";
             showPasswordCheckBox.UseVisualStyleBackColor = true;
             // 
             // passwordTextBox
             // 
-            passwordTextBox.Location = new Point(167, 244);
+            passwordTextBox.Location = new Point(167, 378);
             passwordTextBox.Margin = new Padding(3, 4, 3, 4);
             passwordTextBox.Name = "passwordTextBox";
             passwordTextBox.Size = new Size(285, 27);
-            passwordTextBox.TabIndex = 7;
+            passwordTextBox.TabIndex = 9;
             passwordTextBox.UseSystemPasswordChar = true;
             // 
             // usernameTextBox
             // 
-            usernameTextBox.Location = new Point(167, 198);
+            usernameTextBox.Location = new Point(167, 333);
             usernameTextBox.Margin = new Padding(3, 4, 3, 4);
             usernameTextBox.Name = "usernameTextBox";
             usernameTextBox.Size = new Size(285, 27);
-            usernameTextBox.TabIndex = 6;
+            usernameTextBox.TabIndex = 8;
             // 
             // contactNumberTextBox
             // 
-            contactNumberTextBox.Location = new Point(167, 153);
+            contactNumberTextBox.Location = new Point(167, 198);
             contactNumberTextBox.Margin = new Padding(3, 4, 3, 4);
             contactNumberTextBox.Name = "contactNumberTextBox";
             contactNumberTextBox.Size = new Size(285, 27);
@@ -207,7 +248,7 @@
             // confirmPasswordLabel
             // 
             confirmPasswordLabel.AutoSize = true;
-            confirmPasswordLabel.Location = new Point(18, 298);
+            confirmPasswordLabel.Location = new Point(18, 432);
             confirmPasswordLabel.Name = "confirmPasswordLabel";
             confirmPasswordLabel.Size = new Size(129, 20);
             confirmPasswordLabel.TabIndex = 16;
@@ -216,7 +257,7 @@
             // passwordLabel
             // 
             passwordLabel.AutoSize = true;
-            passwordLabel.Location = new Point(18, 253);
+            passwordLabel.Location = new Point(18, 387);
             passwordLabel.Name = "passwordLabel";
             passwordLabel.Size = new Size(70, 20);
             passwordLabel.TabIndex = 17;
@@ -225,20 +266,47 @@
             // usernameLabel
             // 
             usernameLabel.AutoSize = true;
-            usernameLabel.Location = new Point(18, 208);
+            usernameLabel.Location = new Point(18, 343);
             usernameLabel.Name = "usernameLabel";
             usernameLabel.Size = new Size(75, 20);
             usernameLabel.TabIndex = 18;
-            usernameLabel.Text = "Username";
+            usernameLabel.Text = "Email";
             // 
             // contactNumberLabel
             // 
             contactNumberLabel.AutoSize = true;
-            contactNumberLabel.Location = new Point(18, 163);
+            contactNumberLabel.Location = new Point(18, 208);
             contactNumberLabel.Name = "contactNumberLabel";
             contactNumberLabel.Size = new Size(115, 20);
             contactNumberLabel.TabIndex = 19;
             contactNumberLabel.Text = "Contact number";
+            // 
+            // emergencyContactPhoneLabel
+            // 
+            emergencyContactPhoneLabel.AutoSize = true;
+            emergencyContactPhoneLabel.Location = new Point(18, 298);
+            emergencyContactPhoneLabel.Name = "emergencyContactPhoneLabel";
+            emergencyContactPhoneLabel.Size = new Size(143, 20);
+            emergencyContactPhoneLabel.TabIndex = 20;
+            emergencyContactPhoneLabel.Text = "Emergency phone";
+            // 
+            // emergencyContactNameLabel
+            // 
+            emergencyContactNameLabel.AutoSize = true;
+            emergencyContactNameLabel.Location = new Point(18, 253);
+            emergencyContactNameLabel.Name = "emergencyContactNameLabel";
+            emergencyContactNameLabel.Size = new Size(143, 20);
+            emergencyContactNameLabel.TabIndex = 21;
+            emergencyContactNameLabel.Text = "Emergency contact";
+            // 
+            // dateOfBirthLabel
+            // 
+            dateOfBirthLabel.AutoSize = true;
+            dateOfBirthLabel.Location = new Point(18, 163);
+            dateOfBirthLabel.Name = "dateOfBirthLabel";
+            dateOfBirthLabel.Size = new Size(86, 20);
+            dateOfBirthLabel.TabIndex = 22;
+            dateOfBirthLabel.Text = "Date of birth";
             // 
             // fullNameLabel
             // 

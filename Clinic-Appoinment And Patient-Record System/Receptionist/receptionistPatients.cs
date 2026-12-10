@@ -1,6 +1,7 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Drawing;
+using System.Globalization;
+using System.Linq;
 using System.Windows.Forms;
 using Clinic_Appoinment_And_Patient_Record_System.Admin;
 
@@ -9,136 +10,155 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
     public partial class receptionistPatients : Form
     {
         private readonly IFormNavigation navigation;
-        private readonly List<PatientRecord> patients = new();
-        private PatientRecord? selectedPatient;
+        private readonly System.Windows.Forms.Timer searchTimer = new() { Interval = 300 };
+        private ReceptionData.PatientDetails? selectedPatient;
+        private bool isFillingGrid;
+        private int profileRequest;
 
         public receptionistPatients()
         {
             InitializeComponent();
+            CloseConfirmation.AttachExit(this);
             navigation = new FormNavigationService(this);
             dateLabel.Text = DateTime.Now.ToString("dddd, MMMM d, yyyy\nh:mm tt");
+            ReceptionUi.ApplyUser(userLabel);
+            patientGrid.ReadOnly = true;
+            patientGrid.MultiSelect = false;
+            historyGrid.ReadOnly = true;
 
             dashboardButton.Click += (_, _) => navigation.ReturnToRoot();
             appointmentsButton.Click += (_, _) => navigation.ShowPage<receptionistAppointments>();
             billingButton.Click += (_, _) => navigation.ShowPage<receptionistBilling>();
-            logoutButton.Click += (_, _) => Close();
-            searchBox.TextChanged += (_, _) => RefreshPatientGrid();
-            includeInactiveCheckBox.CheckedChanged += (_, _) => RefreshPatientGrid();
-            patientGrid.SelectionChanged += (_, _) => LoadSelectedPatient();
-            saveButton.Click += (_, _) => SavePatient();
+            logoutButton.Click += (_, _) => ReceptionUi.LogOut(this);
+
+            searchBox.TextChanged += (_, _) => { searchTimer.Stop(); searchTimer.Start(); };
+            searchTimer.Tick += async (_, _) => { searchTimer.Stop(); await LoadPatientsAsync(selectedPatient?.Id); };
+            includeInactiveCheckBox.CheckedChanged += async (_, _) => await LoadPatientsAsync(selectedPatient?.Id);
+            patientGrid.SelectionChanged += async (_, _) =>
+            {
+                if (!isFillingGrid)
+                {
+                    await LoadSelectedPatientAsync();
+                }
+            };
+            saveButton.Click += async (_, _) => await SavePatientAsync();
             newPatientButton.Click += (_, _) => ClearProfile();
-            markInactiveButton.Click += (_, _) => SetPatientActive(false);
+            markInactiveButton.Click += async (_, _) => await MarkInactiveAsync();
             historyGrid.CellFormatting += HistoryGrid_CellFormatting;
+            FormClosed += (_, _) => searchTimer.Dispose();
 
-            AddSamplePatients();
-            AddSampleAppointments();
-            RefreshPatientGrid();
+            Load += async (_, _) => await LoadPatientsAsync(null);
         }
 
-        private void AddSamplePatients()
+        private async Task LoadPatientsAsync(int? selectId)
         {
-            patients.Add(new PatientRecord
+            try
             {
-                Number = "P-2026-0001",
-                FirstName = "Maria",
-                LastName = "Cruz",
-                Phone = "0917 555 0101",
-                DateOfBirth = "March 14, 1988",
-                Email = "maria.cruz@example.com",
-                EmergencyContact = "Jose Cruz",
-                EmergencyPhone = "0917 555 0102",
-                Allergies = "Penicillin",
-                MedicalHistory = "Hypertension",
-                ConsentRecorded = true,
-                IsActive = true
-            });
-            patients.Add(new PatientRecord
-            {
-                Number = "P-2026-0002",
-                FirstName = "Juan",
-                LastName = "Dela Cruz",
-                Phone = "0917 555 0111",
-                DateOfBirth = "June 2, 1990",
-                Email = "juan.delacruz@example.com",
-                EmergencyContact = "Ana Dela Cruz",
-                EmergencyPhone = "0917 555 0112",
-                IsActive = true
-            });
-        }
+                var patients = await ReceptionData.SearchPatientsAsync(searchBox.Text, includeInactiveCheckBox.Checked);
 
-        private void AddSampleAppointments()
-        {
-            historyGrid.Rows.Add("Dec 3, 2026 3:00 PM", "Dr. Ana Reyes", "Follow-up Check-up", "Blood pressure check", "Requested");
-            historyGrid.Rows.Add("Dec 3, 2026 9:00 AM", "Dr. Ana Reyes", "General Consultation", "Cough and colds", "Completed");
-        }
-
-        private void RefreshPatientGrid()
-        {
-            var query = searchBox.Text.Trim();
-            var matches = patients.FindAll(patient =>
-                (includeInactiveCheckBox.Checked || patient.IsActive) &&
-                (query.Length == 0 || patient.Number.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                 patient.FirstName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                 patient.LastName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                 patient.Phone.Contains(query, StringComparison.OrdinalIgnoreCase)));
-
-            patientGrid.Rows.Clear();
-            var selectedIndex = -1;
-            foreach (var patient in matches)
-            {
-                var index = patientGrid.Rows.Add(patient.Number, $"{patient.LastName}, {patient.FirstName}", patient.Phone, patient.IsActive ? "Active" : "Inactive");
-                patientGrid.Rows[index].Tag = patient;
-                if (patient.IsActive)
+                isFillingGrid = true;
+                patientGrid.Rows.Clear();
+                var selectedIndex = -1;
+                foreach (var patient in patients)
                 {
-                    patientGrid.Rows[index].Cells[3].Style.ForeColor = Color.FromArgb(48, 125, 62);
-                    patientGrid.Rows[index].Cells[3].Style.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+                    var index = patientGrid.Rows.Add(patient.Number, patient.FullName, patient.Phone, patient.IsActive ? "Active" : "Inactive");
+                    var row = patientGrid.Rows[index];
+                    row.Tag = patient.Id;
+                    row.Cells[3].Style.ForeColor = patient.IsActive ? Color.FromArgb(48, 125, 62) : Color.FromArgb(150, 150, 150);
+                    row.Cells[3].Style.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+                    if (patient.Id == selectId)
+                    {
+                        selectedIndex = index;
+                    }
                 }
-                if (patient == selectedPatient)
+
+                if (patientGrid.Rows.Count == 0)
                 {
-                    selectedIndex = index;
+                    isFillingGrid = false;
+                    selectedPatient = null;
+                    ClearProfileFields();
+                    return;
                 }
-            }
 
-            if (patientGrid.Rows.Count == 0)
-            {
-                selectedPatient = null;
-                ClearProfileFields();
-                return;
+                if (selectedIndex < 0)
+                {
+                    selectedIndex = 0;
+                }
+                patientGrid.CurrentCell = patientGrid.Rows[selectedIndex].Cells[0];
+                patientGrid.Rows[selectedIndex].Selected = true;
+                isFillingGrid = false;
+                await LoadSelectedPatientAsync();
             }
-
-            if (selectedIndex < 0)
+            catch (Exception ex)
             {
-                selectedIndex = 0;
+                ReceptionUi.ShowDbError("Patients could not be loaded.", ex);
             }
-            patientGrid.CurrentCell = patientGrid.Rows[selectedIndex].Cells[0];
-            patientGrid.Rows[selectedIndex].Selected = true;
-            LoadSelectedPatient();
+            finally
+            {
+                isFillingGrid = false;
+            }
         }
 
-        private void LoadSelectedPatient()
+        private async Task LoadSelectedPatientAsync()
         {
-            if (patientGrid.CurrentRow?.Tag is not PatientRecord patient)
+            if (patientGrid.CurrentRow?.Tag is not int patientId)
             {
                 return;
             }
 
-            selectedPatient = patient;
-            patientNumberBox.Text = patient.Number;
-            firstNameBox.Text = patient.FirstName;
-            lastNameBox.Text = patient.LastName;
-            dateOfBirthBox.Text = patient.DateOfBirth;
-            phoneBox.Text = patient.Phone;
-            emailBox.Text = patient.Email;
-            emergencyContactBox.Text = patient.EmergencyContact;
-            emergencyPhoneBox.Text = patient.EmergencyPhone;
-            allergiesBox.Text = patient.Allergies;
-            medicalHistoryBox.Text = patient.MedicalHistory;
-            notesBox.Text = patient.Notes;
-            consentCheckBox.Checked = patient.ConsentRecorded;
-            activeCheckBox.Checked = patient.IsActive;
+            var request = ++profileRequest;
+            try
+            {
+                var patient = await ReceptionData.GetPatientAsync(patientId);
+                var history = await ReceptionData.GetAppointmentsAsync(patientId: patientId);
+                if (request != profileRequest)
+                {
+                    return; // a newer selection is already loading
+                }
+
+                if (patient == null)
+                {
+                    selectedPatient = null;
+                    ClearProfileFields();
+                    return;
+                }
+
+                selectedPatient = patient;
+                patientNumberBox.Text = patient.Number;
+                firstNameBox.Text = patient.FirstName;
+                lastNameBox.Text = patient.LastName;
+                dateOfBirthBox.Text = patient.DateOfBirth?.ToString("MMMM d, yyyy", CultureInfo.CurrentCulture) ?? string.Empty;
+                phoneBox.Text = patient.Phone;
+                emailBox.Text = patient.Email;
+                emergencyContactBox.Text = patient.EmergencyContactName;
+                emergencyPhoneBox.Text = patient.EmergencyContactPhone;
+                allergiesBox.Text = patient.Allergies;
+                medicalHistoryBox.Text = patient.MedicalHistory;
+                notesBox.Text = patient.Notes;
+                consentCheckBox.Checked = patient.ConsentGiven;
+                activeCheckBox.Checked = patient.IsActive;
+
+                historyGrid.Rows.Clear();
+                foreach (var appointment in history.OrderByDescending(a => a.Start))
+                {
+                    historyGrid.Rows.Add(
+                        appointment.Start.ToString("MMM d, yyyy h:mm tt"),
+                        appointment.ProviderName,
+                        appointment.TypeName,
+                        appointment.Reason,
+                        appointment.Status);
+                }
+            }
+            catch (Exception ex)
+            {
+                if (request == profileRequest)
+                {
+                    ReceptionUi.ShowDbError("The patient profile could not be loaded.", ex);
+                }
+            }
         }
 
-        private void SavePatient()
+        private async Task SavePatientAsync()
         {
             if (string.IsNullOrWhiteSpace(firstNameBox.Text) || string.IsNullOrWhiteSpace(lastNameBox.Text) || string.IsNullOrWhiteSpace(phoneBox.Text))
             {
@@ -146,33 +166,98 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 return;
             }
 
-            if (selectedPatient == null)
+            DateTime? dateOfBirth = null;
+            var dobText = dateOfBirthBox.Text.Trim();
+            if (dobText.Length > 0)
             {
-                selectedPatient = new PatientRecord { Number = $"P-2026-{patients.Count + 1:0000}" };
-                patients.Add(selectedPatient);
+                if (!DateTime.TryParse(dobText, CultureInfo.CurrentCulture, DateTimeStyles.AllowWhiteSpaces, out var parsed))
+                {
+                    MessageBox.Show("Enter the date of birth as a valid date, for example \"March 14, 1988\" or \"1988-03-14\".", "Invalid date of birth", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    dateOfBirthBox.Focus();
+                    return;
+                }
+                if (parsed.Date > DateTime.Today || parsed.Year < 1900)
+                {
+                    MessageBox.Show("The date of birth cannot be in the future or before 1900.", "Invalid date of birth", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    dateOfBirthBox.Focus();
+                    return;
+                }
+                dateOfBirth = parsed.Date;
             }
 
-            selectedPatient.FirstName = firstNameBox.Text.Trim();
-            selectedPatient.LastName = lastNameBox.Text.Trim();
-            selectedPatient.DateOfBirth = dateOfBirthBox.Text.Trim();
-            selectedPatient.Phone = phoneBox.Text.Trim();
-            selectedPatient.Email = emailBox.Text.Trim();
-            selectedPatient.EmergencyContact = emergencyContactBox.Text.Trim();
-            selectedPatient.EmergencyPhone = emergencyPhoneBox.Text.Trim();
-            selectedPatient.Allergies = allergiesBox.Text.Trim();
-            selectedPatient.MedicalHistory = medicalHistoryBox.Text.Trim();
-            selectedPatient.Notes = notesBox.Text.Trim();
-            selectedPatient.ConsentRecorded = consentCheckBox.Checked;
-            selectedPatient.IsActive = activeCheckBox.Checked;
-            RefreshPatientGrid();
+            var email = emailBox.Text.Trim();
+            if (email.Length > 0 && (!email.Contains('@') || email.Length > 100))
+            {
+                MessageBox.Show("Enter a valid email address or leave it blank.", "Invalid email", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                emailBox.Focus();
+                return;
+            }
+
+            if (firstNameBox.Text.Trim().Length > 60 || lastNameBox.Text.Trim().Length > 60 ||
+                phoneBox.Text.Trim().Length > 20 || emergencyPhoneBox.Text.Trim().Length > 20 ||
+                emergencyContactBox.Text.Trim().Length > 100 || allergiesBox.Text.Trim().Length > 500 ||
+                medicalHistoryBox.Text.Trim().Length > 1000 || notesBox.Text.Trim().Length > 1000)
+            {
+                MessageBox.Show("One of the fields is too long (names 60, phone 20, emergency contact 100, allergies 500, history/notes 1000 characters).", "Text too long", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            var patient = new ReceptionData.PatientDetails
+            {
+                Id = selectedPatient?.Id ?? 0,
+                FirstName = firstNameBox.Text.Trim(),
+                LastName = lastNameBox.Text.Trim(),
+                DateOfBirth = dateOfBirth,
+                Phone = phoneBox.Text.Trim(),
+                Email = email,
+                EmergencyContactName = emergencyContactBox.Text.Trim(),
+                EmergencyContactPhone = emergencyPhoneBox.Text.Trim(),
+                Allergies = allergiesBox.Text.Trim(),
+                MedicalHistory = medicalHistoryBox.Text.Trim(),
+                Notes = notesBox.Text.Trim(),
+                ConsentGiven = consentCheckBox.Checked,
+                IsActive = activeCheckBox.Checked
+            };
+
+            int patientId;
+            saveButton.Enabled = false;
+            try
+            {
+                patientId = await ReceptionData.SavePatientAsync(patient);
+            }
+            catch (Exception ex)
+            {
+                ReceptionUi.ShowDbError("The patient could not be saved.", ex);
+                return;
+            }
+            finally
+            {
+                saveButton.Enabled = true;
+            }
+
+            if (selectedPatient == null)
+            {
+                MessageBox.Show($"Patient {patient.Number} was created.", "Patient saved", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+
+            if (!patient.IsActive && !includeInactiveCheckBox.Checked)
+            {
+                includeInactiveCheckBox.Checked = true; // keep the saved record visible
+            }
+            selectedPatient = null;
+            await LoadPatientsAsync(patientId);
         }
 
         private void ClearProfile()
         {
+            profileRequest++;
             selectedPatient = null;
+            isFillingGrid = true;
             patientGrid.ClearSelection();
             patientGrid.CurrentCell = null;
+            isFillingGrid = false;
             ClearProfileFields();
+            patientNumberBox.Text = "(assigned on save)";
             firstNameBox.Focus();
         }
 
@@ -191,23 +276,45 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             notesBox.Clear();
             consentCheckBox.Checked = false;
             activeCheckBox.Checked = true;
+            historyGrid.Rows.Clear();
         }
 
-        private void SetPatientActive(bool isActive)
+        private async Task MarkInactiveAsync()
         {
             if (selectedPatient == null)
+            {
+                MessageBox.Show("Select a patient first.", "No patient selected", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (!selectedPatient.IsActive)
+            {
+                MessageBox.Show("This patient record is already inactive.", "Mark inactive", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (MessageBox.Show($"Mark {selectedPatient.FirstName} {selectedPatient.LastName} ({selectedPatient.Number}) as inactive?", "Mark inactive", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
             {
                 return;
             }
 
-            selectedPatient.IsActive = isActive;
-            activeCheckBox.Checked = isActive;
-            RefreshPatientGrid();
+            var patientId = selectedPatient.Id;
+            try
+            {
+                await ReceptionData.DeactivatePatientAsync(patientId);
+            }
+            catch (Exception ex)
+            {
+                ReceptionUi.ShowDbError("The patient could not be saved.", ex);
+                return;
+            }
+
+            await LoadPatientsAsync(includeInactiveCheckBox.Checked ? patientId : null);
         }
 
         private static void HistoryGrid_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
         {
-            if (e.ColumnIndex != 4 || e.Value?.ToString() is not string status)
+            if (e.ColumnIndex != 4 || e.Value?.ToString() is not string status || e.CellStyle == null)
             {
                 return;
             }
@@ -216,26 +323,12 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             {
                 "Completed" => Color.FromArgb(48, 125, 62),
                 "Requested" => Color.FromArgb(218, 145, 0),
+                "Confirmed" or "Checked In" => Color.FromArgb(0, 130, 120),
+                "In Progress" => Color.FromArgb(112, 47, 145),
+                "Cancelled" or "No Show" => Color.FromArgb(190, 43, 43),
                 _ => e.CellStyle.ForeColor
             };
             e.CellStyle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-        }
-
-        private sealed class PatientRecord
-        {
-            public string Number { get; set; } = string.Empty;
-            public string FirstName { get; set; } = string.Empty;
-            public string LastName { get; set; } = string.Empty;
-            public string Phone { get; set; } = string.Empty;
-            public string DateOfBirth { get; set; } = string.Empty;
-            public string Email { get; set; } = string.Empty;
-            public string EmergencyContact { get; set; } = string.Empty;
-            public string EmergencyPhone { get; set; } = string.Empty;
-            public string Allergies { get; set; } = string.Empty;
-            public string MedicalHistory { get; set; } = string.Empty;
-            public string Notes { get; set; } = string.Empty;
-            public bool ConsentRecorded { get; set; }
-            public bool IsActive { get; set; }
         }
     }
 }

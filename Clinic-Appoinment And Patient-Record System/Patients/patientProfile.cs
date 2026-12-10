@@ -15,13 +15,14 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
         public patientProfile()
         {
             InitializeComponent();
+            CloseConfirmation.AttachExit(this);
             navigation = new FormNavigationService(this);
             welcomeLabel.Text = UserSession.WelcomeDisplay("Patient");
             dashboardButton.Click += (_, _) => navigation.ReturnToRoot();
             bookAppointmentButton.Click += (_, _) => navigation.ShowPage<patientBookAppointment>();
             myAppointmentsButton.Click += (_, _) => navigation.ShowPage<patientMyAppointments>();
             myProfileButton.Click += (_, _) => Activate();
-            logoutButton.Click += (_, _) => Close();
+            logoutButton.Click += (_, _) => PatientUi.LogOut(this);
         }
 
         private void saveChangesButton_Click(object? sender, EventArgs e)

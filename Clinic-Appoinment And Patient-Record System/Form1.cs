@@ -1,5 +1,7 @@
 using Clinic_Appoinment_And_Patient_Record_System.Admin;
 using Clinic_Appoinment_And_Patient_Record_System.Patients;
+using Clinic_Appoinment_And_Patient_Record_System.Provider;
+using Clinic_Appoinment_And_Patient_Record_System.Receptionist;
 
 namespace Clinic_Appoinment_And_Patient_Record_System
 {
@@ -10,6 +12,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System
         public Form1()
         {
             InitializeComponent();
+            CloseConfirmation.AttachExit(this);
             loginButton.Click += LoginButton_Click;
             registerButton.Click += RegisterButton_Click;
             showPasswordCheckBox.CheckedChanged += (_, _) =>
@@ -24,37 +27,55 @@ namespace Clinic_Appoinment_And_Patient_Record_System
 
             try
             {
-            if (adminAuthenticator.Authenticate(usernameTextBox.Text, passwordTextBox.Text))
-            {
-                UserSession.Current = new AuthenticatedUser("admin", "Administrator", "Administrator");
-                Navigation.ShowPage<adminDashboard>();
-                return;
-            }
-
-            try
-            {
-                var patient = await ClinicServices.Patients.AuthenticateAsync(usernameTextBox.Text, passwordTextBox.Text);
-                if (patient != null)
+                if (adminAuthenticator.Authenticate(usernameTextBox.Text, passwordTextBox.Text))
                 {
-                    PatientSession.Current = patient;
-                    UserSession.Current = new AuthenticatedUser(patient.PatientCode, patient.FullName, "Patient");
-                    Navigation.ShowPage<patientDashboard>();
+                    UserSession.Current = new AuthenticatedUser("admin", "Administrator", "Administrator");
+                    Navigation.ShowPage<adminDashboard>();
                     return;
                 }
-            }
-            catch (Exception ex)
-            {
-                passwordTextBox.Clear();
-                MessageBox.Show($"Login could not connect to the database.\n\n{ex.Message}", "Database unavailable", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
 
-            passwordTextBox.Clear();
-            MessageBox.Show(
-                "Invalid username or password.",
-                "Login failed",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Error);
+                try
+                {
+                    var login = await StaffAuthService.AuthenticateAsync(usernameTextBox.Text, passwordTextBox.Text);
+                    var staff = login.Account;
+                    if (login.Status == StaffLoginStatus.PasswordSetupRequired && staff != null)
+                    {
+                        passwordTextBox.Clear();
+                        staff = await CreateFirstPasswordAsync(staff);
+                        if (staff == null)
+                        {
+                            return;
+                        }
+                    }
+
+                    if (staff != null && OpenStaffDashboard(staff))
+                    {
+                        return;
+                    }
+
+                    var patient = await ClinicServices.Patients.AuthenticateAsync(usernameTextBox.Text, passwordTextBox.Text);
+                    if (patient != null)
+                    {
+                        PatientSession.Current = patient;
+                        UserSession.Current = new AuthenticatedUser(patient.PatientCode, patient.FullName, "Patient", patient.UserId);
+                        passwordTextBox.Clear();
+                        Navigation.ShowPage<patientDashboard>();
+                        return;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    passwordTextBox.Clear();
+                    MessageBox.Show($"Login could not connect to the database.\n\n{ex.Message}", "Database unavailable", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                passwordTextBox.Clear();
+                MessageBox.Show(
+                    "Invalid username or password.",
+                    "Login failed",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
             }
             catch (Exception ex)
             {
@@ -69,6 +90,49 @@ namespace Clinic_Appoinment_And_Patient_Record_System
             }
         }
 
+        /// <summary>Forces a user whose account has no password to create one. Returns null if they cancel.</summary>
+        private async Task<StaffAccount?> CreateFirstPasswordAsync(StaffAccount staff)
+        {
+            using var dialog = new CreatePasswordDialog(staff.Username);
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+            {
+                MessageBox.Show("You must create a password before you can log in.", "Password required", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return null;
+            }
+
+            var updated = await StaffAuthService.SetFirstPasswordAsync(staff, dialog.Password);
+            if (updated == null)
+            {
+                MessageBox.Show("The password could not be set because this account already has a password or was deactivated. Log in again.", "Password not set", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return null;
+            }
+
+            MessageBox.Show("Your password was created. Use it the next time you log in.", "Password created", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return updated;
+        }
+
+        private bool OpenStaffDashboard(StaffAccount staff)
+        {
+            PatientSession.Current = null;
+            UserSession.Current = new AuthenticatedUser(staff.Username, staff.FullName, staff.Role, staff.UserId, staff.ProviderId);
+            passwordTextBox.Clear();
+            switch (staff.Role)
+            {
+                case "Administrator":
+                    Navigation.ShowPage<adminDashboard>();
+                    return true;
+                case "Receptionist":
+                    Navigation.ShowPage<receptionistDashboard>();
+                    return true;
+                case "Provider":
+                    Navigation.ShowPage<providerDashboard>();
+                    return true;
+                default:
+                    UserSession.SignOut();
+                    return false;
+            }
+        }
+
         private void RegisterButton_Click(object? sender, EventArgs e)
         {
             Navigation.ShowPage<Signup>();
@@ -80,6 +144,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System
         }
 
         private void registerButton_Click_1(object sender, EventArgs e)
+        {
+
+        }
+
+        private void usernameLabel_Click(object sender, EventArgs e)
         {
 
         }

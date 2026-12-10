@@ -301,7 +301,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             // 
             // historyPanel
             // 
-            historyPanel.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            historyPanel.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             historyPanel.BackColor = Color.White;
             historyPanel.BorderStyle = BorderStyle.FixedSingle;
             historyPanel.Controls.Add(historyGrid);
@@ -399,7 +399,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             historyTitleLabel.Name = "historyTitleLabel";
             historyTitleLabel.Size = new Size(580, 30);
             historyTitleLabel.TabIndex = 0;
-            historyTitleLabel.Text = "Appointment history (clinical notes are hidden for the Receptionist role)";
+            historyTitleLabel.Text = "Appointment history";
             historyTitleLabel.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // profilePanel
@@ -551,7 +551,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             // 
             // emergencyPhoneBox
             // 
-            emergencyPhoneBox.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            emergencyPhoneBox.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             emergencyPhoneBox.Location = new Point(444, 149);
             emergencyPhoneBox.Name = "emergencyPhoneBox";
             emergencyPhoneBox.Size = new Size(182, 27);
@@ -559,7 +559,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             // 
             // emergencyPhoneLabel
             // 
-            emergencyPhoneLabel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            emergencyPhoneLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             emergencyPhoneLabel.ForeColor = Color.FromArgb(113, 122, 129);
             emergencyPhoneLabel.Location = new Point(340, 142);
             emergencyPhoneLabel.Name = "emergencyPhoneLabel";
@@ -587,7 +587,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             // 
             // emailBox
             // 
-            emailBox.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            emailBox.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             emailBox.Location = new Point(436, 115);
             emailBox.Name = "emailBox";
             emailBox.Size = new Size(190, 27);
@@ -595,7 +595,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             // 
             // emailLabel
             // 
-            emailLabel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            emailLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             emailLabel.ForeColor = Color.FromArgb(113, 122, 129);
             emailLabel.Location = new Point(340, 115);
             emailLabel.Name = "emailLabel";
@@ -623,7 +623,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             // 
             // lastNameBox
             // 
-            lastNameBox.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            lastNameBox.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             lastNameBox.Location = new Point(436, 81);
             lastNameBox.Name = "lastNameBox";
             lastNameBox.Size = new Size(190, 27);
@@ -631,7 +631,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             // 
             // lastNameLabel
             // 
-            lastNameLabel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            lastNameLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             lastNameLabel.ForeColor = Color.FromArgb(113, 122, 129);
             lastNameLabel.Location = new Point(339, 81);
             lastNameLabel.Name = "lastNameLabel";
@@ -659,7 +659,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             // 
             // dateOfBirthBox
             // 
-            dateOfBirthBox.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            dateOfBirthBox.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             dateOfBirthBox.Location = new Point(436, 48);
             dateOfBirthBox.Name = "dateOfBirthBox";
             dateOfBirthBox.Size = new Size(190, 27);
@@ -667,7 +667,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             // 
             // dateOfBirthLabel
             // 
-            dateOfBirthLabel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            dateOfBirthLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             dateOfBirthLabel.ForeColor = Color.FromArgb(113, 122, 129);
             dateOfBirthLabel.Location = new Point(339, 48);
             dateOfBirthLabel.Name = "dateOfBirthLabel";
@@ -804,6 +804,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             // searchBox
             // 
             searchBox.Location = new Point(70, 47);
+            searchBox.PlaceholderText = "Name, number or phone";
             searchBox.Name = "searchBox";
             searchBox.Size = new Size(215, 27);
             searchBox.TabIndex = 2;
@@ -826,7 +827,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             searchTitleLabel.Name = "searchTitleLabel";
             searchTitleLabel.Size = new Size(374, 32);
             searchTitleLabel.TabIndex = 0;
-            searchTitleLabel.Text = "Find a patient (name, number or phone)";
+            searchTitleLabel.Text = "Find a patient";
             searchTitleLabel.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // headerPanel

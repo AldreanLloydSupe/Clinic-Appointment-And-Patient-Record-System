@@ -10,13 +10,14 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
         public patientMyAppointments()
         {
             InitializeComponent();
+            CloseConfirmation.AttachExit(this);
             navigation = new FormNavigationService(this);
             welcomeLabel.Text = UserSession.WelcomeDisplay("Patient");
             dashboardButton.Click += (_, _) => navigation.ReturnToRoot();
             bookAppointmentButton.Click += (_, _) => navigation.ShowPage<patientBookAppointment>();
             myAppointmentsButton.Click += (_, _) => Activate();
             myProfileButton.Click += (_, _) => navigation.ShowPage<patientProfile>();
-            logoutButton.Click += (_, _) => Close();
+            logoutButton.Click += (_, _) => PatientUi.LogOut(this);
         }
 
         private void statusFilterComboBox_SelectedIndexChanged(object? sender, EventArgs e)

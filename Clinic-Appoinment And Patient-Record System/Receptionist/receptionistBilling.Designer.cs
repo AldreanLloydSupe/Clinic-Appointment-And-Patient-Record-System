@@ -142,7 +142,7 @@
             flowLayoutPanel1.Controls.Add(appointmentsButton);
             flowLayoutPanel1.Controls.Add(billingButton);
             flowLayoutPanel1.FlowDirection = FlowDirection.TopDown;
-            flowLayoutPanel1.Location = new Point(0, 66);
+            flowLayoutPanel1.Location = new Point(0, 81);
             flowLayoutPanel1.Name = "flowLayoutPanel1";
             flowLayoutPanel1.Size = new Size(216, 342);
             flowLayoutPanel1.TabIndex = 11;
@@ -182,7 +182,7 @@
             // 
             // appointmentsButton
             // 
-            appointmentsButton.BackColor = Color.FromArgb(0, 145, 137);
+            appointmentsButton.BackColor = Color.FromArgb(25, 63, 96);
             appointmentsButton.FlatAppearance.BorderSize = 0;
             appointmentsButton.FlatStyle = FlatStyle.Flat;
             appointmentsButton.Font = new Font("Segoe UI", 10F);
@@ -198,7 +198,7 @@
             // 
             // billingButton
             // 
-            billingButton.BackColor = Color.FromArgb(25, 63, 96);
+            billingButton.BackColor = Color.FromArgb(0, 145, 137);
             billingButton.FlatAppearance.BorderSize = 0;
             billingButton.FlatStyle = FlatStyle.Flat;
             billingButton.Font = new Font("Segoe UI", 10F);
@@ -276,7 +276,7 @@
             // 
             // invoicesPanel
             // 
-            invoicesPanel.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
+            invoicesPanel.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             invoicesPanel.BackColor = Color.White;
             invoicesPanel.BorderStyle = BorderStyle.FixedSingle;
             invoicesPanel.Controls.Add(invoicesTitleLabel);
@@ -447,7 +447,7 @@
             // 
             // newInvoicePanel
             // 
-            newInvoicePanel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            newInvoicePanel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             newInvoicePanel.BackColor = Color.White;
             newInvoicePanel.BorderStyle = BorderStyle.FixedSingle;
             newInvoicePanel.Controls.Add(newInvoiceTitleLabel);
@@ -481,7 +481,7 @@
             invoicePatientLabel.ForeColor = Color.FromArgb(113, 122, 129);
             invoicePatientLabel.Location = new Point(14, 46);
             invoicePatientLabel.Name = "invoicePatientLabel";
-            invoicePatientLabel.Size = new Size(76, 25);
+            invoicePatientLabel.Size = new Size(96, 25);
             invoicePatientLabel.TabIndex = 1;
             invoicePatientLabel.Text = "Patient *";
             invoicePatientLabel.TextAlign = ContentAlignment.MiddleLeft;
@@ -489,9 +489,9 @@
             // invoicePatientComboBox
             // 
             invoicePatientComboBox.DropDownStyle = ComboBoxStyle.DropDownList;
-            invoicePatientComboBox.Location = new Point(96, 46);
+            invoicePatientComboBox.Location = new Point(112, 46);
             invoicePatientComboBox.Name = "invoicePatientComboBox";
-            invoicePatientComboBox.Size = new Size(233, 28);
+            invoicePatientComboBox.Size = new Size(217, 28);
             invoicePatientComboBox.TabIndex = 2;
             // 
             // chargeLabel
@@ -499,7 +499,7 @@
             chargeLabel.ForeColor = Color.FromArgb(113, 122, 129);
             chargeLabel.Location = new Point(14, 78);
             chargeLabel.Name = "chargeLabel";
-            chargeLabel.Size = new Size(76, 25);
+            chargeLabel.Size = new Size(96, 25);
             chargeLabel.TabIndex = 3;
             chargeLabel.Text = "Charge *";
             chargeLabel.TextAlign = ContentAlignment.MiddleLeft;
@@ -507,9 +507,9 @@
             // chargeComboBox
             // 
             chargeComboBox.DropDownStyle = ComboBoxStyle.DropDownList;
-            chargeComboBox.Location = new Point(96, 78);
+            chargeComboBox.Location = new Point(112, 78);
             chargeComboBox.Name = "chargeComboBox";
-            chargeComboBox.Size = new Size(233, 28);
+            chargeComboBox.Size = new Size(217, 28);
             chargeComboBox.TabIndex = 4;
             // 
             // descriptionLabel
@@ -517,16 +517,16 @@
             descriptionLabel.ForeColor = Color.FromArgb(113, 122, 129);
             descriptionLabel.Location = new Point(14, 110);
             descriptionLabel.Name = "descriptionLabel";
-            descriptionLabel.Size = new Size(76, 25);
+            descriptionLabel.Size = new Size(96, 25);
             descriptionLabel.TabIndex = 5;
             descriptionLabel.Text = "Description";
             descriptionLabel.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // descriptionTextBox
             // 
-            descriptionTextBox.Location = new Point(96, 110);
+            descriptionTextBox.Location = new Point(112, 110);
             descriptionTextBox.Name = "descriptionTextBox";
-            descriptionTextBox.Size = new Size(233, 27);
+            descriptionTextBox.Size = new Size(217, 27);
             descriptionTextBox.TabIndex = 6;
             // 
             // amountLabel
@@ -534,16 +534,16 @@
             amountLabel.ForeColor = Color.FromArgb(113, 122, 129);
             amountLabel.Location = new Point(14, 143);
             amountLabel.Name = "amountLabel";
-            amountLabel.Size = new Size(76, 25);
+            amountLabel.Size = new Size(96, 25);
             amountLabel.TabIndex = 7;
             amountLabel.Text = "Amount *";
             amountLabel.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // amountTextBox
             // 
-            amountTextBox.Location = new Point(96, 143);
+            amountTextBox.Location = new Point(112, 143);
             amountTextBox.Name = "amountTextBox";
-            amountTextBox.Size = new Size(233, 27);
+            amountTextBox.Size = new Size(217, 27);
             amountTextBox.TabIndex = 8;
             // 
             // createInvoiceButton
@@ -563,7 +563,7 @@
             // 
             // recordPaymentPanel
             // 
-            recordPaymentPanel.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            recordPaymentPanel.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right;
             recordPaymentPanel.BackColor = Color.White;
             recordPaymentPanel.BorderStyle = BorderStyle.FixedSingle;
             recordPaymentPanel.Controls.Add(recordPaymentTitleLabel);
@@ -604,16 +604,16 @@
             paymentAmountLabel.ForeColor = Color.FromArgb(113, 122, 129);
             paymentAmountLabel.Location = new Point(14, 124);
             paymentAmountLabel.Name = "paymentAmountLabel";
-            paymentAmountLabel.Size = new Size(76, 25);
+            paymentAmountLabel.Size = new Size(96, 25);
             paymentAmountLabel.TabIndex = 2;
             paymentAmountLabel.Text = "Amount paid *";
             paymentAmountLabel.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // paymentAmountTextBox
             // 
-            paymentAmountTextBox.Location = new Point(96, 124);
+            paymentAmountTextBox.Location = new Point(112, 124);
             paymentAmountTextBox.Name = "paymentAmountTextBox";
-            paymentAmountTextBox.Size = new Size(233, 27);
+            paymentAmountTextBox.Size = new Size(217, 27);
             paymentAmountTextBox.TabIndex = 3;
             // 
             // paymentMethodLabel
@@ -621,7 +621,7 @@
             paymentMethodLabel.ForeColor = Color.FromArgb(113, 122, 129);
             paymentMethodLabel.Location = new Point(14, 156);
             paymentMethodLabel.Name = "paymentMethodLabel";
-            paymentMethodLabel.Size = new Size(76, 25);
+            paymentMethodLabel.Size = new Size(96, 25);
             paymentMethodLabel.TabIndex = 4;
             paymentMethodLabel.Text = "Method *";
             paymentMethodLabel.TextAlign = ContentAlignment.MiddleLeft;
@@ -629,9 +629,9 @@
             // paymentMethodComboBox
             // 
             paymentMethodComboBox.DropDownStyle = ComboBoxStyle.DropDownList;
-            paymentMethodComboBox.Location = new Point(96, 156);
+            paymentMethodComboBox.Location = new Point(112, 156);
             paymentMethodComboBox.Name = "paymentMethodComboBox";
-            paymentMethodComboBox.Size = new Size(233, 28);
+            paymentMethodComboBox.Size = new Size(217, 28);
             paymentMethodComboBox.TabIndex = 5;
             // 
             // recordPaymentButton
@@ -656,7 +656,7 @@
             receiptButton.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             receiptButton.Location = new Point(144, 248);
             receiptButton.Name = "receiptButton";
-            receiptButton.Size = new Size(110, 32);
+            receiptButton.Size = new Size(130, 32);
             receiptButton.TabIndex = 7;
             receiptButton.Text = "Receipt / Print";
             // 
@@ -680,15 +680,16 @@
             titleLabel.Size = new Size(356, 63);
             titleLabel.TabIndex = 0;
             titleLabel.Text = "Billing & Payments";
+            titleLabel.UseMnemonic = false;
             titleLabel.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // dateLabel
             // 
-            dateLabel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            dateLabel.Dock = DockStyle.Right;
             dateLabel.ForeColor = Color.Gray;
             dateLabel.Location = new Point(1625, 0);
             dateLabel.Name = "dateLabel";
-            dateLabel.Size = new Size(231, 63);
+            dateLabel.Size = new Size(260, 63);
             dateLabel.TabIndex = 1;
             dateLabel.TextAlign = ContentAlignment.MiddleRight;
             // 

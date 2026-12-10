@@ -200,7 +200,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             navigationPanel.Location = new Point(0, 109);
             navigationPanel.Margin = new Padding(3, 4, 3, 4);
             navigationPanel.Name = "navigationPanel";
-            navigationPanel.Size = new Size(247, 384);
+            navigationPanel.Size = new Size(247, 432);
             navigationPanel.TabIndex = 0;
             navigationPanel.WrapContents = false;
             // 
@@ -491,6 +491,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             providersGrid.DefaultCellStyle = dataGridViewCellStyle2;
             providersGrid.EnableHeadersVisualStyles = false;
             providersGrid.GridColor = Color.FromArgb(220, 226, 232);
+            providersGrid.Dock = DockStyle.Fill;
             providersGrid.Location = new Point(3, 49);
             providersGrid.Margin = new Padding(3, 4, 3, 4);
             providersGrid.MultiSelect = false;
@@ -507,21 +508,21 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             // 
             dataGridViewTextBoxColumn7.HeaderText = "Name";
             dataGridViewTextBoxColumn7.MinimumWidth = 6;
-            dataGridViewTextBoxColumn7.Name = "dataGridViewTextBoxColumn7";
+            dataGridViewTextBoxColumn7.Name = "Name";
             dataGridViewTextBoxColumn7.ReadOnly = true;
             // 
             // dataGridViewTextBoxColumn8
             // 
             dataGridViewTextBoxColumn8.HeaderText = "Specialty";
             dataGridViewTextBoxColumn8.MinimumWidth = 6;
-            dataGridViewTextBoxColumn8.Name = "dataGridViewTextBoxColumn8";
+            dataGridViewTextBoxColumn8.Name = "Specialty";
             dataGridViewTextBoxColumn8.ReadOnly = true;
             // 
             // dataGridViewTextBoxColumn9
             // 
             dataGridViewTextBoxColumn9.HeaderText = "Status";
             dataGridViewTextBoxColumn9.MinimumWidth = 6;
-            dataGridViewTextBoxColumn9.Name = "dataGridViewTextBoxColumn9";
+            dataGridViewTextBoxColumn9.Name = "Status";
             dataGridViewTextBoxColumn9.ReadOnly = true;
             // 
             // providerActionsPanel
@@ -663,7 +664,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             providerNameTextBox.Name = "providerNameTextBox";
             providerNameTextBox.Size = new Size(251, 27);
             providerNameTextBox.TabIndex = 2;
-            providerNameTextBox.Text = "Dr. Ana Reyes";
             // 
             // specialtyLabel
             // 
@@ -686,7 +686,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             specialtyTextBox.Name = "specialtyTextBox";
             specialtyTextBox.Size = new Size(260, 27);
             specialtyTextBox.TabIndex = 4;
-            specialtyTextBox.Text = "General Medicine";
             // 
             // loginAccountLabel
             // 
@@ -709,7 +708,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             loginAccountTextBox.Name = "loginAccountTextBox";
             loginAccountTextBox.Size = new Size(251, 27);
             loginAccountTextBox.TabIndex = 6;
-            loginAccountTextBox.Text = "dreyes";
             // 
             // phoneLabel
             // 
@@ -732,7 +730,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             phoneTextBox.Name = "phoneTextBox";
             phoneTextBox.Size = new Size(260, 27);
             phoneTextBox.TabIndex = 8;
-            phoneTextBox.Text = "0917 555 0003";
             // 
             // statusLabel
             // 
@@ -865,6 +862,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             weeklyGrid.DefaultCellStyle = dataGridViewCellStyle4;
             weeklyGrid.EnableHeadersVisualStyles = false;
             weeklyGrid.GridColor = Color.FromArgb(220, 226, 232);
+            weeklyGrid.Dock = DockStyle.Fill;
             weeklyGrid.Location = new Point(3, 49);
             weeklyGrid.Margin = new Padding(3, 4, 3, 4);
             weeklyGrid.Name = "weeklyGrid";
@@ -996,6 +994,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             blockedGrid.DefaultCellStyle = dataGridViewCellStyle6;
             blockedGrid.EnableHeadersVisualStyles = false;
             blockedGrid.GridColor = Color.FromArgb(220, 226, 232);
+            blockedGrid.Dock = DockStyle.Fill;
             blockedGrid.Location = new Point(3, 49);
             blockedGrid.Margin = new Padding(3, 4, 3, 4);
             blockedGrid.MultiSelect = false;
@@ -1120,7 +1119,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             MinimumSize = new Size(1140, 851);
             Name = "adminProviders";
             StartPosition = FormStartPosition.CenterScreen;
-            Text = "Family Care Clinic | Provider and schedule management";
+            Text = " Provider and schedule management";
             sidebarPanel.ResumeLayout(false);
             navigationPanel.ResumeLayout(false);
             profilePanel.ResumeLayout(false);

@@ -220,7 +220,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             navigationPanel.Location = new Point(0, 109);
             navigationPanel.Margin = new Padding(3, 4, 3, 4);
             navigationPanel.Name = "navigationPanel";
-            navigationPanel.Size = new Size(247, 384);
+            navigationPanel.Size = new Size(247, 432);
             navigationPanel.TabIndex = 0;
             navigationPanel.WrapContents = false;
             // 
@@ -454,11 +454,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             // filterLayout
             // 
             filterLayout.ColumnCount = 9;
-            filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 41F));
+            filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 60F));
             filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 18F));
-            filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 27F));
+            filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 40F));
             filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 18F));
-            filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 71F));
+            filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 84F));
             filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28F));
             filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 16F));
             filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 16F));
@@ -564,7 +564,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             providerComboBox.DropDownStyle = ComboBoxStyle.DropDownList;
             providerComboBox.Font = new Font("Segoe UI", 9F);
             providerComboBox.FormattingEnabled = true;
-            providerComboBox.Items.AddRange(new object[] { "All providers", "Dr. Ana Reyes", "Dr. Luis Santos", "Dr. Carla Mendoza" });
+            providerComboBox.Items.AddRange(new object[] { "All providers" });
             providerComboBox.Location = new Point(470, 41);
             providerComboBox.Margin = new Padding(5, 4, 9, 4);
             providerComboBox.Name = "providerComboBox";
@@ -581,7 +581,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             runButton.Location = new Point(724, 41);
             runButton.Margin = new Padding(5, 4, 7, 4);
             runButton.Name = "runButton";
-            runButton.Size = new Size(86, 31);
+            runButton.Size = new Size(120, 34);
             runButton.TabIndex = 7;
             runButton.Text = "Run Report";
             runButton.UseVisualStyleBackColor = false;
@@ -596,7 +596,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             exportCsvButton.Location = new Point(869, 41);
             exportCsvButton.Margin = new Padding(5, 4, 7, 4);
             exportCsvButton.Name = "exportCsvButton";
-            exportCsvButton.Size = new Size(86, 31);
+            exportCsvButton.Size = new Size(120, 34);
             exportCsvButton.TabIndex = 8;
             exportCsvButton.Text = "Export CSV";
             exportCsvButton.UseVisualStyleBackColor = false;
@@ -611,7 +611,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             exportPdfButton.Location = new Point(1014, 41);
             exportPdfButton.Margin = new Padding(5, 4, 0, 4);
             exportPdfButton.Name = "exportPdfButton";
-            exportPdfButton.Size = new Size(86, 31);
+            exportPdfButton.Size = new Size(120, 34);
             exportPdfButton.TabIndex = 9;
             exportPdfButton.Text = "Export PDF";
             exportPdfButton.UseVisualStyleBackColor = false;
@@ -680,6 +680,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             appointmentsGrid.DefaultCellStyle = dataGridViewCellStyle2;
             appointmentsGrid.EnableHeadersVisualStyles = false;
             appointmentsGrid.GridColor = Color.FromArgb(220, 226, 232);
+            appointmentsGrid.Dock = DockStyle.Fill;
             appointmentsGrid.Location = new Point(0, 0);
             appointmentsGrid.Margin = new Padding(3, 4, 3, 4);
             appointmentsGrid.MultiSelect = false;
@@ -1102,6 +1103,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             billingGrid.DefaultCellStyle = dataGridViewCellStyle4;
             billingGrid.EnableHeadersVisualStyles = false;
             billingGrid.GridColor = Color.FromArgb(220, 226, 232);
+            billingGrid.Dock = DockStyle.Fill;
             billingGrid.Location = new Point(0, 0);
             billingGrid.Margin = new Padding(3, 4, 3, 4);
             billingGrid.MultiSelect = false;
@@ -1205,6 +1207,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             visitsGrid.DefaultCellStyle = dataGridViewCellStyle6;
             visitsGrid.EnableHeadersVisualStyles = false;
             visitsGrid.GridColor = Color.FromArgb(220, 226, 232);
+            visitsGrid.Dock = DockStyle.Fill;
             visitsGrid.Location = new Point(0, 0);
             visitsGrid.Margin = new Padding(3, 4, 3, 4);
             visitsGrid.MultiSelect = false;

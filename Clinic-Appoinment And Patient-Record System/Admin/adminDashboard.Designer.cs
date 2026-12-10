@@ -435,7 +435,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             activeUsersCountLabel.Name = "activeUsersCountLabel";
             activeUsersCountLabel.Size = new Size(241, 49);
             activeUsersCountLabel.TabIndex = 0;
-            activeUsersCountLabel.Text = "5";
+            activeUsersCountLabel.Text = "-";
             activeUsersCountLabel.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // activeUsersCaptionLabel
@@ -484,7 +484,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             activeProvidersCountLabel.Name = "activeProvidersCountLabel";
             activeProvidersCountLabel.Size = new Size(241, 49);
             activeProvidersCountLabel.TabIndex = 0;
-            activeProvidersCountLabel.Text = "3";
+            activeProvidersCountLabel.Text = "-";
             activeProvidersCountLabel.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // activeProvidersCaptionLabel
@@ -533,7 +533,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             registeredPatientsCountLabel.Name = "registeredPatientsCountLabel";
             registeredPatientsCountLabel.Size = new Size(241, 49);
             registeredPatientsCountLabel.TabIndex = 0;
-            registeredPatientsCountLabel.Text = "4";
+            registeredPatientsCountLabel.Text = "-";
             registeredPatientsCountLabel.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // registeredPatientsCaptionLabel
@@ -582,7 +582,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             todaysAppointmentsCountLabel.Name = "todaysAppointmentsCountLabel";
             todaysAppointmentsCountLabel.Size = new Size(259, 49);
             todaysAppointmentsCountLabel.TabIndex = 0;
-            todaysAppointmentsCountLabel.Text = "8";
+            todaysAppointmentsCountLabel.Text = "-";
             todaysAppointmentsCountLabel.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // todaysAppointmentsCaptionLabel
@@ -618,7 +618,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             alertLabel.Padding = new Padding(14, 0, 9, 0);
             alertLabel.Size = new Size(1190, 64);
             alertLabel.TabIndex = 1;
-            alertLabel.Text = "ℹ 1 appointment request is waiting for confirmation. 1 user account has never logged in.";
+            alertLabel.Text = "ℹ Loading clinic status...";
             alertLabel.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // sectionsLayout
@@ -668,6 +668,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             providerStatusGrid.Columns.AddRange(new DataGridViewColumn[] { dataGridViewTextBoxColumn4, dataGridViewTextBoxColumn5, dataGridViewTextBoxColumn6, dataGridViewTextBoxColumn7, dataGridViewTextBoxColumn8, dataGridViewTextBoxColumn9, dataGridViewTextBoxColumn10 });
             providerStatusGrid.EnableHeadersVisualStyles = false;
             providerStatusGrid.GridColor = Color.FromArgb(220, 226, 232);
+            providerStatusGrid.Dock = DockStyle.Fill;
             providerStatusGrid.Location = new Point(0, 0);
             providerStatusGrid.Margin = new Padding(3, 4, 3, 4);
             providerStatusGrid.Name = "providerStatusGrid";
@@ -784,6 +785,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             recentActivityGrid.Columns.AddRange(new DataGridViewColumn[] { dataGridViewTextBoxColumn1, dataGridViewTextBoxColumn2, dataGridViewTextBoxColumn3 });
             recentActivityGrid.EnableHeadersVisualStyles = false;
             recentActivityGrid.GridColor = Color.FromArgb(220, 226, 232);
+            recentActivityGrid.Dock = DockStyle.Fill;
             recentActivityGrid.Location = new Point(0, 0);
             recentActivityGrid.Margin = new Padding(3, 4, 3, 4);
             recentActivityGrid.Name = "recentActivityGrid";

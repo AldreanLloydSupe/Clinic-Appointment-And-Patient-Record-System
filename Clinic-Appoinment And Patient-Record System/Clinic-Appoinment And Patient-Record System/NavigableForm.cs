@@ -7,7 +7,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System
         protected IFormNavigation Navigation { get; }
         protected Form NavigationRoot { get; }
 
-        public NavigableForm(Form? navigationRoot = null)
+        public NavigableForm() : this(null)
+        {
+        }
+
+        public NavigableForm(Form? navigationRoot)
         {
             NavigationRoot = navigationRoot ?? this;
             Navigation = new FormNavigationService(this, NavigationRoot);

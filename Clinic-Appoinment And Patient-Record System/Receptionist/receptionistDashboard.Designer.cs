@@ -108,8 +108,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             headerPanel = new Panel();
             dateLabel = new Label();
             titleLabel = new Label();
-            label1 = new Label();
-            button1 = new Button();
             sidebarPanel.SuspendLayout();
             flowLayoutPanel1.SuspendLayout();
             mainPanel.SuspendLayout();
@@ -129,8 +127,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             // sidebarPanel
             // 
             sidebarPanel.BackColor = Color.FromArgb(25, 63, 96);
-            sidebarPanel.Controls.Add(label1);
-            sidebarPanel.Controls.Add(button1);
             sidebarPanel.Controls.Add(flowLayoutPanel1);
             sidebarPanel.Controls.Add(logoutButton);
             sidebarPanel.Controls.Add(userLabel);
@@ -713,31 +709,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             titleLabel.Text = "Dashboard";
             titleLabel.Click += titleLabel_Click;
             // 
-            // label1
             // 
-            label1.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            label1.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            label1.ForeColor = Color.White;
-            label1.Location = new Point(20, 605);
-            label1.Name = "label1";
-            label1.Size = new Size(156, 38);
-            label1.TabIndex = 8;
-            label1.Text = "Maria Santos\nReceptionist";
-            // 
-            // button1
-            // 
-            button1.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            button1.BackColor = Color.FromArgb(47, 84, 121);
-            button1.FlatAppearance.BorderSize = 0;
-            button1.FlatStyle = FlatStyle.Flat;
-            button1.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            button1.ForeColor = Color.White;
-            button1.Location = new Point(20, 652);
-            button1.Name = "button1";
-            button1.Size = new Size(156, 32);
-            button1.TabIndex = 9;
-            button1.Text = "Log out";
-            button1.UseVisualStyleBackColor = false;
             // 
             // receptionistDashboard
             // 
@@ -789,7 +761,5 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
         private DataGridViewTextBoxColumn dataGridViewTextBoxColumn5;
         private FlowLayoutPanel flowLayoutPanel1;
         private Label clinicNameLabel;
-        private Label label1;
-        private Button button1;
     }
 }

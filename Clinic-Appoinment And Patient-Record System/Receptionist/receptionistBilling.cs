@@ -1,93 +1,148 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Globalization;
+using System.Linq;
+using System.Text;
 using System.Windows.Forms;
 using Clinic_Appoinment_And_Patient_Record_System.Admin;
+using InvoiceSummary = Clinic_Appoinment_And_Patient_Record_System.ReceptionData.InvoiceSummary;
 
 namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
 {
     public partial class receptionistBilling : Form
     {
         private readonly IFormNavigation navigation;
-        private readonly List<InvoiceRecord> invoices = new();
-        private InvoiceRecord? selectedInvoice;
-        private int nextInvoiceNumber = 4;
+        private List<InvoiceSummary> invoices = new();
+        private InvoiceSummary? selectedInvoice;
+        private bool isFillingGrid;
+
+        /// <summary>Charge choice: an appointment type (with its fee) or "Other".</summary>
+        private sealed record ChargeOption(ReceptionData.TypeItem? Type)
+        {
+            public override string ToString() => Type?.Name ?? "Other";
+        }
 
         public receptionistBilling()
         {
             InitializeComponent();
+            CloseConfirmation.AttachExit(this);
             navigation = new FormNavigationService(this);
             dateLabel.Text = DateTime.Now.ToString("dddd, MMMM d, yyyy\nh:mm tt");
+            ReceptionUi.ApplyUser(userLabel);
+            invoicesGrid.ReadOnly = true;
+            invoicesGrid.MultiSelect = false;
+            descriptionTextBox.MaxLength = 200;
 
             statusFilterComboBox.Items.AddRange(new object[] { "All statuses", "Unpaid", "Partially Paid", "Paid" });
             statusFilterComboBox.SelectedIndex = 0;
-            invoicePatientComboBox.Items.AddRange(new object[]
-            {
-                "P-2026-0002 - Dela Cruz, Juan",
-                "P-2026-0001 - Cruz, Maria",
-                "P-2026-0003 - Bautista, Liza",
-                "P-2026-0004 - Garcia, Pedro"
-            });
-            invoicePatientComboBox.SelectedIndex = 0;
-            chargeComboBox.Items.AddRange(new object[]
-            {
-                "Laboratory Test",
-                "Pediatric Check-up",
-                "General Consultation",
-                "Other"
-            });
-            chargeComboBox.SelectedIndex = 0;
-            paymentMethodComboBox.Items.AddRange(new object[] { "GCash", "Cash", "Card" });
+            paymentMethodComboBox.Items.AddRange(new object[] { "Cash", "GCash", "Card" });
             paymentMethodComboBox.SelectedIndex = 0;
-            descriptionTextBox.Text = chargeComboBox.Text;
 
             dashboardButton.Click += (_, _) => navigation.ReturnToRoot();
             patientsButton.Click += (_, _) => navigation.ShowPage<receptionistPatients>();
             appointmentsButton.Click += (_, _) => navigation.ShowPage<receptionistAppointments>();
-            billingButton.Click += (_, _) => { };
-            logoutButton.Click += (_, _) => Close();
+            billingButton.Click += async (_, _) => await LoadInvoicesAsync();
+            logoutButton.Click += (_, _) => ReceptionUi.LogOut(this);
             statusFilterComboBox.SelectedIndexChanged += (_, _) => RefreshInvoicesGrid();
             patientFilterTextBox.TextChanged += (_, _) => RefreshInvoicesGrid();
-            invoicesGrid.SelectionChanged += (_, _) => LoadSelectedInvoice();
-            chargeComboBox.SelectedIndexChanged += (_, _) =>
+            invoicesGrid.SelectionChanged += (_, _) =>
             {
-                if (chargeComboBox.Text != "Other")
-                {
-                    descriptionTextBox.Text = chargeComboBox.Text;
-                }
+                if (!isFillingGrid) LoadSelectedInvoice();
             };
-            createInvoiceButton.Click += (_, _) => CreateInvoice();
-            recordPaymentButton.Click += (_, _) => RecordPayment();
-            receiptButton.Click += (_, _) => ShowReceipt();
+            chargeComboBox.SelectedIndexChanged += (_, _) => ApplyChargeDefaults();
+            createInvoiceButton.Click += async (_, _) => await CreateInvoiceAsync();
+            recordPaymentButton.Click += async (_, _) => await RecordPaymentAsync();
+            receiptButton.Click += async (_, _) => await ShowReceiptAsync();
             invoicesGrid.CellFormatting += InvoicesGrid_CellFormatting;
 
-            AddSampleInvoices();
-            selectedInvoice = invoices[1];
-            RefreshInvoicesGrid();
+            Load += async (_, _) => await LoadFormAsync();
         }
 
-        private void AddSampleInvoices()
+        private async Task LoadFormAsync()
         {
-            var date = new DateTime(2026, 12, 3);
-            invoices.Add(new InvoiceRecord("INV-0003", date, "Dela Cruz, Juan", "Laboratory Test", 750m, 0m));
-            invoices.Add(new InvoiceRecord("INV-0002", date, "Bautista, Liza", "Pediatric Check-up", 600m, 200m));
-            invoices.Add(new InvoiceRecord("INV-0001", date, "Cruz, Maria", "General Consultation", 500m, 500m));
+            try
+            {
+                var patients = await ReceptionData.SearchPatientsAsync(string.Empty, includeInactive: false);
+                var types = await ReceptionData.GetActiveTypesAsync();
+
+                invoicePatientComboBox.Items.Clear();
+                invoicePatientComboBox.Items.AddRange(patients.Cast<object>().ToArray());
+                invoicePatientComboBox.SelectedIndex = invoicePatientComboBox.Items.Count > 0 ? 0 : -1;
+
+                chargeComboBox.Items.Clear();
+                chargeComboBox.Items.AddRange(types.Select(t => (object)new ChargeOption(t)).ToArray());
+                chargeComboBox.Items.Add(new ChargeOption(null));
+                chargeComboBox.SelectedIndex = 0;
+            }
+            catch (Exception ex)
+            {
+                ReceptionUi.ShowDbError("Patients and charges could not be loaded.", ex);
+            }
+
+            await LoadInvoicesAsync();
+        }
+
+        private void ApplyChargeDefaults()
+        {
+            if (chargeComboBox.SelectedItem is not ChargeOption charge)
+            {
+                return;
+            }
+
+            if (charge.Type != null)
+            {
+                descriptionTextBox.Text = charge.Type.Name;
+                amountTextBox.Text = charge.Type.Fee.ToString("0.00", CultureInfo.CurrentCulture);
+            }
+            else
+            {
+                descriptionTextBox.Clear();
+                amountTextBox.Clear();
+                descriptionTextBox.Focus();
+            }
+        }
+
+        private async Task LoadInvoicesAsync(int? selectId = null)
+        {
+            try
+            {
+                invoices = await ReceptionData.GetInvoicesAsync();
+                if (selectId != null)
+                {
+                    selectedInvoice = invoices.FirstOrDefault(i => i.Id == selectId);
+                }
+                else if (selectedInvoice != null)
+                {
+                    selectedInvoice = invoices.FirstOrDefault(i => i.Id == selectedInvoice.Id);
+                }
+            }
+            catch (Exception ex)
+            {
+                ReceptionUi.ShowDbError("Invoices could not be loaded.", ex);
+            }
+
+            RefreshInvoicesGrid();
         }
 
         private void RefreshInvoicesGrid()
         {
-            invoicesGrid.Rows.Clear();
             var statusFilter = statusFilterComboBox.SelectedItem?.ToString() ?? "All statuses";
             var patientFilter = patientFilterTextBox.Text.Trim();
             var selectedIndex = -1;
 
+            isFillingGrid = true;
+            invoicesGrid.Rows.Clear();
             foreach (var invoice in invoices)
             {
                 if (statusFilter != "All statuses" && invoice.Status != statusFilter)
                 {
                     continue;
                 }
-                if (patientFilter.Length > 0 && !invoice.Patient.Contains(patientFilter, StringComparison.OrdinalIgnoreCase))
+                if (patientFilter.Length > 0 &&
+                    !invoice.PatientName.Contains(patientFilter, StringComparison.OrdinalIgnoreCase) &&
+                    !invoice.PatientNumber.Contains(patientFilter, StringComparison.OrdinalIgnoreCase) &&
+                    !invoice.Number.Contains(patientFilter, StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
                 }
@@ -95,14 +150,14 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 var index = invoicesGrid.Rows.Add(
                     invoice.Number,
                     invoice.Date.ToString("MMM\nd"),
-                    invoice.Patient,
+                    invoice.PatientName,
                     invoice.Description,
                     invoice.Amount.ToString("₱#,##0.00"),
                     invoice.Paid.ToString("₱#,##0.00"),
                     invoice.Balance.ToString("₱#,##0.00"),
                     invoice.Status);
                 invoicesGrid.Rows[index].Tag = invoice;
-                if (invoice == selectedInvoice)
+                if (invoice.Id == selectedInvoice?.Id)
                 {
                     selectedIndex = index;
                 }
@@ -116,10 +171,12 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 }
                 invoicesGrid.CurrentCell = invoicesGrid.Rows[selectedIndex].Cells[0];
                 invoicesGrid.Rows[selectedIndex].Selected = true;
+                isFillingGrid = false;
                 LoadSelectedInvoice();
             }
             else
             {
+                isFillingGrid = false;
                 selectedInvoice = null;
                 selectedInvoiceSummaryLabel.Text = "Select an invoice to record a payment.";
                 paymentAmountTextBox.Clear();
@@ -130,59 +187,108 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
 
         private void LoadSelectedInvoice()
         {
-            if (invoicesGrid.CurrentRow?.Tag is not InvoiceRecord invoice)
+            if (invoicesGrid.CurrentRow?.Tag is not InvoiceSummary invoice)
             {
                 return;
             }
 
             selectedInvoice = invoice;
             selectedInvoiceSummaryLabel.Text =
-                $"{invoice.Number} - {invoice.Patient}\n{invoice.Description}\nTotal ₱{invoice.Amount:0.00}   Paid ₱{invoice.Paid:0.00}   Balance ₱{invoice.Balance:0.00}   [{invoice.Status}]";
-            paymentAmountTextBox.Text = invoice.Balance.ToString("0.00");
+                $"{invoice.Number} - {invoice.PatientName}\n{invoice.Description}\nTotal ₱{invoice.Amount:N2}   Paid ₱{invoice.Paid:N2}   Balance ₱{invoice.Balance:N2}   [{invoice.Status}]";
+            paymentAmountTextBox.Text = invoice.Balance.ToString("0.00", CultureInfo.CurrentCulture);
         }
 
-        private void CreateInvoice()
+        private async Task CreateInvoiceAsync()
         {
-            if (invoicePatientComboBox.SelectedItem == null || chargeComboBox.SelectedItem == null ||
+            if (invoicePatientComboBox.SelectedItem is not ReceptionData.PatientItem patient ||
+                chargeComboBox.SelectedItem is not ChargeOption charge ||
                 string.IsNullOrWhiteSpace(descriptionTextBox.Text) ||
-                !decimal.TryParse(amountTextBox.Text, out var amount) || amount <= 0)
+                !decimal.TryParse(amountTextBox.Text.Replace("₱", string.Empty).Trim(), NumberStyles.Number, CultureInfo.CurrentCulture, out var amount) ||
+                amount <= 0)
             {
                 MessageBox.Show("Select a patient and charge, enter a description, and enter an amount greater than zero.", "Invoice details required", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
-            var patientText = invoicePatientComboBox.Text;
-            var separator = patientText.IndexOf(" - ", StringComparison.Ordinal);
-            var patientName = separator >= 0 ? patientText[(separator + 3)..] : patientText;
-            var invoice = new InvoiceRecord(
-                $"INV-{nextInvoiceNumber++:0000}",
-                DateTime.Today,
-                patientName,
-                descriptionTextBox.Text.Trim(),
-                amount,
-                0m);
-            invoices.Insert(0, invoice);
+            amount = Math.Round(amount, 2);
+            if (amount > 99_999_999.99m)
+            {
+                MessageBox.Show("The amount is too large.", "Invoice details required", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (UserSession.CurrentUserId is not int userId)
+            {
+                MessageBox.Show("Invoices are recorded under the signed-in staff account. Please sign in with a database (staff) account.", "Sign in required", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            createInvoiceButton.Enabled = false;
+            int invoiceId;
+            try
+            {
+                invoiceId = await ReceptionData.CreateInvoiceAsync(patient.Id, charge.Type?.Id, descriptionTextBox.Text.Trim(), amount, userId);
+            }
+            catch (Exception ex)
+            {
+                ReceptionUi.ShowDbError("The invoice could not be saved.", ex);
+                return;
+            }
+            finally
+            {
+                createInvoiceButton.Enabled = true;
+            }
+
             statusFilterComboBox.SelectedIndex = 0;
             patientFilterTextBox.Clear();
-            amountTextBox.Clear();
-            RefreshInvoicesGrid();
+            ApplyChargeDefaults();
+            await LoadInvoicesAsync(invoiceId);
         }
 
-        private void RecordPayment()
+        private async Task RecordPaymentAsync()
         {
             if (selectedInvoice == null ||
-                !decimal.TryParse(paymentAmountTextBox.Text, out var paymentAmount) || paymentAmount <= 0 ||
-                paymentAmount > selectedInvoice.Balance || paymentMethodComboBox.SelectedItem == null)
+                !decimal.TryParse(paymentAmountTextBox.Text.Replace("₱", string.Empty).Trim(), NumberStyles.Number, CultureInfo.CurrentCulture, out var paymentAmount) ||
+                paymentAmount <= 0 ||
+                paymentAmount > selectedInvoice.Balance ||
+                paymentMethodComboBox.SelectedItem == null)
             {
                 MessageBox.Show("Select an invoice, payment method, and an amount within the remaining balance.", "Invalid payment", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
-            selectedInvoice.Paid += paymentAmount;
-            RefreshInvoicesGrid();
+            if (UserSession.CurrentUserId is not int userId)
+            {
+                MessageBox.Show("Payments are recorded under the signed-in staff account. Please sign in with a database (staff) account.", "Sign in required", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            var invoiceId = selectedInvoice.Id;
+            recordPaymentButton.Enabled = false;
+            try
+            {
+                await ReceptionData.RecordPaymentAsync(invoiceId, Math.Round(paymentAmount, 2), paymentMethodComboBox.SelectedItem.ToString() ?? "Cash", userId);
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(ex.Message, "Payment not recorded", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                await LoadInvoicesAsync(invoiceId);
+                return;
+            }
+            catch (Exception ex)
+            {
+                ReceptionUi.ShowDbError("The payment could not be saved.", ex);
+                return;
+            }
+            finally
+            {
+                recordPaymentButton.Enabled = true;
+            }
+
+            await LoadInvoicesAsync(invoiceId);
         }
 
-        private void ShowReceipt()
+        private async Task ShowReceiptAsync()
         {
             if (selectedInvoice == null)
             {
@@ -190,29 +296,61 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 return;
             }
 
-            MessageBox.Show(
-                $"Receipt for {selectedInvoice.Number}\n{selectedInvoice.Patient}\nAmount paid: ₱{selectedInvoice.Paid:0.00}\nMethod: {paymentMethodComboBox.Text}",
-                "Receipt / Print",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
+            var invoice = selectedInvoice;
+            try
+            {
+                var clinicName = await ReceptionData.GetClinicNameAsync();
+                var lines = await ReceptionData.GetInvoiceLinesAsync(invoice.Id);
+                var payments = await ReceptionData.GetPaymentsAsync(invoice.Id);
+                var total = lines.Sum(l => l.Quantity * l.UnitPrice);
+                var paid = payments.Sum(p => p.Amount);
+
+                var receipt = new StringBuilder();
+                receipt.AppendLine(clinicName);
+                receipt.AppendLine($"Receipt for {invoice.Number}   ({invoice.Date:MMM d, yyyy})");
+                receipt.AppendLine($"Patient: {invoice.PatientName} ({invoice.PatientNumber})");
+                receipt.AppendLine();
+                foreach (var line in lines)
+                {
+                    receipt.AppendLine($"{line.Description}   {line.Quantity} x ₱{line.UnitPrice:N2} = ₱{line.Quantity * line.UnitPrice:N2}");
+                }
+                receipt.AppendLine($"Total: ₱{total:N2}");
+                receipt.AppendLine();
+                if (payments.Count == 0)
+                {
+                    receipt.AppendLine("No payments recorded yet.");
+                }
+                else
+                {
+                    receipt.AppendLine("Payments:");
+                    foreach (var payment in payments)
+                    {
+                        var by = payment.ReceivedBy.Length > 0 ? $" - received by {payment.ReceivedBy}" : string.Empty;
+                        receipt.AppendLine($"  {payment.Date:MMM d, yyyy h:mm tt}   ₱{payment.Amount:N2}   {payment.Method}{by}");
+                    }
+                }
+                receipt.AppendLine();
+                receipt.AppendLine($"Amount paid: ₱{paid:N2}");
+                receipt.AppendLine($"Balance due: ₱{Math.Max(0m, total - paid):N2}");
+
+                MessageBox.Show(receipt.ToString(), "Receipt / Print", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                ReceptionUi.ShowDbError("The receipt could not be loaded.", ex);
+            }
         }
 
         private void UpdateInvoiceTotals()
         {
-            decimal total = 0m;
-            decimal collected = 0m;
-            foreach (var invoice in invoices)
-            {
-                total += invoice.Amount;
-                collected += invoice.Paid;
-            }
-
-            invoiceTotalsLabel.Text = $"Total billed: ₱{total:N2}    Collected: ₱{collected:N2}    Outstanding: ₱{total - collected:N2}";
+            var total = invoices.Sum(i => i.Amount);
+            var collected = invoices.Sum(i => i.Paid);
+            invoiceTotalsLabel.Text = $"Total billed: ₱{total:N2}    Collected: ₱{collected:N2}    Outstanding: ₱{Math.Max(0m, total - collected):N2}";
         }
 
         private static void InvoicesGrid_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
         {
-            if (e.ColumnIndex != 7 || e.Value?.ToString() is not string status)
+            if (e.ColumnIndex != 7 || e.Value?.ToString() is not string status || e.CellStyle == null)
             {
                 return;
             }
@@ -225,18 +363,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 _ => e.CellStyle.ForeColor
             };
             e.CellStyle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-        }
-
-        private sealed class InvoiceRecord(string number, DateTime date, string patient, string description, decimal amount, decimal paid)
-        {
-            public string Number { get; } = number;
-            public DateTime Date { get; } = date;
-            public string Patient { get; } = patient;
-            public string Description { get; } = description;
-            public decimal Amount { get; } = amount;
-            public decimal Paid { get; set; } = paid;
-            public decimal Balance => Math.Max(0m, Amount - Paid);
-            public string Status => Balance <= 0m ? "Paid" : Paid > 0m ? "Partially Paid" : "Unpaid";
         }
     }
 }

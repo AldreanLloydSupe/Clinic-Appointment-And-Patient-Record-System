@@ -181,7 +181,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             navigationPanel.Location = new Point(0, 109);
             navigationPanel.Margin = new Padding(3, 4, 3, 4);
             navigationPanel.Name = "navigationPanel";
-            navigationPanel.Size = new Size(247, 384);
+            navigationPanel.Size = new Size(247, 432);
             navigationPanel.TabIndex = 0;
             navigationPanel.WrapContents = false;
             // 
@@ -543,6 +543,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             usersGrid.DefaultCellStyle = dataGridViewCellStyle2;
             usersGrid.EnableHeadersVisualStyles = false;
             usersGrid.GridColor = Color.FromArgb(220, 226, 232);
+            usersGrid.Dock = DockStyle.Fill;
             usersGrid.Location = new Point(3, 105);
             usersGrid.Margin = new Padding(3, 4, 3, 4);
             usersGrid.MultiSelect = false;
@@ -559,35 +560,35 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             // 
             dataGridViewTextBoxColumn1.HeaderText = "Username";
             dataGridViewTextBoxColumn1.MinimumWidth = 6;
-            dataGridViewTextBoxColumn1.Name = "dataGridViewTextBoxColumn1";
+            dataGridViewTextBoxColumn1.Name = "Username";
             dataGridViewTextBoxColumn1.ReadOnly = true;
             // 
             // dataGridViewTextBoxColumn2
             // 
             dataGridViewTextBoxColumn2.HeaderText = "Full name";
             dataGridViewTextBoxColumn2.MinimumWidth = 6;
-            dataGridViewTextBoxColumn2.Name = "dataGridViewTextBoxColumn2";
+            dataGridViewTextBoxColumn2.Name = "FullName";
             dataGridViewTextBoxColumn2.ReadOnly = true;
             // 
             // dataGridViewTextBoxColumn3
             // 
             dataGridViewTextBoxColumn3.HeaderText = "Role";
             dataGridViewTextBoxColumn3.MinimumWidth = 6;
-            dataGridViewTextBoxColumn3.Name = "dataGridViewTextBoxColumn3";
+            dataGridViewTextBoxColumn3.Name = "Role";
             dataGridViewTextBoxColumn3.ReadOnly = true;
             // 
             // dataGridViewTextBoxColumn4
             // 
             dataGridViewTextBoxColumn4.HeaderText = "Last login";
             dataGridViewTextBoxColumn4.MinimumWidth = 6;
-            dataGridViewTextBoxColumn4.Name = "dataGridViewTextBoxColumn4";
+            dataGridViewTextBoxColumn4.Name = "LastLogin";
             dataGridViewTextBoxColumn4.ReadOnly = true;
             // 
             // dataGridViewTextBoxColumn5
             // 
             dataGridViewTextBoxColumn5.HeaderText = "Status";
             dataGridViewTextBoxColumn5.MinimumWidth = 6;
-            dataGridViewTextBoxColumn5.Name = "dataGridViewTextBoxColumn5";
+            dataGridViewTextBoxColumn5.Name = "Status";
             dataGridViewTextBoxColumn5.ReadOnly = true;
             // 
             // accountActionsPanel
@@ -735,7 +736,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             usernameTextBox.Name = "usernameTextBox";
             usernameTextBox.Size = new Size(244, 27);
             usernameTextBox.TabIndex = 2;
-            usernameTextBox.Text = "msantos";
             // 
             // fullNameLabel
             // 
@@ -758,7 +758,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             fullNameTextBox.Name = "fullNameTextBox";
             fullNameTextBox.Size = new Size(244, 27);
             fullNameTextBox.TabIndex = 4;
-            fullNameTextBox.Text = "Maria Santos";
             // 
             // userRoleLabel
             // 
@@ -806,7 +805,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             emailTextBox.Name = "emailTextBox";
             emailTextBox.Size = new Size(244, 27);
             emailTextBox.TabIndex = 8;
-            emailTextBox.Text = "maria@clinic.example";
             // 
             // phoneLabel
             // 
@@ -829,7 +827,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             phoneTextBox.Name = "phoneTextBox";
             phoneTextBox.Size = new Size(244, 27);
             phoneTextBox.TabIndex = 10;
-            phoneTextBox.Text = "0917 555 0002";
             // 
             // passwordLabel
             // 
@@ -880,7 +877,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             accountNoteLabel.Padding = new Padding(11, 5, 9, 5);
             accountNoteLabel.Size = new Size(375, 83);
             accountNoteLabel.TabIndex = 14;
-            accountNoteLabel.Text = "Accounts are not deleted. Deactivate an account to block login while keeping its history. Sample values are not saved to the database.";
+            accountNoteLabel.Text = "Accounts are not deleted. Deactivate an account to block login while keeping its history. Leave the password blank to keep the current one.";
             accountNoteLabel.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // editorActionsPanel

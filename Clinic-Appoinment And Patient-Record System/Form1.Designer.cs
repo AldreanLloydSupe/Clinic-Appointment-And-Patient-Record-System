@@ -43,8 +43,8 @@
             loginPanel = new Panel();
             registerButton = new Button();
             loginButton = new Button();
-            passwordTextBox = new TextBox();
             showPasswordCheckBox = new CheckBox();
+            passwordTextBox = new TextBox();
             usernameTextBox = new TextBox();
             passwordLabel = new Label();
             usernameLabel = new Label();
@@ -111,6 +111,16 @@
             loginButton.UseVisualStyleBackColor = false;
             loginButton.Click += loginButton_Click_1;
             // 
+            // showPasswordCheckBox
+            // 
+            showPasswordCheckBox.AutoSize = true;
+            showPasswordCheckBox.Location = new Point(113, 120);
+            showPasswordCheckBox.Name = "showPasswordCheckBox";
+            showPasswordCheckBox.Size = new Size(134, 24);
+            showPasswordCheckBox.TabIndex = 5;
+            showPasswordCheckBox.Text = "Show password";
+            showPasswordCheckBox.UseVisualStyleBackColor = true;
+            // 
             // passwordTextBox
             // 
             passwordTextBox.Location = new Point(113, 88);
@@ -119,16 +129,6 @@
             passwordTextBox.Size = new Size(285, 27);
             passwordTextBox.TabIndex = 4;
             passwordTextBox.UseSystemPasswordChar = true;
-            // 
-            // showPasswordCheckBox
-            // 
-            showPasswordCheckBox.AutoSize = true;
-            showPasswordCheckBox.Location = new Point(113, 120);
-            showPasswordCheckBox.Name = "showPasswordCheckBox";
-            showPasswordCheckBox.Size = new Size(110, 24);
-            showPasswordCheckBox.TabIndex = 5;
-            showPasswordCheckBox.Text = "Show password";
-            showPasswordCheckBox.UseVisualStyleBackColor = true;
             // 
             // usernameTextBox
             // 
@@ -152,11 +152,12 @@
             // 
             usernameLabel.AutoSize = true;
             usernameLabel.ForeColor = Color.FromArgb(0, 55, 105);
-            usernameLabel.Location = new Point(11, 57);
+            usernameLabel.Location = new Point(35, 52);
             usernameLabel.Name = "usernameLabel";
-            usernameLabel.Size = new Size(75, 20);
+            usernameLabel.Size = new Size(46, 20);
             usernameLabel.TabIndex = 1;
-            usernameLabel.Text = "Username";
+            usernameLabel.Text = "Email";
+            usernameLabel.Click += usernameLabel_Click;
             // 
             // headingLabel
             // 

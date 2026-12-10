@@ -15,6 +15,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Provider
         public providerSchedule()
         {
             InitializeComponent();
+            CloseConfirmation.AttachExit(this);
+            logoutButton.Click += (_, _) => LogoutHelper.ConfirmLogOut<providerDashboard>(this);
             navigation = new FormNavigationService(this);
             roleLabel.Text = UserSession.RoleDisplay("Provider", "Dr. Provider 1");
             queueButton.Click += (_, _) => navigation.ReturnToRoot();
