@@ -1,19 +1,21 @@
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
 using System.Drawing;
 using System.Globalization;
-using System.Text;
+using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Forms;
-using Clinic_Appoinment_And_Patient_Record_System;
 
 namespace Clinic_Appoinment_And_Patient_Record_System.Patients
 {
     public partial class patientBookAppointment : Form
     {
+        private static readonly Color SlotBorder = Color.FromArgb(200, 210, 222);
+
         private readonly IFormNavigation navigation;
-        private Button? selectedTimeButton;
+        private DateTime? selectedSlot;
+        private Button? selectedSlotButton;
+        private int slotsVersion;
+        private bool optionsLoaded;
 
         public patientBookAppointment()
         {
@@ -21,127 +23,238 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
             CloseConfirmation.AttachExit(this);
             navigation = new FormNavigationService(this);
             welcomeLabel.Text = UserSession.WelcomeDisplay("Patient");
+
             dashboardButton.Click += (_, _) => navigation.ReturnToRoot();
             bookAppointmentButton.Click += (_, _) => Activate();
             myAppointmentsButton.Click += (_, _) => navigation.ShowPage<patientMyAppointments>();
             myProfileButton.Click += (_, _) => navigation.ShowPage<patientProfile>();
             logoutButton.Click += (_, _) => PatientUi.LogOut(this);
+
+            ResetDateRange();
+            providerComboBox.SelectedIndexChanged += async (_, _) => await LoadSlotsAsync();
+            appointmentTypeComboBox.SelectedIndexChanged += async (_, _) => await LoadSlotsAsync();
+            appointmentDatePicker.ValueChanged += async (_, _) => await LoadSlotsAsync();
+            requestAppointmentButton.Click += RequestAppointmentButton_Click;
+            clearButton.Click += async (_, _) => await ClearFormAsync();
+
             Load += PatientBookAppointment_Load;
+        }
 
-            foreach (Button timeButton in new[]
-            {
-                time0900Button,
-                time1000Button,
-                time1100Button,
-                time1130Button
-            })
-            {
-                timeButton.Click += timeButton_Click;
-            }
-
-            providerComboBox.DisplayMember = nameof(ProviderOption.FullName);
-            providerComboBox.ValueMember = nameof(ProviderOption.ProviderId);
-            appointmentTypeComboBox.DisplayMember = nameof(AppointmentTypeOption.TypeName);
-            appointmentTypeComboBox.ValueMember = nameof(AppointmentTypeOption.AppointmentTypeId);
+        private void ResetDateRange()
+        {
+            // Bookings are only possible from today up to the clinic's "book at most N days ahead" setting.
+            appointmentDatePicker.MinDate = DateTimePicker.MinimumDateTime;
+            appointmentDatePicker.MaxDate = DateTime.Today.AddDays(ClinicSettings.MaxBookingDaysAhead);
+            appointmentDatePicker.MinDate = DateTime.Today;
+            appointmentDatePicker.Value = DateTime.Today.AddDays(1) <= appointmentDatePicker.MaxDate ? DateTime.Today.AddDays(1) : DateTime.Today;
         }
 
         private async void PatientBookAppointment_Load(object? sender, EventArgs e)
         {
             try
             {
-                providerComboBox.DataSource = await ClinicServices.Appointments.GetActiveProvidersAsync();
-                appointmentTypeComboBox.DataSource = await ClinicServices.Appointments.GetActiveAppointmentTypesAsync();
+                var providers = await ReceptionData.GetActiveProvidersAsync();
+                var types = await ReceptionData.GetActiveTypesAsync();
+
+                providerComboBox.Items.Clear();
+                providerComboBox.Items.AddRange(providers.Cast<object>().ToArray());
+                appointmentTypeComboBox.Items.Clear();
+                appointmentTypeComboBox.Items.AddRange(types.Cast<object>().ToArray());
+
+                if (providers.Count == 0 || types.Count == 0)
+                {
+                    statusLabel.Text = "Online booking is not available right now (no active providers or appointment types). Please call the clinic.";
+                    requestAppointmentButton.Enabled = false;
+                }
+
+                optionsLoaded = true;
+                if (providerComboBox.Items.Count > 0) providerComboBox.SelectedIndex = 0;
+                if (appointmentTypeComboBox.Items.Count > 0) appointmentTypeComboBox.SelectedIndex = 0;
+                await LoadSlotsAsync();
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Appointment options could not be loaded from the database.\n\n{ex.Message}", "Database unavailable", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                statusLabel.Text = "Booking options could not be loaded.";
+                requestAppointmentButton.Enabled = false;
+                PatientUi.ShowDbError(this, "Appointment options could not be loaded from the database.", ex);
             }
         }
 
-        private void timeButton_Click(object? sender, EventArgs e)
+        private async Task LoadSlotsAsync()
         {
-            if (selectedTimeButton != null)
+            if (!optionsLoaded)
             {
-                selectedTimeButton.BackColor = SystemColors.Control;
-                selectedTimeButton.ForeColor = Color.FromArgb(0, 55, 105);
-            }
-
-            selectedTimeButton = sender as Button;
-            if (selectedTimeButton != null)
-            {
-                selectedTimeButton.BackColor = Color.FromArgb(35, 83, 125);
-                selectedTimeButton.ForeColor = Color.White;
-            }
-        }
-
-        private void clearButton_Click(object? sender, EventArgs e)
-        {
-            appointmentDatePicker.Value = DateTime.Today;
-            reasonTextBox.Clear();
-
-            if (selectedTimeButton != null)
-            {
-                selectedTimeButton.BackColor = SystemColors.Control;
-                selectedTimeButton.ForeColor = Color.FromArgb(0, 55, 105);
-                selectedTimeButton = null;
-            }
-        }
-
-        private async void requestAppointmentButton_Click(object? sender, EventArgs e)
-        {
-            if (selectedTimeButton == null)
-            {
-                MessageBox.Show(
-                    "Please select an available time.",
-                    "Appointment time required",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
                 return;
             }
 
-            if (providerComboBox.SelectedItem is not ProviderOption provider ||
-                appointmentTypeComboBox.SelectedItem is not AppointmentTypeOption appointmentType)
+            int version = ++slotsVersion;
+            ClearSlots();
+
+            if (providerComboBox.SelectedItem is not ReceptionData.ProviderItem provider ||
+                appointmentTypeComboBox.SelectedItem is not ReceptionData.TypeItem type)
             {
-                MessageBox.Show("Select a provider and appointment type.", "Appointment details required", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                slotsInfoLabel.Text = "Choose a provider and an appointment type.";
                 return;
             }
 
-            if (PatientSession.Current is not { } patient ||
-                !DateTime.TryParse(selectedTimeButton.Text, CultureInfo.CurrentCulture, DateTimeStyles.None, out var selectedTime))
-            {
-                MessageBox.Show("The patient session or selected time is invalid. Sign in again and select a valid time.", "Appointment details required", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-
+            DateTime date = appointmentDatePicker.Value.Date;
+            slotsInfoLabel.Text = "Loading free times...";
             try
             {
-                requestAppointmentButton.Enabled = false;
-                clearButton.Enabled = false;
-                Cursor = Cursors.WaitCursor;
+                var slots = await ReceptionData.GetFreeSlotsAsync(provider.Id, date, type.DurationMinutes);
+                if (version != slotsVersion)
+                {
+                    return; // a newer selection is already loading
+                }
 
-                var appointment = new NewAppointment(
-                    patient.PatientId,
-                    patient.UserId,
-                    provider.ProviderId,
-                    appointmentType.AppointmentTypeId,
-                    appointmentDatePicker.Value.Date.Add(selectedTime.TimeOfDay),
-                    reasonTextBox.Text.Trim());
+                foreach (var slot in slots)
+                {
+                    var button = new Button
+                    {
+                        Text = slot.ToString("h:mm tt", CultureInfo.CurrentCulture),
+                        Tag = slot,
+                        Size = new Size(100, 38),
+                        Margin = new Padding(0, 0, 8, 8),
+                        FlatStyle = FlatStyle.Flat,
+                        BackColor = Color.White,
+                        ForeColor = PatientUi.TextColor,
+                        Font = UiFonts.Bold9,
+                        Cursor = Cursors.Hand
+                    };
+                    button.FlatAppearance.BorderColor = SlotBorder;
+                    button.Click += SlotButton_Click;
+                    slotsFlowPanel.Controls.Add(button);
+                }
 
-                await ClinicServices.Appointments.RequestAsync(appointment);
-                MessageBox.Show("Your appointment request has been saved.", "Request submitted", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                clearButton.PerformClick();
+                slotsInfoLabel.Text = slots.Count == 0
+                    ? $"{provider.Name} has no free times on {date:dddd, MMM d}. Try another date."
+                    : $"{slots.Count} free time(s) on {date:dddd, MMM d} ({type.DurationMinutes} min). Click one to select it.";
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"The appointment could not be saved. Check the database connection.\n\n{ex.Message}", "Database unavailable", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                if (version == slotsVersion)
+                {
+                    slotsInfoLabel.Text = "Free times could not be loaded.";
+                    PatientUi.ShowDbError(this, "Free times could not be loaded.", ex);
+                }
+            }
+        }
+
+        private void ClearSlots()
+        {
+            selectedSlot = null;
+            selectedSlotButton = null;
+            foreach (Control control in slotsFlowPanel.Controls.Cast<Control>().ToList())
+            {
+                control.Dispose();
+            }
+            slotsFlowPanel.Controls.Clear();
+        }
+
+        private void SlotButton_Click(object? sender, EventArgs e)
+        {
+            if (sender is not Button { Tag: DateTime slot } button)
+            {
+                return;
+            }
+
+            if (selectedSlotButton != null)
+            {
+                selectedSlotButton.BackColor = Color.White;
+                selectedSlotButton.ForeColor = PatientUi.TextColor;
+            }
+
+            selectedSlotButton = button;
+            selectedSlot = slot;
+            button.BackColor = PatientUi.PrimaryColor;
+            button.ForeColor = Color.White;
+            statusLabel.Text = $"Selected: {slot:dddd, MMMM d, yyyy} at {slot:h:mm tt}.";
+        }
+
+        private async Task ClearFormAsync()
+        {
+            reasonTextBox.Clear();
+            ResetDateRange();
+            if (providerComboBox.Items.Count > 0) providerComboBox.SelectedIndex = 0;
+            if (appointmentTypeComboBox.Items.Count > 0) appointmentTypeComboBox.SelectedIndex = 0;
+            statusLabel.Text = "Choose a provider, type and date, then pick a free time on the right.";
+            await LoadSlotsAsync();
+        }
+
+        private async void RequestAppointmentButton_Click(object? sender, EventArgs e)
+        {
+            if (PatientUi.RequirePatient(this) is not { } patient)
+            {
+                return;
+            }
+
+            if (providerComboBox.SelectedItem is not ReceptionData.ProviderItem provider ||
+                appointmentTypeComboBox.SelectedItem is not ReceptionData.TypeItem type)
+            {
+                MessageBox.Show(this, "Select a provider and an appointment type.", "Appointment details required", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (selectedSlot is not DateTime start)
+            {
+                MessageBox.Show(this, "Select one of the free times on the right.", "Appointment time required", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (MessageBox.Show(
+                    this,
+                    $"Request a {type.Name} with {provider.Name} on {start:dddd, MMMM d, yyyy} at {start:h:mm tt}?",
+                    "Confirm request",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question) != DialogResult.Yes)
+            {
+                return;
+            }
+
+            requestAppointmentButton.Enabled = false;
+            clearButton.Enabled = false;
+            UseWaitCursor = true;
+            try
+            {
+                // Another patient may have taken the time since the list was loaded.
+                if (!await ReceptionData.IsSlotFreeAsync(provider.Id, start, type.DurationMinutes))
+                {
+                    MessageBox.Show(this, "Sorry, that time was just taken. Please pick another time.", "Time no longer available", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    await LoadSlotsAsync();
+                    return;
+                }
+
+                int appointmentId = await ClinicServices.Appointments.RequestAsync(new NewAppointment(
+                    patient.PatientId,
+                    patient.UserId,
+                    provider.Id,
+                    type.Id,
+                    start,
+                    reasonTextBox.Text.Trim()));
+                await ReceptionData.AddBookingHistoryAsync(appointmentId, start);
+
+                MessageBox.Show(
+                    this,
+                    $"Your request for {start:dddd, MMMM d} at {start:h:mm tt} was sent.\n\nThe clinic will confirm it. You can follow its status under My Appointments.",
+                    "Request submitted",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+                await ClearFormAsync();
+            }
+            catch (ArgumentException ex)
+            {
+                MessageBox.Show(this, ex.Message, "Check the appointment", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            catch (Exception ex)
+            {
+                PatientUi.ShowDbError(this, "The appointment request could not be saved.", ex);
             }
             finally
             {
                 requestAppointmentButton.Enabled = true;
                 clearButton.Enabled = true;
-                Cursor = Cursors.Default;
+                UseWaitCursor = false;
             }
         }
-
     }
 }

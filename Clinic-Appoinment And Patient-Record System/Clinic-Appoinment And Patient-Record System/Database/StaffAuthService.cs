@@ -25,7 +25,8 @@ public sealed record StaffLoginResult(StaffLoginStatus Status, StaffAccount? Acc
 /// <summary>Signs in Admin, Receptionist and Provider accounts stored in UserAccount.</summary>
 public static class StaffAuthService
 {
-    public const int MinimumPasswordLength = 8;
+    /// <summary>Configured on the admin Settings page, default 8.</summary>
+    public static int MinimumPasswordLength => ClinicSettings.MinimumPasswordLength;
 
     /// <summary>Maps database role names to the names the UI uses.</summary>
     public static string ToUiRole(string dbRole) => dbRole == "Admin" ? "Administrator" : dbRole;

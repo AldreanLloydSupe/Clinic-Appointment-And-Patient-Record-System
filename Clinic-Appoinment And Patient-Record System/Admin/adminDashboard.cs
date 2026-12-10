@@ -13,16 +13,15 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
         {
             InitializeComponent();
             CloseConfirmation.AttachExit(this);
-            roleLabel.Text = UserSession.RoleDisplay("Administrator", "Administrator");
-            dateLabel.Text = DateTime.Now.ToString("dddd, MMMM d, yyyy\r\nh:mm tt");
+            AdminUi.InitializePage(this, adminNameLabel, roleLabel, dateLabel);
             navigation = new FormNavigationService(this);
 
             dashboardButton.Click += DashboardButton_Click;
-            patientsButton.Click += UsersButton_Click;
-            appointmentsButton.Click += ProvidersButton_Click;
-            visitsButton.Click += SettingsButton_Click;
-            billingButton.Click += ReportsButton_Click;
-            reportsButton.Click += AccessLogButton_Click;
+            usersButton.Click += UsersButton_Click;
+            providersButton.Click += ProvidersButton_Click;
+            settingsButton.Click += SettingsButton_Click;
+            reportsButton.Click += ReportsButton_Click;
+            accessLogButton.Click += AccessLogButton_Click;
             logoutButton.Click += LogoutButton_Click;
             viewReportButton.Click += ReportsButton_Click;
 
@@ -123,7 +122,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
 
         private void SettingsButton_Click(object? sender, EventArgs e)
         {
-            ShowUnavailableSection("Settings");
+            navigation.ShowPage<adminSettings>();
         }
 
         private void ReportsButton_Click(object? sender, EventArgs e)
@@ -133,21 +132,12 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
 
         private void AccessLogButton_Click(object? sender, EventArgs e)
         {
-            ShowUnavailableSection("Access Log");
+            navigation.ShowPage<adminAccessLog>();
         }
 
         private void LogoutButton_Click(object? sender, EventArgs e)
         {
             AdminUi.LogOut(this);
-        }
-
-        private static void ShowUnavailableSection(string sectionName)
-        {
-            MessageBox.Show(
-                $"The {sectionName} section is not available yet.",
-                "Coming soon",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
         }
     }
 }

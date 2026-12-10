@@ -51,10 +51,20 @@ public sealed record AdminReportBillingRow(DateTime Day, int Invoices, decimal B
 
 public sealed record AdminReportVisitRow(string Patient, int Visits, DateTime? LastVisit);
 
-/// <summary>All SQL used by the administrator screens (dashboard, users, providers, reports).</summary>
+public sealed record AdminAccessLogRow(DateTime When, string User, string Username, string Role, string Action, string Patient, int? VisitId);
+
+public sealed record AdminUserOption(int UserId, string Name)
+{
+    public override string ToString() => Name;
+}
+
+public sealed record AdminAppointmentTypeRow(int AppointmentTypeId, string Name, int DurationMinutes, decimal Fee, bool IsActive);
+
+/// <summary>All SQL used by the administrator screens (dashboard, users, providers, settings, reports, access log).</summary>
 public static class AdminData
 {
-    public const int MinimumPasswordLength = 8;
+    /// <summary>Configured on the Settings page (ClinicSetting "MinPasswordLength"), default 8.</summary>
+    public static int MinimumPasswordLength => ClinicSettings.MinimumPasswordLength;
 
     // ---------------------------------------------------------------- Dashboard
 
@@ -163,24 +173,115 @@ public static class AdminData
     /// Best-effort audit entry for the signed-in user. Skipped for the built-in admin login (no UserAccount row).
     /// A failure here never breaks the action that was already saved.
     /// </summary>
-    public static async Task TryLogAsync(string action)
+    public static Task TryLogAsync(string action) => AuditLog.TryLogAsync(action);
+
+    public const int AccessLogRowLimit = 500;
+
+    /// <summary>Access log entries, newest first.</summary>
+    /// <param name="to">Exclusive upper bound.</param>
+    /// <param name="uiRole">UI role name ("Administrator", ...) or null for all roles.</param>
+    public static Task<List<AdminAccessLogRow>> GetAccessLogAsync(DateTime from, DateTime to, int? userId, string? uiRole, string actionText, int limit = AccessLogRowLimit)
     {
-        if (UserSession.CurrentUserId is not int userId)
+        const string sql = """
+            SELECT al.LogId, al.LoggedAt,
+                   COALESCE(ua.FullName, ua.Username) AS UserName,
+                   ua.Username, r.RoleName, al.Action, al.VisitId,
+                   CASE WHEN pt.PatientId IS NULL THEN ''
+                        ELSE CONCAT_WS(' - ', pt.PatientNumber, NULLIF(CONCAT_WS(' ', pt.FirstName, pt.LastName), ''))
+                   END AS PatientText
+            FROM accesslog AS al
+            INNER JOIN useraccount AS ua ON ua.UserId = al.UserId
+            INNER JOIN role AS r ON r.RoleId = ua.RoleId
+            LEFT JOIN patient AS pt ON pt.PatientId = al.PatientId
+            WHERE al.LoggedAt >= @from AND al.LoggedAt < @to
+              AND (@userId IS NULL OR al.UserId = @userId)
+              AND (@roleName IS NULL OR r.RoleName = @roleName)
+              AND (@action = '' OR al.Action LIKE @actionLike)
+            ORDER BY al.LoggedAt DESC, al.LogId DESC
+            LIMIT @limit;
+            """;
+
+        string action = actionText.Trim();
+        string like = "%" + action.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+
+        return Db.QueryAsync(sql, r => new AdminAccessLogRow(
+            r.Date("LoggedAt") ?? DateTime.MinValue,
+            r.Str("UserName"),
+            r.Str("Username"),
+            StaffAuthService.ToUiRole(r.Str("RoleName")),
+            r.Str("Action"),
+            r.Str("PatientText"),
+            r.NullableInt("VisitId")),
+            ("@from", from),
+            ("@to", to),
+            ("@userId", userId),
+            ("@roleName", uiRole is null ? null : StaffAuthService.ToDbRole(uiRole)),
+            ("@action", action),
+            ("@actionLike", like),
+            ("@limit", limit));
+    }
+
+    /// <summary>Every account, for filter drop-downs.</summary>
+    public static Task<List<AdminUserOption>> GetUserOptionsAsync()
+    {
+        const string sql = """
+            SELECT ua.UserId, COALESCE(ua.FullName, ua.Username) AS Name, ua.Username
+            FROM useraccount AS ua
+            ORDER BY Name, ua.Username;
+            """;
+
+        return Db.QueryAsync(sql, r => new AdminUserOption(r.Int("UserId"), $"{r.Str("Name")} ({r.Str("Username")})"));
+    }
+
+    // ---------------------------------------------------------------- Appointment types
+
+    public static Task<List<AdminAppointmentTypeRow>> GetAppointmentTypesAsync()
+    {
+        const string sql = """
+            SELECT AppointmentTypeId, TypeName,
+                   COALESCE(DurationMinutes, 30) AS DurationMinutes,
+                   COALESCE(Fee, 0) AS Fee,
+                   COALESCE(IsActive, 1) AS IsActive
+            FROM appointmenttype
+            ORDER BY TypeName;
+            """;
+
+        return Db.QueryAsync(sql, r => new AdminAppointmentTypeRow(
+            r.Int("AppointmentTypeId"),
+            r.Str("TypeName"),
+            r.Int("DurationMinutes"),
+            r.Dec("Fee"),
+            r.Bool("IsActive")));
+    }
+
+    /// <summary>Inserts (id null) or updates an appointment type. Returns its id.</summary>
+    public static async Task<int> SaveAppointmentTypeAsync(int? appointmentTypeId, string name, int durationMinutes, decimal fee, bool isActive)
+    {
+        if (appointmentTypeId is int existingId)
         {
-            return;
+            await Db.ExecuteAsync("""
+                UPDATE appointmenttype
+                SET TypeName = @name, DurationMinutes = @duration, Fee = @fee, IsActive = @isActive
+                WHERE AppointmentTypeId = @id;
+                """,
+                ("@name", name), ("@duration", durationMinutes), ("@fee", fee), ("@isActive", isActive ? 1 : 0), ("@id", existingId));
+            return existingId;
         }
 
-        try
-        {
-            await Db.ExecuteAsync(
-                "INSERT INTO accesslog (UserId, Action, LoggedAt) VALUES (@userId, @action, NOW());",
-                ("@userId", userId),
-                ("@action", action.Length > 30 ? action[..30] : action));
-        }
-        catch (MySqlException)
-        {
-            // Audit logging is best-effort.
-        }
+        var id = await Db.InsertAsync("""
+            INSERT INTO appointmenttype (TypeName, DurationMinutes, Fee, IsActive)
+            VALUES (@name, @duration, @fee, @isActive);
+            """,
+            ("@name", name), ("@duration", durationMinutes), ("@fee", fee), ("@isActive", isActive ? 1 : 0));
+        return checked((int)id);
+    }
+
+    /// <summary>Types are only deactivated (never deleted) because appointments reference them.</summary>
+    public static Task<int> DeactivateAppointmentTypeAsync(int appointmentTypeId)
+    {
+        return Db.ExecuteAsync(
+            "UPDATE appointmenttype SET IsActive = 0 WHERE AppointmentTypeId = @id;",
+            ("@id", appointmentTypeId));
     }
 
     // ---------------------------------------------------------------- Users
@@ -196,7 +297,8 @@ public static class AdminData
     {
         const string sql = """
             SELECT ua.UserId, ua.Username, ua.FullName, ua.Email, ua.Phone, ua.IsActive, r.RoleName,
-                   (SELECT MAX(al.LoggedAt) FROM accesslog AS al WHERE al.UserId = ua.UserId) AS LastLogin,
+                   (SELECT MAX(al.LoggedAt) FROM accesslog AS al
+                    WHERE al.UserId = ua.UserId AND al.Action = 'Login') AS LastLogin,
                    (SELECT COUNT(*) FROM provider AS p WHERE p.UserId = ua.UserId) AS ProviderCount
             FROM useraccount AS ua
             INNER JOIN role AS r ON r.RoleId = ua.RoleId

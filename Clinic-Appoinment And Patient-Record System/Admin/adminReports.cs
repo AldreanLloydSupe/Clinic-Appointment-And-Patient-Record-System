@@ -21,16 +21,15 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
         {
             InitializeComponent();
             CloseConfirmation.AttachExit(this);
-            roleLabel.Text = UserSession.RoleDisplay("Administrator", "Administrator");
-            dateLabel.Text = DateTime.Now.ToString("dddd, MMMM d, yyyy\r\nh:mm tt");
+            AdminUi.InitializePage(this, adminNameLabel, roleLabel, dateLabel);
             navigation = new FormNavigationService(this);
 
             dashboardButton.Click += (_, _) => navigation.ReturnToRoot();
             usersButton.Click += (_, _) => navigation.ShowPage<adminUsers>();
             providersButton.Click += (_, _) => navigation.ShowPage<adminProviders>();
-            settingsButton.Click += (_, _) => ShowUnavailableSection("Settings");
+            settingsButton.Click += (_, _) => navigation.ShowPage<adminSettings>();
             reportsButton.Click += (_, _) => Activate();
-            accessLogButton.Click += (_, _) => ShowUnavailableSection("Access Log");
+            accessLogButton.Click += (_, _) => navigation.ShowPage<adminAccessLog>();
             logoutButton.Click += (_, _) => AdminUi.LogOut(this);
 
             weekdayRows = new[]
@@ -68,10 +67,12 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
                 }
                 providerComboBox.SelectedIndex = 0;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                ShowLoadError(ex);
-                return;
+                // Keep "All providers" only; the report below still runs and reports any database problem once.
+                providerComboBox.Items.Clear();
+                providerComboBox.Items.Add(AllProviders);
+                providerComboBox.SelectedIndex = 0;
             }
 
             await RunReportAsync();
@@ -244,13 +245,52 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
                 : value;
         }
 
+        /// <summary>Print preview of the report; choosing "Microsoft Print to PDF" saves it as a PDF file.</summary>
         private void ExportPdfButton_Click(object? sender, EventArgs e)
         {
-            MessageBox.Show(
-                "PDF export is not available in this version. Use Export CSV to save the report and open it in Excel or another spreadsheet program.",
-                "Export PDF",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
+            if (!reportLoaded)
+            {
+                MessageBox.Show("Run the report before exporting it.", "Export PDF", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            var sections = new List<PrintSection>
+            {
+                GridSection(appointmentsTitleLabel.Text, appointmentsGrid),
+                new PrintSection(
+                    cancellationsTitleLabel.Text,
+                    new[] { "Day", "Cancelled or no show" },
+                    weekdayRows.Select(r => new[] { r.Day.ToString(), r.Count.Text }).ToList()),
+                GridSection(billingTitleLabel.Text, billingGrid),
+                GridSection(visitsTitleLabel.Text, visitsGrid)
+            };
+
+            var document = new TablePrintDocument(
+                $"Clinic report {fromDatePicker.Value:yyyy-MM-dd} to {toDatePicker.Value:yyyy-MM-dd}",
+                $"{ClinicSettings.ClinicName} - Clinic report",
+                new[]
+                {
+                    $"Period: {fromDatePicker.Value:MMMM d, yyyy} to {toDatePicker.Value:MMMM d, yyyy}",
+                    $"Provider: {providerComboBox.SelectedItem?.ToString() ?? AllProviders}",
+                    "To save as PDF, press Print and choose \"Microsoft Print to PDF\"."
+                },
+                sections);
+
+            TablePrintDocument.ShowPreview(this, document);
+            _ = AuditLog.TryLogAsync("Exported report");
+        }
+
+        private static PrintSection GridSection(string title, DataGridView grid)
+        {
+            var columns = grid.Columns.Cast<DataGridViewColumn>().Where(c => c.Visible).OrderBy(c => c.DisplayIndex).ToList();
+            return new PrintSection(
+                title,
+                columns.Select(c => c.HeaderText.Replace("\r", string.Empty).Replace('\n', ' ')).ToArray(),
+                grid.Rows.Cast<DataGridViewRow>()
+                    .Where(r => !r.IsNewRow)
+                    .Select(r => columns.Select(c => r.Cells[c.Index].Value?.ToString() ?? string.Empty).ToArray())
+                    .ToList(),
+                columns.Select(c => c.FillWeight).ToArray());
         }
 
         private void SetBusy(bool busy)
@@ -258,6 +298,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             UseWaitCursor = busy;
             runButton.Enabled = !busy;
             exportCsvButton.Enabled = !busy;
+            exportPdfButton.Enabled = !busy;
         }
 
         private static void ShowLoadError(Exception ex)
@@ -267,15 +308,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
                 "Database unavailable",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning);
-        }
-
-        private static void ShowUnavailableSection(string sectionName)
-        {
-            MessageBox.Show(
-                $"The {sectionName} section is not available yet.",
-                "Coming soon",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
         }
     }
 }

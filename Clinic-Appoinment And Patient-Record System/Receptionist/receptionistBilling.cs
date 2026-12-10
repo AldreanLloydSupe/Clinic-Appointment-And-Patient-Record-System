@@ -27,6 +27,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
         {
             InitializeComponent();
             CloseConfirmation.AttachExit(this);
+            UiLayout.UseVisualTabOrder(this);
             navigation = new FormNavigationService(this);
             dateLabel.Text = DateTime.Now.ToString("dddd, MMMM d, yyyy\nh:mm tt");
             ReceptionUi.ApplyUser(userLabel);
@@ -305,35 +306,43 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 var total = lines.Sum(l => l.Quantity * l.UnitPrice);
                 var paid = payments.Sum(p => p.Amount);
 
-                var receipt = new StringBuilder();
-                receipt.AppendLine(clinicName);
-                receipt.AppendLine($"Receipt for {invoice.Number}   ({invoice.Date:MMM d, yyyy})");
-                receipt.AppendLine($"Patient: {invoice.PatientName} ({invoice.PatientNumber})");
-                receipt.AppendLine();
-                foreach (var line in lines)
+                var sections = new List<PrintSection>
                 {
-                    receipt.AppendLine($"{line.Description}   {line.Quantity} x ₱{line.UnitPrice:N2} = ₱{line.Quantity * line.UnitPrice:N2}");
-                }
-                receipt.AppendLine($"Total: ₱{total:N2}");
-                receipt.AppendLine();
-                if (payments.Count == 0)
-                {
-                    receipt.AppendLine("No payments recorded yet.");
-                }
-                else
-                {
-                    receipt.AppendLine("Payments:");
-                    foreach (var payment in payments)
-                    {
-                        var by = payment.ReceivedBy.Length > 0 ? $" - received by {payment.ReceivedBy}" : string.Empty;
-                        receipt.AppendLine($"  {payment.Date:MMM d, yyyy h:mm tt}   ₱{payment.Amount:N2}   {payment.Method}{by}");
-                    }
-                }
-                receipt.AppendLine();
-                receipt.AppendLine($"Amount paid: ₱{paid:N2}");
-                receipt.AppendLine($"Balance due: ₱{Math.Max(0m, total - paid):N2}");
+                    new PrintSection(
+                        "Items",
+                        new[] { "Description", "Qty", "Unit price", "Amount" },
+                        lines.Select(l => new[] { l.Description, l.Quantity.ToString(), $"₱{l.UnitPrice:N2}", $"₱{l.Quantity * l.UnitPrice:N2}" }).ToList(),
+                        new[] { 3f, 0.6f, 1.2f, 1.2f }),
+                    new PrintSection(
+                        "Payments",
+                        new[] { "Date", "Method", "Received by", "Amount" },
+                        payments.Select(p => new[] { p.Date?.ToString("MMM d, yyyy h:mm tt") ?? "-", p.Method, p.ReceivedBy, $"₱{p.Amount:N2}" }).ToList(),
+                        new[] { 1.6f, 1f, 1.6f, 1.2f }),
+                    new PrintSection(
+                        "Summary",
+                        Array.Empty<string>(),
+                        new List<string[]>
+                        {
+                            new[] { "Total billed", $"₱{total:N2}" },
+                            new[] { "Amount paid", $"₱{paid:N2}" },
+                            new[] { "Balance due", $"₱{Math.Max(0m, total - paid):N2}" }
+                        },
+                        new[] { 3f, 1.2f })
+                };
 
-                MessageBox.Show(receipt.ToString(), "Receipt / Print", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                var document = new TablePrintDocument(
+                    $"Receipt {invoice.Number}",
+                    $"{clinicName} - Official receipt",
+                    new[]
+                    {
+                        $"Receipt for invoice {invoice.Number}   ({invoice.Date:MMMM d, yyyy})",
+                        $"Patient: {invoice.PatientName} ({invoice.PatientNumber})",
+                        $"Issued by: {UserSession.Current?.DisplayName ?? "Reception"}"
+                    },
+                    sections);
+
+                TablePrintDocument.ShowPreview(this, document);
+                _ = AuditLog.TryLogAsync("Printed receipt", invoice.PatientId);
             }
             catch (Exception ex)
             {
@@ -362,7 +371,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 "Paid" => Color.FromArgb(48, 125, 62),
                 _ => e.CellStyle.ForeColor
             };
-            e.CellStyle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            e.CellStyle.Font = UiFonts.Bold9;
         }
     }
 }

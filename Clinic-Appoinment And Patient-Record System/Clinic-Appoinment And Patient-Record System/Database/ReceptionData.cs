@@ -742,18 +742,9 @@ public static class ReceptionUi
         }
     }
 
-    /// <summary>Signs out and closes this page and the receptionist dashboard (back to the login screen).</summary>
-    public static void LogOut(Form current)
-    {
-        UserSession.SignOut();
-        var dashboards = Application.OpenForms.OfType<Clinic_Appoinment_And_Patient_Record_System.Receptionist.receptionistDashboard>().ToList();
-        current.Close();
-        foreach (var dashboard in dashboards)
-        {
-            if (dashboard != current && !dashboard.IsDisposed)
-                dashboard.Close();
-        }
-    }
+    /// <summary>Confirms, signs out and closes this page and the receptionist dashboard (back to the login screen).</summary>
+    public static void LogOut(Form current) =>
+        LogoutHelper.ConfirmLogOut<Clinic_Appoinment_And_Patient_Record_System.Receptionist.receptionistDashboard>(current);
 
     /// <summary>Tiny text-input dialog. Returns null when the user cancels.</summary>
     public static string? Prompt(IWin32Window owner, string title, string prompt)

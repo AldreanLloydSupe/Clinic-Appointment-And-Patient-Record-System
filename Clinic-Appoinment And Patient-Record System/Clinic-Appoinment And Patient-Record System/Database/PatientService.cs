@@ -30,7 +30,8 @@ public sealed class PatientService
         if (string.IsNullOrWhiteSpace(phone)) throw new ArgumentException("Enter the patient's contact number.");
         if (string.IsNullOrWhiteSpace(emergencyContactName) || string.IsNullOrWhiteSpace(emergencyContactPhone))
             throw new ArgumentException("Enter the emergency contact's name and phone number.");
-        if (password.Length < 8) throw new ArgumentException("Password must contain at least 8 characters.");
+        int minimumLength = ClinicSettings.MinimumPasswordLength;
+        if (password.Length < minimumLength) throw new ArgumentException($"Password must contain at least {minimumLength} characters.");
 
         var patient = new NewPatient(
             $"PAT-{Guid.NewGuid():N}"[..16].ToUpperInvariant(),

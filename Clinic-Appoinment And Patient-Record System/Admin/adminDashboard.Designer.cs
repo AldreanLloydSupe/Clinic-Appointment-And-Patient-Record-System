@@ -44,11 +44,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
         private Label providerSectionTitleLabel;
         private Label activitySectionTitleLabel;
         private Button dashboardButton;
-        private Button patientsButton;
-        private Button appointmentsButton;
-        private Button visitsButton;
-        private Button billingButton;
+        private Button usersButton;
+        private Button providersButton;
+        private Button settingsButton;
         private Button reportsButton;
+        private Button accessLogButton;
         private Button logoutButton;
         private Button viewReportButton;
         private DataGridView providerStatusGrid;
@@ -70,11 +70,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             sidebarPanel = new Panel();
             navigationPanel = new FlowLayoutPanel();
             dashboardButton = new Button();
-            patientsButton = new Button();
-            appointmentsButton = new Button();
-            visitsButton = new Button();
-            billingButton = new Button();
+            usersButton = new Button();
+            providersButton = new Button();
+            settingsButton = new Button();
             reportsButton = new Button();
+            accessLogButton = new Button();
             profilePanel = new Panel();
             logoutButton = new Button();
             roleLabel = new Label();
@@ -160,11 +160,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             // 
             navigationPanel.BackColor = Color.FromArgb(22, 52, 80);
             navigationPanel.Controls.Add(dashboardButton);
-            navigationPanel.Controls.Add(patientsButton);
-            navigationPanel.Controls.Add(appointmentsButton);
-            navigationPanel.Controls.Add(visitsButton);
-            navigationPanel.Controls.Add(billingButton);
+            navigationPanel.Controls.Add(usersButton);
+            navigationPanel.Controls.Add(providersButton);
+            navigationPanel.Controls.Add(settingsButton);
             navigationPanel.Controls.Add(reportsButton);
+            navigationPanel.Controls.Add(accessLogButton);
             navigationPanel.Dock = DockStyle.Top;
             navigationPanel.FlowDirection = FlowDirection.TopDown;
             navigationPanel.Location = new Point(0, 109);
@@ -181,8 +181,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             dashboardButton.FlatStyle = FlatStyle.Flat;
             dashboardButton.Font = new Font("Segoe UI", 10F);
             dashboardButton.ForeColor = Color.White;
-            dashboardButton.Location = new Point(3, 4);
-            dashboardButton.Margin = new Padding(3, 4, 3, 4);
+            dashboardButton.Location = new Point(0, 4);
+            dashboardButton.Margin = new Padding(0, 4, 0, 4);
             dashboardButton.Name = "dashboardButton";
             dashboardButton.Size = new Size(247, 64);
             dashboardButton.TabIndex = 0;
@@ -190,69 +190,53 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             dashboardButton.TextAlign = ContentAlignment.MiddleLeft;
             dashboardButton.UseVisualStyleBackColor = false;
             // 
-            // patientsButton
+            // usersButton
             // 
-            patientsButton.BackColor = Color.FromArgb(22, 52, 80);
-            patientsButton.FlatAppearance.BorderSize = 0;
-            patientsButton.FlatStyle = FlatStyle.Flat;
-            patientsButton.Font = new Font("Segoe UI", 10F);
-            patientsButton.ForeColor = Color.White;
-            patientsButton.Location = new Point(3, 76);
-            patientsButton.Margin = new Padding(3, 4, 3, 4);
-            patientsButton.Name = "patientsButton";
-            patientsButton.Size = new Size(247, 64);
-            patientsButton.TabIndex = 1;
-            patientsButton.Text = "   Users";
-            patientsButton.TextAlign = ContentAlignment.MiddleLeft;
-            patientsButton.UseVisualStyleBackColor = false;
+            usersButton.BackColor = Color.FromArgb(22, 52, 80);
+            usersButton.FlatAppearance.BorderSize = 0;
+            usersButton.FlatStyle = FlatStyle.Flat;
+            usersButton.Font = new Font("Segoe UI", 10F);
+            usersButton.ForeColor = Color.White;
+            usersButton.Location = new Point(0, 76);
+            usersButton.Margin = new Padding(0, 4, 0, 4);
+            usersButton.Name = "usersButton";
+            usersButton.Size = new Size(247, 64);
+            usersButton.TabIndex = 1;
+            usersButton.Text = "   Users";
+            usersButton.TextAlign = ContentAlignment.MiddleLeft;
+            usersButton.UseVisualStyleBackColor = false;
             // 
-            // appointmentsButton
+            // providersButton
             // 
-            appointmentsButton.BackColor = Color.FromArgb(22, 52, 80);
-            appointmentsButton.FlatAppearance.BorderSize = 0;
-            appointmentsButton.FlatStyle = FlatStyle.Flat;
-            appointmentsButton.Font = new Font("Segoe UI", 10F);
-            appointmentsButton.ForeColor = Color.White;
-            appointmentsButton.Location = new Point(3, 148);
-            appointmentsButton.Margin = new Padding(3, 4, 3, 4);
-            appointmentsButton.Name = "appointmentsButton";
-            appointmentsButton.Size = new Size(247, 64);
-            appointmentsButton.TabIndex = 2;
-            appointmentsButton.Text = "   Providers";
-            appointmentsButton.TextAlign = ContentAlignment.MiddleLeft;
-            appointmentsButton.UseVisualStyleBackColor = false;
+            providersButton.BackColor = Color.FromArgb(22, 52, 80);
+            providersButton.FlatAppearance.BorderSize = 0;
+            providersButton.FlatStyle = FlatStyle.Flat;
+            providersButton.Font = new Font("Segoe UI", 10F);
+            providersButton.ForeColor = Color.White;
+            providersButton.Location = new Point(0, 148);
+            providersButton.Margin = new Padding(0, 4, 0, 4);
+            providersButton.Name = "providersButton";
+            providersButton.Size = new Size(247, 64);
+            providersButton.TabIndex = 2;
+            providersButton.Text = "   Providers";
+            providersButton.TextAlign = ContentAlignment.MiddleLeft;
+            providersButton.UseVisualStyleBackColor = false;
             // 
-            // visitsButton
+            // settingsButton
             // 
-            visitsButton.BackColor = Color.FromArgb(22, 52, 80);
-            visitsButton.FlatAppearance.BorderSize = 0;
-            visitsButton.FlatStyle = FlatStyle.Flat;
-            visitsButton.Font = new Font("Segoe UI", 10F);
-            visitsButton.ForeColor = Color.White;
-            visitsButton.Location = new Point(3, 220);
-            visitsButton.Margin = new Padding(3, 4, 3, 4);
-            visitsButton.Name = "visitsButton";
-            visitsButton.Size = new Size(247, 64);
-            visitsButton.TabIndex = 3;
-            visitsButton.Text = "   Settings";
-            visitsButton.TextAlign = ContentAlignment.MiddleLeft;
-            visitsButton.UseVisualStyleBackColor = false;
-            // 
-            // billingButton
-            // 
-            billingButton.BackColor = Color.FromArgb(22, 52, 80);
-            billingButton.FlatAppearance.BorderSize = 0;
-            billingButton.FlatStyle = FlatStyle.Flat;
-            billingButton.Font = new Font("Segoe UI", 10F);
-            billingButton.ForeColor = Color.White;
-            billingButton.Location = new Point(3, 292);
-            billingButton.Margin = new Padding(3, 4, 3, 4);
-            billingButton.Name = "billingButton";
-            billingButton.Size = new Size(247, 64);
-            billingButton.TabIndex = 4;
-            billingButton.Text = "   Reports";
-            billingButton.TextAlign = ContentAlignment.MiddleLeft;
-            billingButton.UseVisualStyleBackColor = false;
+            settingsButton.BackColor = Color.FromArgb(22, 52, 80);
+            settingsButton.FlatAppearance.BorderSize = 0;
+            settingsButton.FlatStyle = FlatStyle.Flat;
+            settingsButton.Font = new Font("Segoe UI", 10F);
+            settingsButton.ForeColor = Color.White;
+            settingsButton.Location = new Point(0, 220);
+            settingsButton.Margin = new Padding(0, 4, 0, 4);
+            settingsButton.Name = "settingsButton";
+            settingsButton.Size = new Size(247, 64);
+            settingsButton.TabIndex = 3;
+            settingsButton.Text = "   Settings";
+            settingsButton.TextAlign = ContentAlignment.MiddleLeft;
+            settingsButton.UseVisualStyleBackColor = false;
             // 
             // reportsButton
             // 
@@ -261,14 +245,30 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             reportsButton.FlatStyle = FlatStyle.Flat;
             reportsButton.Font = new Font("Segoe UI", 10F);
             reportsButton.ForeColor = Color.White;
-            reportsButton.Location = new Point(3, 364);
-            reportsButton.Margin = new Padding(3, 4, 3, 4);
+            reportsButton.Location = new Point(0, 292);
+            reportsButton.Margin = new Padding(0, 4, 0, 4);
             reportsButton.Name = "reportsButton";
             reportsButton.Size = new Size(247, 64);
-            reportsButton.TabIndex = 5;
-            reportsButton.Text = "   Access Log";
+            reportsButton.TabIndex = 4;
+            reportsButton.Text = "   Reports";
             reportsButton.TextAlign = ContentAlignment.MiddleLeft;
             reportsButton.UseVisualStyleBackColor = false;
+            // 
+            // accessLogButton
+            // 
+            accessLogButton.BackColor = Color.FromArgb(22, 52, 80);
+            accessLogButton.FlatAppearance.BorderSize = 0;
+            accessLogButton.FlatStyle = FlatStyle.Flat;
+            accessLogButton.Font = new Font("Segoe UI", 10F);
+            accessLogButton.ForeColor = Color.White;
+            accessLogButton.Location = new Point(0, 364);
+            accessLogButton.Margin = new Padding(0, 4, 0, 4);
+            accessLogButton.Name = "accessLogButton";
+            accessLogButton.Size = new Size(247, 64);
+            accessLogButton.TabIndex = 5;
+            accessLogButton.Text = "   Access Log";
+            accessLogButton.TextAlign = ContentAlignment.MiddleLeft;
+            accessLogButton.UseVisualStyleBackColor = false;
             // 
             // profilePanel
             // 
@@ -872,11 +872,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.FromArgb(243, 246, 249);
-            ClientSize = new Size(1485, 1024);
+            ClientSize = new Size(1280, 780);
             Controls.Add(mainPanel);
             Controls.Add(sidebarPanel);
             Margin = new Padding(3, 4, 3, 4);
-            MinimumSize = new Size(1140, 851);
+            MinimumSize = new Size(1120, 760);
             Name = "adminDashboard";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Family Care Clinic | Dashboard";

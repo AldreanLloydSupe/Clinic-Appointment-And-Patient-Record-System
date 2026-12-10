@@ -26,16 +26,15 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
         {
             InitializeComponent();
             CloseConfirmation.AttachExit(this);
-            roleLabel.Text = UserSession.RoleDisplay("Administrator", "Administrator");
-            dateLabel.Text = DateTime.Now.ToString("dddd, MMMM d, yyyy\r\nh:mm tt");
+            AdminUi.InitializePage(this, adminNameLabel, roleLabel, dateLabel);
             navigation = new FormNavigationService(this);
 
             dashboardButton.Click += (_, _) => navigation.ReturnToRoot();
             usersButton.Click += (_, _) => navigation.ShowPage<adminUsers>();
             providersButton.Click += (_, _) => Activate();
-            settingsButton.Click += (_, _) => ShowUnavailableSection("Settings");
+            settingsButton.Click += (_, _) => navigation.ShowPage<adminSettings>();
             reportsButton.Click += (_, _) => navigation.ShowPage<adminReports>();
-            accessLogButton.Click += (_, _) => ShowUnavailableSection("Access Log");
+            accessLogButton.Click += (_, _) => navigation.ShowPage<adminAccessLog>();
             logoutButton.Click += (_, _) => AdminUi.LogOut(this);
 
             providersGrid.SelectionChanged += ProvidersGrid_SelectionChanged;
@@ -127,7 +126,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             e.CellStyle.ForeColor = status == "Active"
                 ? Color.FromArgb(52, 137, 77)
                 : Color.FromArgb(197, 45, 45);
-            e.CellStyle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            e.CellStyle.Font = UiFonts.Bold9;
         }
 
         private async Task ShowProviderAsync(AdminProviderRow provider)
@@ -450,15 +449,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
                 "Database unavailable",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning);
-        }
-
-        private static void ShowUnavailableSection(string sectionName)
-        {
-            MessageBox.Show(
-                $"The {sectionName} section is not available yet.",
-                "Coming soon",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
         }
 
         private static DateTimePicker CreateTimePicker(TimeSpan time)

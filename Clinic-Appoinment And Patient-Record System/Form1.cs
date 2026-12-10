@@ -21,6 +21,13 @@ namespace Clinic_Appoinment_And_Patient_Record_System
 
         private async void LoginButton_Click(object? sender, EventArgs e)
         {
+            if (string.IsNullOrWhiteSpace(usernameTextBox.Text))
+            {
+                MessageBox.Show("Enter your username or email.", "Login", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                usernameTextBox.Focus();
+                return;
+            }
+
             loginButton.Enabled = false;
             registerButton.Enabled = false;
             Cursor = Cursors.WaitCursor;
@@ -30,6 +37,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System
                 if (adminAuthenticator.Authenticate(usernameTextBox.Text, passwordTextBox.Text))
                 {
                     UserSession.Current = new AuthenticatedUser("admin", "Administrator", "Administrator");
+                    await OnSignedInAsync();
                     Navigation.ShowPage<adminDashboard>();
                     return;
                 }
@@ -48,7 +56,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System
                         }
                     }
 
-                    if (staff != null && OpenStaffDashboard(staff))
+                    if (staff != null && await OpenStaffDashboardAsync(staff))
                     {
                         return;
                     }
@@ -59,6 +67,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System
                         PatientSession.Current = patient;
                         UserSession.Current = new AuthenticatedUser(patient.PatientCode, patient.FullName, "Patient", patient.UserId);
                         passwordTextBox.Clear();
+                        await OnSignedInAsync();
                         Navigation.ShowPage<patientDashboard>();
                         return;
                     }
@@ -71,6 +80,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System
                 }
 
                 passwordTextBox.Clear();
+                _ = AuditLog.TryLogFailedLoginAsync(usernameTextBox.Text);
                 MessageBox.Show(
                     "Invalid username or password.",
                     "Login failed",
@@ -111,46 +121,43 @@ namespace Clinic_Appoinment_And_Patient_Record_System
             return updated;
         }
 
-        private bool OpenStaffDashboard(StaffAccount staff)
+        private async Task<bool> OpenStaffDashboardAsync(StaffAccount staff)
         {
+            if (staff.Role is not ("Administrator" or "Receptionist" or "Provider"))
+            {
+                return false;
+            }
+
             PatientSession.Current = null;
             UserSession.Current = new AuthenticatedUser(staff.Username, staff.FullName, staff.Role, staff.UserId, staff.ProviderId);
             passwordTextBox.Clear();
+            await OnSignedInAsync();
             switch (staff.Role)
             {
                 case "Administrator":
                     Navigation.ShowPage<adminDashboard>();
-                    return true;
+                    break;
                 case "Receptionist":
                     Navigation.ShowPage<receptionistDashboard>();
-                    return true;
-                case "Provider":
-                    Navigation.ShowPage<providerDashboard>();
-                    return true;
+                    break;
                 default:
-                    UserSession.SignOut();
-                    return false;
+                    Navigation.ShowPage<providerDashboard>();
+                    break;
             }
+
+            return true;
+        }
+
+        /// <summary>Loads clinic settings for the session and records the login (both best-effort).</summary>
+        private static async Task OnSignedInAsync()
+        {
+            await ClinicSettings.TryLoadAsync();
+            _ = AuditLog.TryLogAsync(AuditLog.Login);
         }
 
         private void RegisterButton_Click(object? sender, EventArgs e)
         {
             Navigation.ShowPage<Signup>();
-        }
-
-        private void loginButton_Click_1(object sender, EventArgs e)
-        {
-
-        }
-
-        private void registerButton_Click_1(object sender, EventArgs e)
-        {
-
-        }
-
-        private void usernameLabel_Click(object sender, EventArgs e)
-        {
-
         }
     }
 }

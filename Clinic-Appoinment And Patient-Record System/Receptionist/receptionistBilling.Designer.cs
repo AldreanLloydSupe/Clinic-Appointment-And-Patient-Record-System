@@ -62,7 +62,7 @@
             DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
             DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
             sidebarPanel = new Panel();
-            flowLayoutPanel1 = new FlowLayoutPanel();
+            navigationPanel = new FlowLayoutPanel();
             dashboardButton = new Button();
             patientsButton = new Button();
             appointmentsButton = new Button();
@@ -112,7 +112,7 @@
             titleLabel = new Label();
             dateLabel = new Label();
             sidebarPanel.SuspendLayout();
-            flowLayoutPanel1.SuspendLayout();
+            navigationPanel.SuspendLayout();
             mainPanel.SuspendLayout();
             contentPanel.SuspendLayout();
             invoicesPanel.SuspendLayout();
@@ -125,7 +125,7 @@
             // sidebarPanel
             // 
             sidebarPanel.BackColor = Color.FromArgb(25, 63, 96);
-            sidebarPanel.Controls.Add(flowLayoutPanel1);
+            sidebarPanel.Controls.Add(navigationPanel);
             sidebarPanel.Controls.Add(clinicNameLabel);
             sidebarPanel.Controls.Add(userLabel);
             sidebarPanel.Controls.Add(logoutButton);
@@ -135,18 +135,18 @@
             sidebarPanel.Size = new Size(216, 731);
             sidebarPanel.TabIndex = 1;
             // 
-            // flowLayoutPanel1
+            // navigationPanel
             // 
-            flowLayoutPanel1.Controls.Add(dashboardButton);
-            flowLayoutPanel1.Controls.Add(patientsButton);
-            flowLayoutPanel1.Controls.Add(appointmentsButton);
-            flowLayoutPanel1.Controls.Add(billingButton);
-            flowLayoutPanel1.FlowDirection = FlowDirection.TopDown;
-            flowLayoutPanel1.Location = new Point(0, 81);
-            flowLayoutPanel1.Name = "flowLayoutPanel1";
-            flowLayoutPanel1.Size = new Size(216, 342);
-            flowLayoutPanel1.TabIndex = 11;
-            flowLayoutPanel1.WrapContents = false;
+            navigationPanel.Controls.Add(dashboardButton);
+            navigationPanel.Controls.Add(patientsButton);
+            navigationPanel.Controls.Add(appointmentsButton);
+            navigationPanel.Controls.Add(billingButton);
+            navigationPanel.FlowDirection = FlowDirection.TopDown;
+            navigationPanel.Location = new Point(0, 81);
+            navigationPanel.Name = "navigationPanel";
+            navigationPanel.Size = new Size(216, 342);
+            navigationPanel.TabIndex = 11;
+            navigationPanel.WrapContents = false;
             // 
             // dashboardButton
             // 
@@ -155,7 +155,8 @@
             dashboardButton.FlatStyle = FlatStyle.Flat;
             dashboardButton.Font = new Font("Segoe UI", 10F);
             dashboardButton.ForeColor = Color.White;
-            dashboardButton.Location = new Point(3, 3);
+            dashboardButton.Location = new Point(0, 3);
+            dashboardButton.Margin = new Padding(0, 3, 0, 3);
             dashboardButton.Name = "dashboardButton";
             dashboardButton.Padding = new Padding(21, 0, 0, 0);
             dashboardButton.Size = new Size(216, 48);
@@ -171,10 +172,11 @@
             patientsButton.FlatStyle = FlatStyle.Flat;
             patientsButton.Font = new Font("Segoe UI", 10F);
             patientsButton.ForeColor = Color.White;
-            patientsButton.Location = new Point(3, 57);
+            patientsButton.Location = new Point(0, 57);
+            patientsButton.Margin = new Padding(0, 3, 0, 3);
             patientsButton.Name = "patientsButton";
             patientsButton.Padding = new Padding(21, 0, 0, 0);
-            patientsButton.Size = new Size(216, 50);
+            patientsButton.Size = new Size(216, 48);
             patientsButton.TabIndex = 4;
             patientsButton.Text = "Patients";
             patientsButton.TextAlign = ContentAlignment.MiddleLeft;
@@ -187,7 +189,8 @@
             appointmentsButton.FlatStyle = FlatStyle.Flat;
             appointmentsButton.Font = new Font("Segoe UI", 10F);
             appointmentsButton.ForeColor = Color.White;
-            appointmentsButton.Location = new Point(3, 113);
+            appointmentsButton.Location = new Point(0, 113);
+            appointmentsButton.Margin = new Padding(0, 3, 0, 3);
             appointmentsButton.Name = "appointmentsButton";
             appointmentsButton.Padding = new Padding(21, 0, 0, 0);
             appointmentsButton.Size = new Size(216, 48);
@@ -203,7 +206,8 @@
             billingButton.FlatStyle = FlatStyle.Flat;
             billingButton.Font = new Font("Segoe UI", 10F);
             billingButton.ForeColor = Color.White;
-            billingButton.Location = new Point(3, 167);
+            billingButton.Location = new Point(0, 167);
+            billingButton.Margin = new Padding(0, 3, 0, 3);
             billingButton.Name = "billingButton";
             billingButton.Padding = new Padding(21, 0, 0, 0);
             billingButton.Size = new Size(216, 48);
@@ -234,7 +238,7 @@
             userLabel.Name = "userLabel";
             userLabel.Size = new Size(156, 38);
             userLabel.TabIndex = 5;
-            userLabel.Text = "Maria Santos\nReceptionist";
+            userLabel.Text = "Receptionist";
             // 
             // logoutButton
             // 
@@ -305,9 +309,9 @@
             // statusFilterLabel
             // 
             statusFilterLabel.ForeColor = Color.FromArgb(43, 51, 58);
-            statusFilterLabel.Location = new Point(3, 42);
+            statusFilterLabel.Location = new Point(14, 42);
             statusFilterLabel.Name = "statusFilterLabel";
-            statusFilterLabel.Size = new Size(62, 25);
+            statusFilterLabel.Size = new Size(54, 25);
             statusFilterLabel.TabIndex = 1;
             statusFilterLabel.Text = "Status:";
             statusFilterLabel.TextAlign = ContentAlignment.MiddleLeft;
@@ -315,9 +319,9 @@
             // statusFilterComboBox
             // 
             statusFilterComboBox.DropDownStyle = ComboBoxStyle.DropDownList;
-            statusFilterComboBox.Location = new Point(60, 42);
+            statusFilterComboBox.Location = new Point(70, 42);
             statusFilterComboBox.Name = "statusFilterComboBox";
-            statusFilterComboBox.Size = new Size(132, 28);
+            statusFilterComboBox.Size = new Size(126, 28);
             statusFilterComboBox.TabIndex = 2;
             // 
             // patientFilterLabel
@@ -595,7 +599,7 @@
             selectedInvoiceSummaryLabel.ForeColor = Color.FromArgb(67, 74, 80);
             selectedInvoiceSummaryLabel.Location = new Point(14, 40);
             selectedInvoiceSummaryLabel.Name = "selectedInvoiceSummaryLabel";
-            selectedInvoiceSummaryLabel.Size = new Size(332, 70);
+            selectedInvoiceSummaryLabel.Size = new Size(332, 82);
             selectedInvoiceSummaryLabel.TabIndex = 1;
             selectedInvoiceSummaryLabel.Text = "Select an invoice to record a payment.";
             // 
@@ -655,6 +659,10 @@
             receiptButton.FlatStyle = FlatStyle.Flat;
             receiptButton.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             receiptButton.Location = new Point(144, 248);
+            receiptButton.BackColor = Color.White;
+            receiptButton.FlatAppearance.BorderColor = Color.FromArgb(200, 210, 222);
+            receiptButton.ForeColor = Color.FromArgb(0, 95, 90);
+            receiptButton.UseVisualStyleBackColor = false;
             receiptButton.Name = "receiptButton";
             receiptButton.Size = new Size(130, 32);
             receiptButton.TabIndex = 7;
@@ -687,7 +695,7 @@
             // 
             dateLabel.Dock = DockStyle.Right;
             dateLabel.ForeColor = Color.Gray;
-            dateLabel.Location = new Point(1625, 0);
+            dateLabel.Location = new Point(1040, 0);
             dateLabel.Name = "dateLabel";
             dateLabel.Size = new Size(260, 63);
             dateLabel.TabIndex = 1;
@@ -705,9 +713,9 @@
             MinimumSize = new Size(1158, 734);
             Name = "receptionistBilling";
             StartPosition = FormStartPosition.CenterScreen;
-            Text = "Billing & Payments - Family Care Clinic";
+            Text = "Family Care Clinic | Billing & Payments";
             sidebarPanel.ResumeLayout(false);
-            flowLayoutPanel1.ResumeLayout(false);
+            navigationPanel.ResumeLayout(false);
             mainPanel.ResumeLayout(false);
             contentPanel.ResumeLayout(false);
             invoicesPanel.ResumeLayout(false);
@@ -721,7 +729,7 @@
             ResumeLayout(false);
         }
 
-        private FlowLayoutPanel flowLayoutPanel1;
+        private FlowLayoutPanel navigationPanel;
         private Button dashboardButton;
         private Button patientsButton;
         private Button appointmentsButton;

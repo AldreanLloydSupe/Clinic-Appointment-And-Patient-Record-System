@@ -21,6 +21,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
         {
             InitializeComponent();
             CloseConfirmation.AttachExit(this);
+            UiLayout.UseVisualTabOrder(this);
             navigation = new FormNavigationService(this);
             dateLabel.Text = DateTime.Now.ToString("dddd, MMMM d, yyyy\nh:mm tt");
             ReceptionUi.ApplyUser(userLabel);
@@ -460,22 +461,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 return;
             }
 
-            e.CellStyle.ForeColor = status switch
-            {
-                "Completed" => Color.FromArgb(48, 125, 62),
-                "Checked In" => Color.FromArgb(47, 127, 185),
-                "In Progress" => Color.FromArgb(112, 47, 145),
-                "Confirmed" => Color.FromArgb(0, 130, 120),
-                "Requested" => Color.FromArgb(218, 145, 0),
-                "Cancelled" or "No Show" => Color.FromArgb(190, 43, 43),
-                _ => e.CellStyle.ForeColor
-            };
-            e.CellStyle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-        }
-
-        private void sidebarPanel_Paint(object sender, PaintEventArgs e)
-        {
-
+            e.CellStyle.ForeColor = StatusColors.For(status);
+            e.CellStyle.Font = UiFonts.Bold9;
         }
     }
 }

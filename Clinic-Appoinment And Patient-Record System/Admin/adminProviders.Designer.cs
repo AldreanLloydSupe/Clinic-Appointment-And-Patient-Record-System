@@ -183,7 +183,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             sidebarPanel.Location = new Point(0, 0);
             sidebarPanel.Margin = new Padding(3, 4, 3, 4);
             sidebarPanel.Name = "sidebarPanel";
-            sidebarPanel.Size = new Size(247, 1024);
+            sidebarPanel.Size = new Size(247, 780);
             sidebarPanel.TabIndex = 1;
             // 
             // navigationPanel
@@ -211,8 +211,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             dashboardButton.FlatStyle = FlatStyle.Flat;
             dashboardButton.Font = new Font("Segoe UI", 10F);
             dashboardButton.ForeColor = Color.White;
-            dashboardButton.Location = new Point(3, 4);
-            dashboardButton.Margin = new Padding(3, 4, 3, 4);
+            dashboardButton.Location = new Point(0, 4);
+            dashboardButton.Margin = new Padding(0, 4, 0, 4);
             dashboardButton.Name = "dashboardButton";
             dashboardButton.Size = new Size(247, 64);
             dashboardButton.TabIndex = 0;
@@ -227,8 +227,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             usersButton.FlatStyle = FlatStyle.Flat;
             usersButton.Font = new Font("Segoe UI", 10F);
             usersButton.ForeColor = Color.White;
-            usersButton.Location = new Point(3, 76);
-            usersButton.Margin = new Padding(3, 4, 3, 4);
+            usersButton.Location = new Point(0, 76);
+            usersButton.Margin = new Padding(0, 4, 0, 4);
             usersButton.Name = "usersButton";
             usersButton.Size = new Size(247, 64);
             usersButton.TabIndex = 1;
@@ -243,8 +243,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             providersButton.FlatStyle = FlatStyle.Flat;
             providersButton.Font = new Font("Segoe UI", 10F);
             providersButton.ForeColor = Color.White;
-            providersButton.Location = new Point(3, 148);
-            providersButton.Margin = new Padding(3, 4, 3, 4);
+            providersButton.Location = new Point(0, 148);
+            providersButton.Margin = new Padding(0, 4, 0, 4);
             providersButton.Name = "providersButton";
             providersButton.Size = new Size(247, 64);
             providersButton.TabIndex = 2;
@@ -259,8 +259,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             settingsButton.FlatStyle = FlatStyle.Flat;
             settingsButton.Font = new Font("Segoe UI", 10F);
             settingsButton.ForeColor = Color.White;
-            settingsButton.Location = new Point(3, 220);
-            settingsButton.Margin = new Padding(3, 4, 3, 4);
+            settingsButton.Location = new Point(0, 220);
+            settingsButton.Margin = new Padding(0, 4, 0, 4);
             settingsButton.Name = "settingsButton";
             settingsButton.Size = new Size(247, 64);
             settingsButton.TabIndex = 3;
@@ -275,8 +275,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             reportsButton.FlatStyle = FlatStyle.Flat;
             reportsButton.Font = new Font("Segoe UI", 10F);
             reportsButton.ForeColor = Color.White;
-            reportsButton.Location = new Point(3, 292);
-            reportsButton.Margin = new Padding(3, 4, 3, 4);
+            reportsButton.Location = new Point(0, 292);
+            reportsButton.Margin = new Padding(0, 4, 0, 4);
             reportsButton.Name = "reportsButton";
             reportsButton.Size = new Size(247, 64);
             reportsButton.TabIndex = 4;
@@ -291,8 +291,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             accessLogButton.FlatStyle = FlatStyle.Flat;
             accessLogButton.Font = new Font("Segoe UI", 10F);
             accessLogButton.ForeColor = Color.White;
-            accessLogButton.Location = new Point(3, 364);
-            accessLogButton.Margin = new Padding(3, 4, 3, 4);
+            accessLogButton.Location = new Point(0, 364);
+            accessLogButton.Margin = new Padding(0, 4, 0, 4);
             accessLogButton.Name = "accessLogButton";
             accessLogButton.Size = new Size(247, 64);
             accessLogButton.TabIndex = 5;
@@ -307,7 +307,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             profilePanel.Controls.Add(roleLabel);
             profilePanel.Controls.Add(adminNameLabel);
             profilePanel.Dock = DockStyle.Bottom;
-            profilePanel.Location = new Point(0, 885);
+            profilePanel.Location = new Point(0, 641);
             profilePanel.Margin = new Padding(3, 4, 3, 4);
             profilePanel.Name = "profilePanel";
             profilePanel.Padding = new Padding(23, 11, 23, 19);
@@ -385,7 +385,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             mainPanel.Location = new Point(247, 0);
             mainPanel.Margin = new Padding(3, 4, 3, 4);
             mainPanel.Name = "mainPanel";
-            mainPanel.Size = new Size(1238, 1024);
+            mainPanel.Size = new Size(1033, 780);
             mainPanel.TabIndex = 0;
             // 
             // contentPanel
@@ -398,7 +398,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             contentPanel.Margin = new Padding(3, 4, 3, 4);
             contentPanel.Name = "contentPanel";
             contentPanel.Padding = new Padding(21, 24, 21, 24);
-            contentPanel.Size = new Size(1238, 936);
+            contentPanel.Size = new Size(1033, 692);
             contentPanel.TabIndex = 0;
             // 
             // workspaceLayout
@@ -415,7 +415,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             workspaceLayout.Name = "workspaceLayout";
             workspaceLayout.RowCount = 1;
             workspaceLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            workspaceLayout.Size = new Size(1196, 888);
+            workspaceLayout.Size = new Size(991, 644);
             workspaceLayout.TabIndex = 0;
             // 
             // providersPanel
@@ -428,7 +428,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             providersPanel.Margin = new Padding(0, 0, 16, 0);
             providersPanel.Name = "providersPanel";
             providersPanel.Padding = new Padding(18, 13, 18, 19);
-            providersPanel.Size = new Size(342, 888);
+            providersPanel.Size = new Size(281, 644);
             providersPanel.TabIndex = 0;
             // 
             // providersLayout
@@ -446,7 +446,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             providersLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 45F));
             providersLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             providersLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 64F));
-            providersLayout.Size = new Size(304, 854);
+            providersLayout.Size = new Size(243, 610);
             providersLayout.TabIndex = 0;
             // 
             // providersTitleLabel
@@ -456,7 +456,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             providersTitleLabel.ForeColor = Color.FromArgb(53, 65, 77);
             providersTitleLabel.Location = new Point(3, 0);
             providersTitleLabel.Name = "providersTitleLabel";
-            providersTitleLabel.Size = new Size(298, 45);
+            providersTitleLabel.Size = new Size(237, 45);
             providersTitleLabel.TabIndex = 0;
             providersTitleLabel.Text = "Providers";
             providersTitleLabel.TextAlign = ContentAlignment.MiddleLeft;
@@ -489,9 +489,9 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             dataGridViewCellStyle2.SelectionForeColor = Color.FromArgb(53, 65, 77);
             dataGridViewCellStyle2.WrapMode = DataGridViewTriState.False;
             providersGrid.DefaultCellStyle = dataGridViewCellStyle2;
+            providersGrid.Dock = DockStyle.Fill;
             providersGrid.EnableHeadersVisualStyles = false;
             providersGrid.GridColor = Color.FromArgb(220, 226, 232);
-            providersGrid.Dock = DockStyle.Fill;
             providersGrid.Location = new Point(3, 49);
             providersGrid.Margin = new Padding(3, 4, 3, 4);
             providersGrid.MultiSelect = false;
@@ -501,28 +501,28 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             providersGrid.RowHeadersWidth = 51;
             providersGrid.RowTemplate.Height = 31;
             providersGrid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            providersGrid.Size = new Size(274, 200);
+            providersGrid.Size = new Size(237, 493);
             providersGrid.TabIndex = 1;
             // 
             // dataGridViewTextBoxColumn7
             // 
             dataGridViewTextBoxColumn7.HeaderText = "Name";
             dataGridViewTextBoxColumn7.MinimumWidth = 6;
-            dataGridViewTextBoxColumn7.Name = "Name";
+            dataGridViewTextBoxColumn7.Name = "dataGridViewTextBoxColumn7";
             dataGridViewTextBoxColumn7.ReadOnly = true;
             // 
             // dataGridViewTextBoxColumn8
             // 
             dataGridViewTextBoxColumn8.HeaderText = "Specialty";
             dataGridViewTextBoxColumn8.MinimumWidth = 6;
-            dataGridViewTextBoxColumn8.Name = "Specialty";
+            dataGridViewTextBoxColumn8.Name = "dataGridViewTextBoxColumn8";
             dataGridViewTextBoxColumn8.ReadOnly = true;
             // 
             // dataGridViewTextBoxColumn9
             // 
             dataGridViewTextBoxColumn9.HeaderText = "Status";
             dataGridViewTextBoxColumn9.MinimumWidth = 6;
-            dataGridViewTextBoxColumn9.Name = "Status";
+            dataGridViewTextBoxColumn9.Name = "dataGridViewTextBoxColumn9";
             dataGridViewTextBoxColumn9.ReadOnly = true;
             // 
             // providerActionsPanel
@@ -530,10 +530,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             providerActionsPanel.Controls.Add(addProviderButton);
             providerActionsPanel.Controls.Add(deactivateProviderButton);
             providerActionsPanel.Dock = DockStyle.Fill;
-            providerActionsPanel.Location = new Point(3, 794);
+            providerActionsPanel.Location = new Point(3, 550);
             providerActionsPanel.Margin = new Padding(3, 4, 3, 4);
             providerActionsPanel.Name = "providerActionsPanel";
-            providerActionsPanel.Size = new Size(298, 56);
+            providerActionsPanel.Size = new Size(237, 56);
             providerActionsPanel.TabIndex = 2;
             providerActionsPanel.WrapContents = false;
             // 
@@ -547,9 +547,9 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             addProviderButton.Location = new Point(0, 8);
             addProviderButton.Margin = new Padding(0, 8, 9, 0);
             addProviderButton.Name = "addProviderButton";
-            addProviderButton.Size = new Size(135, 45);
+            addProviderButton.Size = new Size(88, 45);
             addProviderButton.TabIndex = 0;
-            addProviderButton.Text = "Add Provider";
+            addProviderButton.Text = "+ Add";
             addProviderButton.UseVisualStyleBackColor = false;
             // 
             // deactivateProviderButton
@@ -559,10 +559,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             deactivateProviderButton.FlatStyle = FlatStyle.Flat;
             deactivateProviderButton.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             deactivateProviderButton.ForeColor = Color.FromArgb(53, 65, 77);
-            deactivateProviderButton.Location = new Point(144, 8);
+            deactivateProviderButton.Location = new Point(97, 8);
             deactivateProviderButton.Margin = new Padding(0, 8, 9, 0);
             deactivateProviderButton.Name = "deactivateProviderButton";
-            deactivateProviderButton.Size = new Size(117, 45);
+            deactivateProviderButton.Size = new Size(98, 45);
             deactivateProviderButton.TabIndex = 1;
             deactivateProviderButton.Text = "Deactivate";
             deactivateProviderButton.UseVisualStyleBackColor = false;
@@ -575,13 +575,13 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             providerContentLayout.Controls.Add(accountProfilePanel, 0, 0);
             providerContentLayout.Controls.Add(lowerPanelsLayout, 0, 1);
             providerContentLayout.Dock = DockStyle.Fill;
-            providerContentLayout.Location = new Point(361, 4);
+            providerContentLayout.Location = new Point(300, 4);
             providerContentLayout.Margin = new Padding(3, 4, 3, 4);
             providerContentLayout.Name = "providerContentLayout";
             providerContentLayout.RowCount = 2;
-            providerContentLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 280F));
+            providerContentLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 300F));
             providerContentLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            providerContentLayout.Size = new Size(832, 880);
+            providerContentLayout.Size = new Size(688, 636);
             providerContentLayout.TabIndex = 1;
             // 
             // accountProfilePanel
@@ -594,7 +594,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             accountProfilePanel.Margin = new Padding(0, 0, 0, 19);
             accountProfilePanel.Name = "accountProfilePanel";
             accountProfilePanel.Padding = new Padding(18, 13, 18, 19);
-            accountProfilePanel.Size = new Size(832, 261);
+            accountProfilePanel.Size = new Size(688, 281);
             accountProfilePanel.TabIndex = 0;
             // 
             // profileEditorLayout
@@ -627,7 +627,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             profileEditorLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
             profileEditorLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             profileEditorLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 53F));
-            profileEditorLayout.Size = new Size(794, 227);
+            profileEditorLayout.Size = new Size(650, 247);
             profileEditorLayout.TabIndex = 0;
             // 
             // profileTitleLabel
@@ -638,7 +638,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             profileTitleLabel.ForeColor = Color.FromArgb(53, 65, 77);
             profileTitleLabel.Location = new Point(3, 0);
             profileTitleLabel.Name = "profileTitleLabel";
-            profileTitleLabel.Size = new Size(788, 45);
+            profileTitleLabel.Size = new Size(644, 45);
             profileTitleLabel.TabIndex = 0;
             profileTitleLabel.Text = "Provider profile";
             profileTitleLabel.TextAlign = ContentAlignment.MiddleLeft;
@@ -661,8 +661,9 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             providerNameTextBox.Font = new Font("Segoe UI", 9F);
             providerNameTextBox.Location = new Point(137, 49);
             providerNameTextBox.Margin = new Padding(9, 4, 9, 4);
+            providerNameTextBox.MaxLength = 100;
             providerNameTextBox.Name = "providerNameTextBox";
-            providerNameTextBox.Size = new Size(251, 27);
+            providerNameTextBox.Size = new Size(179, 27);
             providerNameTextBox.TabIndex = 2;
             // 
             // specialtyLabel
@@ -670,7 +671,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             specialtyLabel.Dock = DockStyle.Fill;
             specialtyLabel.Font = new Font("Segoe UI", 9F);
             specialtyLabel.ForeColor = Color.FromArgb(111, 124, 139);
-            specialtyLabel.Location = new Point(400, 45);
+            specialtyLabel.Location = new Point(328, 45);
             specialtyLabel.Name = "specialtyLabel";
             specialtyLabel.Size = new Size(122, 48);
             specialtyLabel.TabIndex = 3;
@@ -681,10 +682,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             // 
             specialtyTextBox.Dock = DockStyle.Fill;
             specialtyTextBox.Font = new Font("Segoe UI", 9F);
-            specialtyTextBox.Location = new Point(534, 49);
+            specialtyTextBox.Location = new Point(462, 49);
             specialtyTextBox.Margin = new Padding(9, 4, 0, 4);
+            specialtyTextBox.MaxLength = 80;
             specialtyTextBox.Name = "specialtyTextBox";
-            specialtyTextBox.Size = new Size(260, 27);
+            specialtyTextBox.Size = new Size(188, 27);
             specialtyTextBox.TabIndex = 4;
             // 
             // loginAccountLabel
@@ -705,8 +707,9 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             loginAccountTextBox.Font = new Font("Segoe UI", 9F);
             loginAccountTextBox.Location = new Point(137, 97);
             loginAccountTextBox.Margin = new Padding(9, 4, 9, 4);
+            loginAccountTextBox.MaxLength = 50;
             loginAccountTextBox.Name = "loginAccountTextBox";
-            loginAccountTextBox.Size = new Size(251, 27);
+            loginAccountTextBox.Size = new Size(179, 27);
             loginAccountTextBox.TabIndex = 6;
             // 
             // phoneLabel
@@ -714,7 +717,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             phoneLabel.Dock = DockStyle.Fill;
             phoneLabel.Font = new Font("Segoe UI", 9F);
             phoneLabel.ForeColor = Color.FromArgb(111, 124, 139);
-            phoneLabel.Location = new Point(400, 93);
+            phoneLabel.Location = new Point(328, 93);
             phoneLabel.Name = "phoneLabel";
             phoneLabel.Size = new Size(122, 48);
             phoneLabel.TabIndex = 7;
@@ -725,10 +728,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             // 
             phoneTextBox.Dock = DockStyle.Fill;
             phoneTextBox.Font = new Font("Segoe UI", 9F);
-            phoneTextBox.Location = new Point(534, 97);
+            phoneTextBox.Location = new Point(462, 97);
             phoneTextBox.Margin = new Padding(9, 4, 0, 4);
+            phoneTextBox.MaxLength = 20;
             phoneTextBox.Name = "phoneTextBox";
-            phoneTextBox.Size = new Size(260, 27);
+            phoneTextBox.Size = new Size(188, 27);
             phoneTextBox.TabIndex = 8;
             // 
             // statusLabel
@@ -764,7 +768,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             saveProfileButton.FlatStyle = FlatStyle.Flat;
             saveProfileButton.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             saveProfileButton.ForeColor = Color.White;
-            saveProfileButton.Location = new Point(0, 179);
+            saveProfileButton.Location = new Point(0, 199);
             saveProfileButton.Margin = new Padding(0, 5, 0, 0);
             saveProfileButton.Name = "saveProfileButton";
             saveProfileButton.Size = new Size(142, 45);
@@ -781,12 +785,12 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             lowerPanelsLayout.Controls.Add(weeklyPanel, 0, 0);
             lowerPanelsLayout.Controls.Add(blockedPanel, 1, 0);
             lowerPanelsLayout.Dock = DockStyle.Fill;
-            lowerPanelsLayout.Location = new Point(3, 284);
+            lowerPanelsLayout.Location = new Point(3, 304);
             lowerPanelsLayout.Margin = new Padding(3, 4, 3, 4);
             lowerPanelsLayout.Name = "lowerPanelsLayout";
             lowerPanelsLayout.RowCount = 1;
             lowerPanelsLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            lowerPanelsLayout.Size = new Size(826, 592);
+            lowerPanelsLayout.Size = new Size(682, 328);
             lowerPanelsLayout.TabIndex = 1;
             // 
             // weeklyPanel
@@ -799,7 +803,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             weeklyPanel.Margin = new Padding(0, 0, 16, 0);
             weeklyPanel.Name = "weeklyPanel";
             weeklyPanel.Padding = new Padding(18, 13, 18, 19);
-            weeklyPanel.Size = new Size(397, 592);
+            weeklyPanel.Size = new Size(325, 328);
             weeklyPanel.TabIndex = 0;
             // 
             // weeklyLayout
@@ -817,7 +821,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             weeklyLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 45F));
             weeklyLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             weeklyLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 64F));
-            weeklyLayout.Size = new Size(359, 558);
+            weeklyLayout.Size = new Size(287, 294);
             weeklyLayout.TabIndex = 0;
             // 
             // weeklyTitleLabel
@@ -827,7 +831,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             weeklyTitleLabel.ForeColor = Color.FromArgb(53, 65, 77);
             weeklyTitleLabel.Location = new Point(3, 0);
             weeklyTitleLabel.Name = "weeklyTitleLabel";
-            weeklyTitleLabel.Size = new Size(353, 45);
+            weeklyTitleLabel.Size = new Size(281, 45);
             weeklyTitleLabel.TabIndex = 0;
             weeklyTitleLabel.Text = "Weekly availability";
             weeklyTitleLabel.TextAlign = ContentAlignment.MiddleLeft;
@@ -860,9 +864,9 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             dataGridViewCellStyle4.SelectionForeColor = Color.FromArgb(53, 65, 77);
             dataGridViewCellStyle4.WrapMode = DataGridViewTriState.False;
             weeklyGrid.DefaultCellStyle = dataGridViewCellStyle4;
+            weeklyGrid.Dock = DockStyle.Fill;
             weeklyGrid.EnableHeadersVisualStyles = false;
             weeklyGrid.GridColor = Color.FromArgb(220, 226, 232);
-            weeklyGrid.Dock = DockStyle.Fill;
             weeklyGrid.Location = new Point(3, 49);
             weeklyGrid.Margin = new Padding(3, 4, 3, 4);
             weeklyGrid.Name = "weeklyGrid";
@@ -871,7 +875,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             weeklyGrid.RowHeadersWidth = 51;
             weeklyGrid.RowTemplate.Height = 31;
             weeklyGrid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            weeklyGrid.Size = new Size(274, 200);
+            weeklyGrid.Size = new Size(281, 177);
             weeklyGrid.TabIndex = 1;
             // 
             // dataGridViewTextBoxColumn1
@@ -899,10 +903,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             // 
             weeklyActionsPanel.Controls.Add(editHoursButton);
             weeklyActionsPanel.Dock = DockStyle.Fill;
-            weeklyActionsPanel.Location = new Point(3, 498);
+            weeklyActionsPanel.Location = new Point(3, 234);
             weeklyActionsPanel.Margin = new Padding(3, 4, 3, 4);
             weeklyActionsPanel.Name = "weeklyActionsPanel";
-            weeklyActionsPanel.Size = new Size(353, 56);
+            weeklyActionsPanel.Size = new Size(281, 56);
             weeklyActionsPanel.TabIndex = 2;
             weeklyActionsPanel.WrapContents = false;
             // 
@@ -927,11 +931,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             blockedPanel.BorderStyle = BorderStyle.FixedSingle;
             blockedPanel.Controls.Add(blockedLayout);
             blockedPanel.Dock = DockStyle.Fill;
-            blockedPanel.Location = new Point(413, 0);
+            blockedPanel.Location = new Point(341, 0);
             blockedPanel.Margin = new Padding(0);
             blockedPanel.Name = "blockedPanel";
             blockedPanel.Padding = new Padding(18, 13, 18, 19);
-            blockedPanel.Size = new Size(413, 592);
+            blockedPanel.Size = new Size(341, 328);
             blockedPanel.TabIndex = 1;
             // 
             // blockedLayout
@@ -949,7 +953,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             blockedLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 45F));
             blockedLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             blockedLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 64F));
-            blockedLayout.Size = new Size(375, 558);
+            blockedLayout.Size = new Size(303, 294);
             blockedLayout.TabIndex = 0;
             // 
             // blockedTitleLabel
@@ -959,7 +963,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             blockedTitleLabel.ForeColor = Color.FromArgb(53, 65, 77);
             blockedTitleLabel.Location = new Point(3, 0);
             blockedTitleLabel.Name = "blockedTitleLabel";
-            blockedTitleLabel.Size = new Size(369, 45);
+            blockedTitleLabel.Size = new Size(297, 45);
             blockedTitleLabel.TabIndex = 0;
             blockedTitleLabel.Text = "Blocked time (leave, meetings)";
             blockedTitleLabel.TextAlign = ContentAlignment.MiddleLeft;
@@ -992,9 +996,9 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             dataGridViewCellStyle6.SelectionForeColor = Color.FromArgb(53, 65, 77);
             dataGridViewCellStyle6.WrapMode = DataGridViewTriState.False;
             blockedGrid.DefaultCellStyle = dataGridViewCellStyle6;
+            blockedGrid.Dock = DockStyle.Fill;
             blockedGrid.EnableHeadersVisualStyles = false;
             blockedGrid.GridColor = Color.FromArgb(220, 226, 232);
-            blockedGrid.Dock = DockStyle.Fill;
             blockedGrid.Location = new Point(3, 49);
             blockedGrid.Margin = new Padding(3, 4, 3, 4);
             blockedGrid.MultiSelect = false;
@@ -1004,7 +1008,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             blockedGrid.RowHeadersWidth = 51;
             blockedGrid.RowTemplate.Height = 31;
             blockedGrid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            blockedGrid.Size = new Size(274, 200);
+            blockedGrid.Size = new Size(297, 177);
             blockedGrid.TabIndex = 1;
             // 
             // dataGridViewTextBoxColumn4
@@ -1033,10 +1037,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             blockedActionsPanel.Controls.Add(addBlockButton);
             blockedActionsPanel.Controls.Add(removeBlockButton);
             blockedActionsPanel.Dock = DockStyle.Fill;
-            blockedActionsPanel.Location = new Point(3, 498);
+            blockedActionsPanel.Location = new Point(3, 234);
             blockedActionsPanel.Margin = new Padding(3, 4, 3, 4);
             blockedActionsPanel.Name = "blockedActionsPanel";
-            blockedActionsPanel.Size = new Size(369, 56);
+            blockedActionsPanel.Size = new Size(297, 56);
             blockedActionsPanel.TabIndex = 2;
             blockedActionsPanel.WrapContents = false;
             // 
@@ -1080,7 +1084,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             headerPanel.Margin = new Padding(3, 4, 3, 4);
             headerPanel.Name = "headerPanel";
             headerPanel.Padding = new Padding(27, 0, 27, 0);
-            headerPanel.Size = new Size(1238, 88);
+            headerPanel.Size = new Size(1033, 88);
             headerPanel.TabIndex = 1;
             // 
             // dateLabel
@@ -1088,7 +1092,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             dateLabel.Dock = DockStyle.Right;
             dateLabel.Font = new Font("Segoe UI", 9F);
             dateLabel.ForeColor = Color.FromArgb(111, 124, 139);
-            dateLabel.Location = new Point(937, 0);
+            dateLabel.Location = new Point(732, 0);
             dateLabel.Name = "dateLabel";
             dateLabel.Size = new Size(274, 88);
             dateLabel.TabIndex = 0;
@@ -1109,17 +1113,18 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             // 
             // adminProviders
             // 
+            AcceptButton = saveProfileButton;
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.FromArgb(243, 246, 249);
-            ClientSize = new Size(1485, 1024);
+            ClientSize = new Size(1280, 780);
             Controls.Add(mainPanel);
             Controls.Add(sidebarPanel);
             Margin = new Padding(3, 4, 3, 4);
-            MinimumSize = new Size(1140, 851);
+            MinimumSize = new Size(1120, 760);
             Name = "adminProviders";
             StartPosition = FormStartPosition.CenterScreen;
-            Text = " Provider and schedule management";
+            Text = "Family Care Clinic | Providers";
             sidebarPanel.ResumeLayout(false);
             navigationPanel.ResumeLayout(false);
             profilePanel.ResumeLayout(false);

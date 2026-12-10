@@ -20,6 +20,12 @@ public static class UserSession
 
     public static void SignOut()
     {
+        if (CurrentUserId is int userId)
+        {
+            // Fire-and-forget: logging is best-effort and must not delay the logout.
+            _ = AuditLog.TryLogForUserAsync(userId, AuditLog.Logout);
+        }
+
         Current = null;
         PatientSession.Current = null;
     }

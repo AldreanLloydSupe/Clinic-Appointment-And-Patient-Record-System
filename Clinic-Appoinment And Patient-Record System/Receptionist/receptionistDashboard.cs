@@ -16,6 +16,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
         {
             InitializeComponent();
             CloseConfirmation.AttachExit(this);
+            UiLayout.UseVisualTabOrder(this);
             navigation = new FormNavigationService(this);
             dateLabel.Text = DateTime.Now.ToString("dddd, MMMM d, yyyy\nh:mm tt");
             ReceptionUi.ApplyUser(userLabel);
@@ -287,20 +288,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                     if (color != Color.Empty)
                     {
                         cell.Style.ForeColor = color;
-                        cell.Style.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+                        cell.Style.Font = UiFonts.Bold9;
                     }
                 }
             }
-        }
-
-        private void clinicNameLabel_Click(object sender, EventArgs e)
-        {
-
-        }
-
-        private void titleLabel_Click(object sender, EventArgs e)
-        {
-
         }
     }
 }

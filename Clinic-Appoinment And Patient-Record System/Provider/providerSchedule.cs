@@ -1,53 +1,145 @@
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
 using System.Drawing;
-using System.Text;
+using System.Globalization;
+using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Forms;
+using Clinic_Appoinment_And_Patient_Record_System.Patients;
 
 namespace Clinic_Appoinment_And_Patient_Record_System.Provider
 {
     public partial class providerSchedule : Form
     {
+        private static readonly Color BlockedBack = Color.FromArgb(236, 238, 242);
+
         private readonly IFormNavigation navigation;
+        private int loadVersion;
 
         public providerSchedule()
         {
             InitializeComponent();
             CloseConfirmation.AttachExit(this);
-            logoutButton.Click += (_, _) => LogoutHelper.ConfirmLogOut<providerDashboard>(this);
             navigation = new FormNavigationService(this);
-            roleLabel.Text = UserSession.RoleDisplay("Provider", "Dr. Provider 1");
+            roleLabel.Text = ProviderUi.HeaderText();
+
             queueButton.Click += (_, _) => navigation.ReturnToRoot();
-            scheduleButton.Click += (_, _) => Activate();
-            noteButton.Click += (_, _) =>
+            scheduleButton.Click += async (_, _) => await LoadScheduleAsync();
+            noteButton.Click += (_, _) => OpenVisitNote(null);
+            logoutButton.Click += (_, _) => ProviderUi.LogOut(this);
+
+            foreach (DataGridViewColumn column in scheduleGrid.Columns)
             {
-                navigation.ShowPage<providerVisitnote>();
-            };
-            Load += ProviderSchedule_Load;
+                column.SortMode = DataGridViewColumnSortMode.NotSortable; // rows are already in time order
+            }
+
+            scheduleDatePicker.Value = DateTime.Today;
+            scheduleDatePicker.ValueChanged += async (_, _) => await LoadScheduleAsync();
+            previousDayButton.Click += (_, _) => scheduleDatePicker.Value = scheduleDatePicker.Value.Date.AddDays(-1);
+            nextDayButton.Click += (_, _) => scheduleDatePicker.Value = scheduleDatePicker.Value.Date.AddDays(1);
+            todayButton.Click += (_, _) => scheduleDatePicker.Value = DateTime.Today;
+            openNoteButton.Click += (_, _) => OpenVisitNote(SelectedAppointment);
+            scheduleGrid.SelectionChanged += (_, _) => UpdateActions();
+            scheduleGrid.CellDoubleClick += (_, e) => { if (e.RowIndex >= 0 && SelectedAppointment != null) OpenVisitNote(SelectedAppointment); };
+            scheduleGrid.CellFormatting += (_, e) => PatientUi.FormatStatusCell(scheduleGrid, e, statusColumn);
+
+            Load += async (_, _) => await LoadScheduleAsync();
         }
 
-        private void ProviderSchedule_Load(object? sender, EventArgs e)
+        private ReceptionData.AppointmentItem? SelectedAppointment =>
+            scheduleGrid.SelectedRows.Count > 0 ? scheduleGrid.CurrentRow?.Tag as ReceptionData.AppointmentItem : null;
+
+        private async Task LoadScheduleAsync()
         {
-            scheduleGrid.Rows.Clear();
-            for (var hour = 9; hour <= 16; hour++)
+            if (ProviderUi.RequireProviderId(this) is not int providerId)
             {
-                AddSlot($"{hour:00}:00", hour is >= 12 and < 13 ? "Break" : "Available");
-                AddSlot($"{hour:00}:30", hour is >= 12 and < 13 ? "Break" : "Available");
+                return;
+            }
+
+            int version = ++loadVersion;
+            DateTime day = scheduleDatePicker.Value.Date;
+            UseWaitCursor = true;
+            try
+            {
+                var hours = await ProviderData.GetWorkingHoursTextAsync(providerId, day);
+                var blocks = await ProviderData.GetTimeBlocksForDayAsync(providerId, day);
+                var appointments = (await ProviderData.GetAppointmentsAsync(providerId, day, day.AddDays(1)))
+                    .OrderBy(a => a.Start)
+                    .ToList();
+                if (version != loadVersion)
+                {
+                    return;
+                }
+
+                string blocksText = blocks.Count == 0
+                    ? "No blocked time."
+                    : "Blocked: " + string.Join("; ", blocks.Select(b =>
+                        $"{b.Start:h:mm tt} - {b.End:h:mm tt}{(string.IsNullOrWhiteSpace(b.Reason) ? "" : $" ({b.Reason})")}"));
+                hoursLabel.Text = $"Working hours on {day:dddd}: {hours}\n{blocksText}";
+
+                // Blocked periods and appointments in one list, ordered by start time.
+                var entries = blocks
+                    .Select(b => (Start: b.Start ?? day, Values: new object[]
+                    {
+                        b.Start?.ToString("h:mm tt", CultureInfo.CurrentCulture) ?? "-",
+                        b.End?.ToString("h:mm tt", CultureInfo.CurrentCulture) ?? "-",
+                        "(blocked)", string.Empty, b.Reason, "Blocked"
+                    }, Appointment: (ReceptionData.AppointmentItem?)null))
+                    .Concat(appointments.Select(a => (Start: a.Start, Values: new object[]
+                    {
+                        a.Start.ToString("h:mm tt", CultureInfo.CurrentCulture),
+                        a.End.ToString("h:mm tt", CultureInfo.CurrentCulture),
+                        a.PatientName, a.TypeName, a.Reason, a.Status
+                    }, Appointment: (ReceptionData.AppointmentItem?)a)))
+                    .OrderBy(e => e.Start);
+
+                scheduleGrid.Rows.Clear();
+                foreach (var entry in entries)
+                {
+                    int index = scheduleGrid.Rows.Add(entry.Values);
+                    var row = scheduleGrid.Rows[index];
+                    row.Tag = entry.Appointment;
+                    if (entry.Appointment is null)
+                    {
+                        row.DefaultCellStyle.BackColor = BlockedBack;
+                    }
+                }
+                scheduleGrid.ClearSelection();
+
+                int active = appointments.Count(a => a.Status is not ("Cancelled" or "No Show"));
+                statusLabel.Text = appointments.Count == 0
+                    ? $"No appointments on {day:dddd, MMMM d}."
+                    : $"{active} appointment(s) on {day:dddd, MMMM d}. Double-click an appointment to open its visit note.";
+                UpdateActions();
+            }
+            catch (Exception ex)
+            {
+                if (version == loadVersion)
+                {
+                    statusLabel.Text = "The schedule could not be loaded.";
+                    ProviderUi.ShowDbError(this, "The schedule could not be loaded.", ex);
+                }
+            }
+            finally
+            {
+                UseWaitCursor = false;
             }
         }
 
-        private void AddSlot(string slot, string status)
+        private void UpdateActions()
         {
-            var rowIndex = scheduleGrid.Rows.Add(slot, "", status);
-            scheduleGrid.Rows[rowIndex].DefaultCellStyle.ForeColor = status == "Break" ? Color.FromArgb(90, 90, 90) : Color.FromArgb(0, 110, 70);
-            if (status == "Break") scheduleGrid.Rows[rowIndex].DefaultCellStyle.BackColor = Color.FromArgb(232, 235, 239);
+            openNoteButton.Enabled = SelectedAppointment?.Status is "Checked In" or "In Progress" or "Completed";
         }
 
-        private static void ShowUnavailableSection(string sectionName)
+        private void OpenVisitNote(ReceptionData.AppointmentItem? appointment)
         {
-            MessageBox.Show($"The {sectionName} section is not available yet.", "Coming soon", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            if (appointment != null && appointment.Status is not ("Checked In" or "In Progress" or "Completed"))
+            {
+                MessageBox.Show(this, "Visit notes can be written once the patient has checked in.", "Visit note", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            providerVisitnote.PendingAppointmentId = appointment?.Id;
+            navigation.ShowPage<providerVisitnote>();
         }
     }
 }

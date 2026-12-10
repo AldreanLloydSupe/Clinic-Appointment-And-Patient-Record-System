@@ -192,8 +192,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             dashboardButton.FlatStyle = FlatStyle.Flat;
             dashboardButton.Font = new Font("Segoe UI", 10F);
             dashboardButton.ForeColor = Color.White;
-            dashboardButton.Location = new Point(3, 4);
-            dashboardButton.Margin = new Padding(3, 4, 3, 4);
+            dashboardButton.Location = new Point(0, 4);
+            dashboardButton.Margin = new Padding(0, 4, 0, 4);
             dashboardButton.Name = "dashboardButton";
             dashboardButton.Size = new Size(247, 64);
             dashboardButton.TabIndex = 0;
@@ -208,8 +208,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             usersButton.FlatStyle = FlatStyle.Flat;
             usersButton.Font = new Font("Segoe UI", 10F);
             usersButton.ForeColor = Color.White;
-            usersButton.Location = new Point(3, 76);
-            usersButton.Margin = new Padding(3, 4, 3, 4);
+            usersButton.Location = new Point(0, 76);
+            usersButton.Margin = new Padding(0, 4, 0, 4);
             usersButton.Name = "usersButton";
             usersButton.Size = new Size(247, 64);
             usersButton.TabIndex = 1;
@@ -224,8 +224,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             providersButton.FlatStyle = FlatStyle.Flat;
             providersButton.Font = new Font("Segoe UI", 10F);
             providersButton.ForeColor = Color.White;
-            providersButton.Location = new Point(3, 148);
-            providersButton.Margin = new Padding(3, 4, 3, 4);
+            providersButton.Location = new Point(0, 148);
+            providersButton.Margin = new Padding(0, 4, 0, 4);
             providersButton.Name = "providersButton";
             providersButton.Size = new Size(247, 64);
             providersButton.TabIndex = 2;
@@ -240,8 +240,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             settingsButton.FlatStyle = FlatStyle.Flat;
             settingsButton.Font = new Font("Segoe UI", 10F);
             settingsButton.ForeColor = Color.White;
-            settingsButton.Location = new Point(3, 220);
-            settingsButton.Margin = new Padding(3, 4, 3, 4);
+            settingsButton.Location = new Point(0, 220);
+            settingsButton.Margin = new Padding(0, 4, 0, 4);
             settingsButton.Name = "settingsButton";
             settingsButton.Size = new Size(247, 64);
             settingsButton.TabIndex = 3;
@@ -256,8 +256,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             reportsButton.FlatStyle = FlatStyle.Flat;
             reportsButton.Font = new Font("Segoe UI", 10F);
             reportsButton.ForeColor = Color.White;
-            reportsButton.Location = new Point(3, 292);
-            reportsButton.Margin = new Padding(3, 4, 3, 4);
+            reportsButton.Location = new Point(0, 292);
+            reportsButton.Margin = new Padding(0, 4, 0, 4);
             reportsButton.Name = "reportsButton";
             reportsButton.Size = new Size(247, 64);
             reportsButton.TabIndex = 4;
@@ -272,8 +272,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             accessLogButton.FlatStyle = FlatStyle.Flat;
             accessLogButton.Font = new Font("Segoe UI", 10F);
             accessLogButton.ForeColor = Color.White;
-            accessLogButton.Location = new Point(3, 364);
-            accessLogButton.Margin = new Padding(3, 4, 3, 4);
+            accessLogButton.Location = new Point(0, 364);
+            accessLogButton.Margin = new Padding(0, 4, 0, 4);
             accessLogButton.Name = "accessLogButton";
             accessLogButton.Size = new Size(247, 64);
             accessLogButton.TabIndex = 5;
@@ -468,15 +468,18 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             searchLabel.Name = "searchLabel";
             searchLabel.Size = new Size(56, 20);
             searchLabel.TabIndex = 0;
+            searchLabel.Visible = false;
             searchLabel.Text = "Search:";
             // 
             // searchTextBox
             // 
             searchTextBox.Font = new Font("Segoe UI", 9F);
-            searchTextBox.Location = new Point(64, 4);
+            searchTextBox.Location = new Point(0, 4);
             searchTextBox.Margin = new Padding(3, 4, 3, 4);
             searchTextBox.Name = "searchTextBox";
-            searchTextBox.Size = new Size(246, 27);
+            searchTextBox.Size = new Size(170, 27);
+            searchTextBox.MaxLength = 100;
+            searchTextBox.PlaceholderText = "Search name or username";
             searchTextBox.TabIndex = 1;
             // 
             // roleFilterLabel
@@ -488,6 +491,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             roleFilterLabel.Name = "roleFilterLabel";
             roleFilterLabel.Size = new Size(42, 20);
             roleFilterLabel.TabIndex = 2;
+            roleFilterLabel.Visible = false;
             roleFilterLabel.Text = "Role:";
             // 
             // roleFilterComboBox
@@ -496,17 +500,17 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             roleFilterComboBox.Font = new Font("Segoe UI", 9F);
             roleFilterComboBox.FormattingEnabled = true;
             roleFilterComboBox.Items.AddRange(new object[] { "All roles", "Administrator", "Receptionist", "Provider" });
-            roleFilterComboBox.Location = new Point(373, 4);
+            roleFilterComboBox.Location = new Point(180, 4);
             roleFilterComboBox.Margin = new Padding(3, 4, 3, 4);
             roleFilterComboBox.Name = "roleFilterComboBox";
-            roleFilterComboBox.Size = new Size(169, 28);
+            roleFilterComboBox.Size = new Size(140, 28);
             roleFilterComboBox.TabIndex = 3;
             // 
             // showInactiveCheckBox
             // 
             showInactiveCheckBox.AutoSize = true;
             showInactiveCheckBox.Font = new Font("Segoe UI", 9F);
-            showInactiveCheckBox.Location = new Point(555, 8);
+            showInactiveCheckBox.Location = new Point(332, 6);
             showInactiveCheckBox.Margin = new Padding(3, 4, 3, 4);
             showInactiveCheckBox.Name = "showInactiveCheckBox";
             showInactiveCheckBox.Size = new Size(122, 24);
@@ -733,6 +737,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             usernameTextBox.Font = new Font("Segoe UI", 9F);
             usernameTextBox.Location = new Point(137, 49);
             usernameTextBox.Margin = new Padding(9, 4, 0, 4);
+            usernameTextBox.MaxLength = 50;
             usernameTextBox.Name = "usernameTextBox";
             usernameTextBox.Size = new Size(244, 27);
             usernameTextBox.TabIndex = 2;
@@ -755,6 +760,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             fullNameTextBox.Font = new Font("Segoe UI", 9F);
             fullNameTextBox.Location = new Point(137, 97);
             fullNameTextBox.Margin = new Padding(9, 4, 0, 4);
+            fullNameTextBox.MaxLength = 100;
             fullNameTextBox.Name = "fullNameTextBox";
             fullNameTextBox.Size = new Size(244, 27);
             fullNameTextBox.TabIndex = 4;
@@ -802,6 +808,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             emailTextBox.Font = new Font("Segoe UI", 9F);
             emailTextBox.Location = new Point(137, 193);
             emailTextBox.Margin = new Padding(9, 4, 0, 4);
+            emailTextBox.MaxLength = 100;
             emailTextBox.Name = "emailTextBox";
             emailTextBox.Size = new Size(244, 27);
             emailTextBox.TabIndex = 8;
@@ -824,6 +831,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             phoneTextBox.Font = new Font("Segoe UI", 9F);
             phoneTextBox.Location = new Point(137, 241);
             phoneTextBox.Margin = new Padding(9, 4, 0, 4);
+            phoneTextBox.MaxLength = 20;
             phoneTextBox.Name = "phoneTextBox";
             phoneTextBox.Size = new Size(244, 27);
             phoneTextBox.TabIndex = 10;
@@ -846,6 +854,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             passwordTextBox.Font = new Font("Segoe UI", 9F);
             passwordTextBox.Location = new Point(137, 289);
             passwordTextBox.Margin = new Padding(9, 4, 0, 4);
+            passwordTextBox.MaxLength = 128;
             passwordTextBox.Name = "passwordTextBox";
             passwordTextBox.PlaceholderText = "Leave blank to keep current";
             passwordTextBox.Size = new Size(244, 27);
@@ -962,14 +971,15 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             // 
             // adminUsers
             // 
+            AcceptButton = saveChangesButton;
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.FromArgb(243, 246, 249);
-            ClientSize = new Size(1485, 1024);
+            ClientSize = new Size(1280, 780);
             Controls.Add(mainPanel);
             Controls.Add(sidebarPanel);
             Margin = new Padding(3, 4, 3, 4);
-            MinimumSize = new Size(1140, 851);
+            MinimumSize = new Size(1120, 760);
             Name = "adminUsers";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Family Care Clinic | User management";

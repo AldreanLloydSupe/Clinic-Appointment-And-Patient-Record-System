@@ -13,12 +13,15 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
         private readonly System.Windows.Forms.Timer searchTimer = new() { Interval = 300 };
         private ReceptionData.PatientDetails? selectedPatient;
         private bool isFillingGrid;
+        private bool suppressInactiveReload;
         private int profileRequest;
+        private int? lastViewedPatientId;
 
         public receptionistPatients()
         {
             InitializeComponent();
             CloseConfirmation.AttachExit(this);
+            UiLayout.UseVisualTabOrder(this);
             navigation = new FormNavigationService(this);
             dateLabel.Text = DateTime.Now.ToString("dddd, MMMM d, yyyy\nh:mm tt");
             ReceptionUi.ApplyUser(userLabel);
@@ -33,7 +36,13 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
 
             searchBox.TextChanged += (_, _) => { searchTimer.Stop(); searchTimer.Start(); };
             searchTimer.Tick += async (_, _) => { searchTimer.Stop(); await LoadPatientsAsync(selectedPatient?.Id); };
-            includeInactiveCheckBox.CheckedChanged += async (_, _) => await LoadPatientsAsync(selectedPatient?.Id);
+            includeInactiveCheckBox.CheckedChanged += async (_, _) =>
+            {
+                if (!suppressInactiveReload)
+                {
+                    await LoadPatientsAsync(selectedPatient?.Id);
+                }
+            };
             patientGrid.SelectionChanged += async (_, _) =>
             {
                 if (!isFillingGrid)
@@ -65,7 +74,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                     var row = patientGrid.Rows[index];
                     row.Tag = patient.Id;
                     row.Cells[3].Style.ForeColor = patient.IsActive ? Color.FromArgb(48, 125, 62) : Color.FromArgb(150, 150, 150);
-                    row.Cells[3].Style.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+                    row.Cells[3].Style.Font = UiFonts.Bold9;
                     if (patient.Id == selectId)
                     {
                         selectedIndex = index;
@@ -121,6 +130,12 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                     selectedPatient = null;
                     ClearProfileFields();
                     return;
+                }
+
+                if (lastViewedPatientId != patientId)
+                {
+                    lastViewedPatientId = patientId;
+                    _ = AuditLog.TryLogAsync(AuditLog.ViewedPatientRecord, patientId);
                 }
 
                 selectedPatient = patient;
@@ -235,17 +250,28 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 saveButton.Enabled = true;
             }
 
-            if (selectedPatient == null)
-            {
-                MessageBox.Show($"Patient {patient.Number} was created.", "Patient saved", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
-
+            bool created = selectedPatient == null;
             if (!patient.IsActive && !includeInactiveCheckBox.Checked)
             {
-                includeInactiveCheckBox.Checked = true; // keep the saved record visible
+                // Keep the saved record visible without triggering a second, competing reload.
+                suppressInactiveReload = true;
+                includeInactiveCheckBox.Checked = true;
+                suppressInactiveReload = false;
             }
             selectedPatient = null;
             await LoadPatientsAsync(patientId);
+
+            if (created)
+            {
+                var number = selectedPatient?.Id == patientId ? selectedPatient.Number : string.Empty;
+                MessageBox.Show(
+                    number.Length > 0 ? $"Patient {number} was created." : "The patient was created.",
+                    "Patient saved", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            else
+            {
+                MessageBox.Show("The patient record was saved.", "Patient saved", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
         }
 
         private void ClearProfile()
@@ -305,7 +331,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             }
             catch (Exception ex)
             {
-                ReceptionUi.ShowDbError("The patient could not be saved.", ex);
+                ReceptionUi.ShowDbError("The patient could not be marked inactive.", ex);
                 return;
             }
 
@@ -328,7 +354,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 "Cancelled" or "No Show" => Color.FromArgb(190, 43, 43),
                 _ => e.CellStyle.ForeColor
             };
-            e.CellStyle.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            e.CellStyle.Font = UiFonts.Bold9;
         }
     }
 }

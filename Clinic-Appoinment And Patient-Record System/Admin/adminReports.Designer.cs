@@ -22,6 +22,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
         private TableLayoutPanel contentLayout;
         private TableLayoutPanel reportsLayout;
         private TableLayoutPanel filterLayout;
+        private FlowLayoutPanel filterActionsPanel;
         private TableLayoutPanel cancellationChartLayout;
         private Label clinicNameLabel;
         private Label pageTitleLabel;
@@ -112,6 +113,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             contentLayout = new TableLayoutPanel();
             filterPanel = new Panel();
             filterLayout = new TableLayoutPanel();
+            filterActionsPanel = new FlowLayoutPanel();
             filtersTitleLabel = new Label();
             fromLabel = new Label();
             fromDatePicker = new DateTimePicker();
@@ -231,8 +233,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             dashboardButton.FlatStyle = FlatStyle.Flat;
             dashboardButton.Font = new Font("Segoe UI", 10F);
             dashboardButton.ForeColor = Color.White;
-            dashboardButton.Location = new Point(3, 4);
-            dashboardButton.Margin = new Padding(3, 4, 3, 4);
+            dashboardButton.Location = new Point(0, 4);
+            dashboardButton.Margin = new Padding(0, 4, 0, 4);
             dashboardButton.Name = "dashboardButton";
             dashboardButton.Size = new Size(247, 64);
             dashboardButton.TabIndex = 0;
@@ -247,8 +249,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             usersButton.FlatStyle = FlatStyle.Flat;
             usersButton.Font = new Font("Segoe UI", 10F);
             usersButton.ForeColor = Color.White;
-            usersButton.Location = new Point(3, 76);
-            usersButton.Margin = new Padding(3, 4, 3, 4);
+            usersButton.Location = new Point(0, 76);
+            usersButton.Margin = new Padding(0, 4, 0, 4);
             usersButton.Name = "usersButton";
             usersButton.Size = new Size(247, 64);
             usersButton.TabIndex = 1;
@@ -263,8 +265,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             providersButton.FlatStyle = FlatStyle.Flat;
             providersButton.Font = new Font("Segoe UI", 10F);
             providersButton.ForeColor = Color.White;
-            providersButton.Location = new Point(3, 148);
-            providersButton.Margin = new Padding(3, 4, 3, 4);
+            providersButton.Location = new Point(0, 148);
+            providersButton.Margin = new Padding(0, 4, 0, 4);
             providersButton.Name = "providersButton";
             providersButton.Size = new Size(247, 64);
             providersButton.TabIndex = 2;
@@ -279,8 +281,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             settingsButton.FlatStyle = FlatStyle.Flat;
             settingsButton.Font = new Font("Segoe UI", 10F);
             settingsButton.ForeColor = Color.White;
-            settingsButton.Location = new Point(3, 220);
-            settingsButton.Margin = new Padding(3, 4, 3, 4);
+            settingsButton.Location = new Point(0, 220);
+            settingsButton.Margin = new Padding(0, 4, 0, 4);
             settingsButton.Name = "settingsButton";
             settingsButton.Size = new Size(247, 64);
             settingsButton.TabIndex = 3;
@@ -295,8 +297,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             reportsButton.FlatStyle = FlatStyle.Flat;
             reportsButton.Font = new Font("Segoe UI", 10F);
             reportsButton.ForeColor = Color.White;
-            reportsButton.Location = new Point(3, 292);
-            reportsButton.Margin = new Padding(3, 4, 3, 4);
+            reportsButton.Location = new Point(0, 292);
+            reportsButton.Margin = new Padding(0, 4, 0, 4);
             reportsButton.Name = "reportsButton";
             reportsButton.Size = new Size(247, 64);
             reportsButton.TabIndex = 4;
@@ -311,8 +313,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             accessLogButton.FlatStyle = FlatStyle.Flat;
             accessLogButton.Font = new Font("Segoe UI", 10F);
             accessLogButton.ForeColor = Color.White;
-            accessLogButton.Location = new Point(3, 364);
-            accessLogButton.Margin = new Padding(3, 4, 3, 4);
+            accessLogButton.Location = new Point(0, 364);
+            accessLogButton.Margin = new Padding(0, 4, 0, 4);
             accessLogButton.Name = "accessLogButton";
             accessLogButton.Size = new Size(247, 64);
             accessLogButton.TabIndex = 5;
@@ -453,39 +455,47 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             // 
             // filterLayout
             // 
-            filterLayout.ColumnCount = 9;
+            filterLayout.ColumnCount = 6;
             filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 60F));
-            filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 18F));
+            filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30F));
             filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 40F));
-            filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 18F));
+            filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30F));
             filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 84F));
-            filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28F));
-            filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 16F));
-            filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 16F));
-            filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 16F));
+            filterLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 40F));
             filterLayout.Controls.Add(filtersTitleLabel, 0, 0);
+            filterLayout.Controls.Add(filterActionsPanel, 3, 0);
             filterLayout.Controls.Add(fromLabel, 0, 1);
             filterLayout.Controls.Add(fromDatePicker, 1, 1);
             filterLayout.Controls.Add(toLabel, 2, 1);
             filterLayout.Controls.Add(toDatePicker, 3, 1);
             filterLayout.Controls.Add(providerLabel, 4, 1);
             filterLayout.Controls.Add(providerComboBox, 5, 1);
-            filterLayout.Controls.Add(runButton, 6, 1);
-            filterLayout.Controls.Add(exportCsvButton, 7, 1);
-            filterLayout.Controls.Add(exportPdfButton, 8, 1);
             filterLayout.Dock = DockStyle.Fill;
             filterLayout.Location = new Point(18, 11);
             filterLayout.Margin = new Padding(3, 4, 3, 4);
             filterLayout.Name = "filterLayout";
             filterLayout.RowCount = 2;
-            filterLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 37F));
+            filterLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42F));
             filterLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             filterLayout.Size = new Size(1158, 85);
             filterLayout.TabIndex = 0;
             // 
+            // filterActionsPanel
+            // 
+            filterLayout.SetColumnSpan(filterActionsPanel, 3);
+            filterActionsPanel.Controls.Add(exportPdfButton);
+            filterActionsPanel.Controls.Add(exportCsvButton);
+            filterActionsPanel.Controls.Add(runButton);
+            filterActionsPanel.Dock = DockStyle.Fill;
+            filterActionsPanel.FlowDirection = FlowDirection.RightToLeft;
+            filterActionsPanel.Margin = new Padding(0);
+            filterActionsPanel.Name = "filterActionsPanel";
+            filterActionsPanel.TabIndex = 9;
+            filterActionsPanel.WrapContents = false;
+            // 
             // filtersTitleLabel
             // 
-            filterLayout.SetColumnSpan(filtersTitleLabel, 9);
+            filterLayout.SetColumnSpan(filtersTitleLabel, 3);
             filtersTitleLabel.Dock = DockStyle.Fill;
             filtersTitleLabel.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
             filtersTitleLabel.ForeColor = Color.FromArgb(53, 65, 77);
@@ -510,7 +520,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             // 
             // fromDatePicker
             // 
-            fromDatePicker.CustomFormat = "MM/dd/yyyy";
+            fromDatePicker.CustomFormat = "MMM d, yyyy";
             fromDatePicker.Dock = DockStyle.Fill;
             fromDatePicker.Font = new Font("Segoe UI", 9F);
             fromDatePicker.Format = DateTimePickerFormat.Custom;
@@ -535,7 +545,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             // 
             // toDatePicker
             // 
-            toDatePicker.CustomFormat = "MM/dd/yyyy";
+            toDatePicker.CustomFormat = "MMM d, yyyy";
             toDatePicker.Dock = DockStyle.Fill;
             toDatePicker.Font = new Font("Segoe UI", 9F);
             toDatePicker.Format = DateTimePickerFormat.Custom;
@@ -579,7 +589,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             runButton.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             runButton.ForeColor = Color.White;
             runButton.Location = new Point(724, 41);
-            runButton.Margin = new Padding(5, 4, 7, 4);
+            runButton.Margin = new Padding(8, 4, 0, 0);
             runButton.Name = "runButton";
             runButton.Size = new Size(120, 34);
             runButton.TabIndex = 7;
@@ -594,7 +604,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             exportCsvButton.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             exportCsvButton.ForeColor = Color.FromArgb(53, 65, 77);
             exportCsvButton.Location = new Point(869, 41);
-            exportCsvButton.Margin = new Padding(5, 4, 7, 4);
+            exportCsvButton.Margin = new Padding(8, 4, 0, 0);
             exportCsvButton.Name = "exportCsvButton";
             exportCsvButton.Size = new Size(120, 34);
             exportCsvButton.TabIndex = 8;
@@ -609,7 +619,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             exportPdfButton.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             exportPdfButton.ForeColor = Color.FromArgb(53, 65, 77);
             exportPdfButton.Location = new Point(1014, 41);
-            exportPdfButton.Margin = new Padding(5, 4, 0, 4);
+            exportPdfButton.Margin = new Padding(8, 4, 0, 0);
             exportPdfButton.Name = "exportPdfButton";
             exportPdfButton.Size = new Size(120, 34);
             exportPdfButton.TabIndex = 9;
@@ -1295,11 +1305,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.FromArgb(243, 246, 249);
-            ClientSize = new Size(1485, 1024);
+            ClientSize = new Size(1280, 780);
             Controls.Add(mainPanel);
             Controls.Add(sidebarPanel);
             Margin = new Padding(3, 4, 3, 4);
-            MinimumSize = new Size(1140, 851);
+            MinimumSize = new Size(1120, 760);
             Name = "adminReports";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Family Care Clinic | Reports";

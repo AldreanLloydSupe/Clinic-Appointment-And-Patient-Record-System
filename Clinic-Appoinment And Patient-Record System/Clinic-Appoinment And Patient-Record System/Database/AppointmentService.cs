@@ -21,6 +21,9 @@ public sealed class AppointmentService
         if (appointment.ProviderId <= 0) throw new ArgumentException("Select a provider.");
         if (appointment.AppointmentTypeId <= 0) throw new ArgumentException("Select an appointment type.");
         if (appointment.StartDateTime <= DateTime.Now) throw new ArgumentException("Select a future appointment time.");
+        int maxDaysAhead = ClinicSettings.MaxBookingDaysAhead;
+        if (appointment.StartDateTime.Date > DateTime.Today.AddDays(maxDaysAhead))
+            throw new ArgumentException($"Appointments can be booked at most {maxDaysAhead} days ahead.");
         return repository.CreateAsync(appointment, cancellationToken);
     }
 
