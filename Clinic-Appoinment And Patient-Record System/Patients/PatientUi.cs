@@ -15,6 +15,37 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
         public static readonly Color MutedColor = Color.FromArgb(96, 108, 122);
         public static readonly Color DangerColor = Color.FromArgb(190, 43, 43);
 
+        /// <summary>
+        /// Adds the "My Records" sidebar button just above "My Profile", styled like it
+        /// (the existing designer sidebars stay unchanged).
+        /// </summary>
+        public static Button AddMyRecordsButton(Panel sidebar, Button myProfileButton, Action open)
+        {
+            var button = new Button
+            {
+                Text = "My Records",
+                Name = "myRecordsButton",
+                Dock = DockStyle.Top,
+                Size = myProfileButton.Size,
+                BackColor = myProfileButton.BackColor,
+                ForeColor = myProfileButton.ForeColor,
+                Font = myProfileButton.Font,
+                FlatStyle = FlatStyle.Flat,
+                Padding = myProfileButton.Padding,
+                TextAlign = ContentAlignment.MiddleLeft,
+                UseVisualStyleBackColor = false,
+                TabIndex = myProfileButton.TabIndex
+            };
+            button.FlatAppearance.BorderSize = 0;
+            button.Click += (_, _) => open();
+
+            sidebar.Controls.Add(button);
+            // Top-docked controls stack from the end of the collection, so one index above
+            // "My Profile" places the button directly above it.
+            sidebar.Controls.SetChildIndex(button, sidebar.Controls.GetChildIndex(myProfileButton) + 1);
+            return button;
+        }
+
         /// <summary>Confirms, signs out and returns to the login screen.</summary>
         public static void LogOut(Form current) => LogoutHelper.ConfirmLogOut<patientDashboard>(current);
 

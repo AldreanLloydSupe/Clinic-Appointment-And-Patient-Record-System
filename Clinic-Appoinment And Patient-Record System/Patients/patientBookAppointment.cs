@@ -23,6 +23,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
             CloseConfirmation.AttachExit(this);
             navigation = new FormNavigationService(this);
             welcomeLabel.Text = UserSession.WelcomeDisplay("Patient");
+            PatientUi.AddMyRecordsButton(sidebarPanel, myProfileButton, () => navigation.ShowPage<patientMyRecords>());
 
             dashboardButton.Click += (_, _) => navigation.ReturnToRoot();
             bookAppointmentButton.Click += (_, _) => Activate();
@@ -31,7 +32,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
             logoutButton.Click += (_, _) => PatientUi.LogOut(this);
 
             ResetDateRange();
-            providerComboBox.SelectedIndexChanged += async (_, _) => await LoadSlotsAsync();
+            providerComboBox.SelectedIndexChanged += async (_, _) => await LoadProviderHoursAsync();
             appointmentTypeComboBox.SelectedIndexChanged += async (_, _) => await LoadSlotsAsync();
             appointmentDatePicker.ValueChanged += async (_, _) => await LoadSlotsAsync();
             requestAppointmentButton.Click += RequestAppointmentButton_Click;
@@ -80,6 +81,50 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
             }
         }
 
+        // Weekly hours of the selected provider, so the date picker follows the provider's schedule.
+        private List<AdminAvailabilityRow>? providerHours;
+        private int providerHoursFor;
+
+        /// <summary>Loads the provider's weekly hours and moves the date to their next working day if needed.</summary>
+        private async Task LoadProviderHoursAsync()
+        {
+            if (!optionsLoaded || providerComboBox.SelectedItem is not ReceptionData.ProviderItem provider)
+            {
+                await LoadSlotsAsync();
+                return;
+            }
+
+            try
+            {
+                var hours = await AdminData.GetAvailabilityAsync(provider.Id);
+                if (providerComboBox.SelectedItem is not ReceptionData.ProviderItem current || current.Id != provider.Id)
+                {
+                    return;
+                }
+
+                providerHours = hours;
+                providerHoursFor = provider.Id;
+                if (!ScheduleEditing.WorksOn(hours, appointmentDatePicker.Value) &&
+                    ScheduleEditing.NextWorkingDay(hours, appointmentDatePicker.Value, appointmentDatePicker.MaxDate) is DateTime next &&
+                    next != appointmentDatePicker.Value.Date)
+                {
+                    appointmentDatePicker.Value = next; // ValueChanged reloads the free times
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                PatientUi.ShowDbError(this, "The doctor's working hours could not be loaded.", ex);
+            }
+
+            await LoadSlotsAsync();
+        }
+
+        private string ScheduleHint(ReceptionData.ProviderItem provider, DateTime date) =>
+            providerHours is not null && providerHoursFor == provider.Id
+                ? ScheduleEditing.DescribeForDate(provider.Name, providerHours, date, appointmentDatePicker.MaxDate) + " "
+                : string.Empty;
+
         private async Task LoadSlotsAsync()
         {
             if (!optionsLoaded)
@@ -126,9 +171,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
                     slotsFlowPanel.Controls.Add(button);
                 }
 
-                slotsInfoLabel.Text = slots.Count == 0
-                    ? $"{provider.Name} has no free times on {date:dddd, MMM d}. Try another date."
-                    : $"{slots.Count} free time(s) on {date:dddd, MMM d} ({type.DurationMinutes} min). Click one to select it.";
+                bool working = providerHours is null || providerHoursFor != provider.Id || ScheduleEditing.WorksOn(providerHours, date);
+                slotsInfoLabel.Text = ScheduleHint(provider, date) + (slots.Count == 0
+                    ? working ? $"No free times left on {date:dddd, MMM d}. Try another date." : string.Empty
+                    : $"{slots.Count} free time(s) on {date:dddd, MMM d} ({type.DurationMinutes} min). Click one to select it.");
             }
             catch (Exception ex)
             {
@@ -178,7 +224,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
             if (providerComboBox.Items.Count > 0) providerComboBox.SelectedIndex = 0;
             if (appointmentTypeComboBox.Items.Count > 0) appointmentTypeComboBox.SelectedIndex = 0;
             statusLabel.Text = "Choose a provider, type and date, then pick a free time on the right.";
-            await LoadSlotsAsync();
+            await LoadProviderHoursAsync(); // also moves the date to the doctor's next working day
         }
 
         private async void RequestAppointmentButton_Click(object? sender, EventArgs e)

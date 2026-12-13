@@ -12,6 +12,30 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
         private readonly IFormNavigation navigation;
         private bool isLoading;
 
+        // "Ready for checkout": visits the provider finished that still need billing/payment.
+        // Built in code (like the rest of this page's layout) and placed under the provider queue.
+        private readonly Panel checkoutPanel = new() { BackColor = Color.White, BorderStyle = BorderStyle.FixedSingle };
+        private readonly Label checkoutTitleLabel = new()
+        {
+            AutoSize = true,
+            Font = new Font("Segoe UI", 12F, FontStyle.Bold),
+            ForeColor = Color.FromArgb(45, 50, 55),
+            Text = "Ready for checkout",
+            Location = new Point(16, 14)
+        };
+        private readonly DataGridView checkoutGrid = new();
+        private readonly Button checkoutButton = new()
+        {
+            BackColor = Color.FromArgb(0, 145, 137),
+            FlatStyle = FlatStyle.Flat,
+            Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+            ForeColor = Color.White,
+            Size = new Size(110, 34),
+            Text = "Check out",
+            UseVisualStyleBackColor = false
+        };
+        private readonly System.Windows.Forms.Timer refreshTimer = new() { Interval = 60_000 };
+
         public receptionistDashboard()
         {
             InitializeComponent();
@@ -21,6 +45,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             dateLabel.Text = DateTime.Now.ToString("dddd, MMMM d, yyyy\nh:mm tt");
             ReceptionUi.ApplyUser(userLabel);
             ConfigureGrids();
+            BuildCheckoutPanel();
             ConfigureResponsiveLayout();
 
             dashboardButton.Click += async (_, _) => { navigation.ReturnToRoot(); await LoadDashboardAsync(); };
@@ -38,9 +63,100 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             {
                 if (Visible && IsHandleCreated && !IsDisposed)
                 {
+                    refreshTimer.Start();
                     await LoadDashboardAsync();
                 }
+                else
+                {
+                    refreshTimer.Stop();
+                }
             };
+
+            // Pick up visits the providers finish (and new check-ins) without pressing Refresh.
+            refreshTimer.Tick += async (_, _) => { if (Visible) await LoadDashboardAsync(); };
+            FormClosed += (_, _) => refreshTimer.Dispose();
+        }
+
+        private void BuildCheckoutPanel()
+        {
+            checkoutGrid.AllowUserToAddRows = false;
+            checkoutGrid.AllowUserToDeleteRows = false;
+            checkoutGrid.AllowUserToResizeRows = false;
+            checkoutGrid.BackgroundColor = Color.White;
+            checkoutGrid.BorderStyle = BorderStyle.None;
+            checkoutGrid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+            checkoutGrid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
+            checkoutGrid.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
+            checkoutGrid.DefaultCellStyle.Font = new Font("Segoe UI", 9F);
+            checkoutGrid.GridColor = Color.FromArgb(220, 225, 228);
+            checkoutGrid.RowHeadersVisible = false;
+            checkoutGrid.RowTemplate.Height = 32;
+            checkoutGrid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            checkoutGrid.MultiSelect = false;
+            checkoutGrid.ReadOnly = true;
+            checkoutGrid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            checkoutGrid.Location = new Point(16, 52);
+            checkoutGrid.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            foreach (var (header, weight) in new[] { ("Patient", 26f), ("Provider", 22f), ("Service", 20f), ("Done", 13f), ("Billing", 19f) })
+            {
+                checkoutGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = header, FillWeight = weight, MinimumWidth = 40 });
+            }
+            checkoutGrid.CellFormatting += (_, e) =>
+            {
+                if (e.ColumnIndex == 4 && e.CellStyle != null && e.Value is string billing)
+                {
+                    e.CellStyle.ForeColor = billing == "Not billed" ? Color.FromArgb(197, 45, 45) : Color.FromArgb(196, 120, 0);
+                }
+            };
+            checkoutGrid.CellDoubleClick += (_, e) => { if (e.RowIndex >= 0) OpenCheckout(); };
+
+            checkoutButton.FlatAppearance.BorderSize = 0;
+            checkoutButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            checkoutButton.Click += (_, _) => OpenCheckout();
+
+            checkoutPanel.Controls.Add(checkoutGrid);
+            checkoutPanel.Controls.Add(checkoutTitleLabel);
+            checkoutPanel.Controls.Add(checkoutButton);
+            contentPanel.Controls.Add(checkoutPanel);
+        }
+
+        /// <summary>Opens Billing for the selected completed visit (invoice pre-filled, or the open invoice selected).</summary>
+        private void OpenCheckout()
+        {
+            if (checkoutGrid.CurrentRow?.Tag is not ReceptionData.CheckoutItem visit)
+            {
+                MessageBox.Show("Select a patient in Ready for checkout first.", "Check out", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            receptionistBilling.PendingCheckout = visit;
+            navigation.ShowPage<receptionistBilling>();
+        }
+
+        private void FillCheckout(List<ReceptionData.CheckoutItem> visits)
+        {
+            int? selectedId = (checkoutGrid.CurrentRow?.Tag as ReceptionData.CheckoutItem)?.AppointmentId;
+            checkoutGrid.Rows.Clear();
+            foreach (var visit in visits)
+            {
+                string done = visit.CompletedAt is DateTime at
+                    ? at.Date == DateTime.Today ? at.ToString("h:mm tt") : at.ToString("MMM d")
+                    : "-";
+                int index = checkoutGrid.Rows.Add(visit.PatientName, visit.ProviderName, visit.TypeName, done, visit.BillingStatus);
+                checkoutGrid.Rows[index].Tag = visit;
+                if (visit.AppointmentId == selectedId)
+                {
+                    checkoutGrid.CurrentCell = checkoutGrid.Rows[index].Cells[0];
+                }
+            }
+
+            if (selectedId is null || checkoutGrid.CurrentRow?.Tag is not ReceptionData.CheckoutItem)
+            {
+                checkoutGrid.ClearSelection();
+            }
+
+            checkoutTitleLabel.Text = visits.Count == 0 ? "Ready for checkout" : $"Ready for checkout ({visits.Count})";
+            checkoutButton.Enabled = visits.Count > 0;
         }
 
         /// <summary>
@@ -88,7 +204,18 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             int panelsHeight = Math.Max(250, height - panelsTop - margin);
             int scheduleWidth = (int)((width - gap) * 0.55);
             schedulePanel.SetBounds(margin, panelsTop, scheduleWidth, panelsHeight);
-            queuePanel.SetBounds(margin + scheduleWidth + gap, panelsTop, width - scheduleWidth - gap, panelsHeight);
+
+            // Right column: provider queue on top, "Ready for checkout" below it.
+            int rightLeft = margin + scheduleWidth + gap;
+            int rightWidth = width - scheduleWidth - gap;
+            int queueHeight = (int)((panelsHeight - gap) * 0.42);
+            queuePanel.SetBounds(rightLeft, panelsTop, rightWidth, queueHeight);
+            providerQueueGrid.SetBounds(16, 52, Math.Max(100, rightWidth - 34), Math.Max(60, queueHeight - 52 - 16));
+
+            int checkoutHeight = panelsHeight - queueHeight - gap;
+            checkoutPanel.SetBounds(rightLeft, panelsTop + queueHeight + gap, rightWidth, checkoutHeight);
+            checkoutGrid.SetBounds(16, 52, Math.Max(100, rightWidth - 34), Math.Max(60, checkoutHeight - 52 - 62));
+            checkoutButton.Location = new Point(16, checkoutHeight - 50);
         }
 
         private void ConfigureGrids()
@@ -137,6 +264,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 var appointments = await ReceptionData.GetAppointmentsAsync(today, today.AddDays(1));
                 var providers = await ReceptionData.GetActiveProvidersAsync();
                 var requested = await ReceptionData.CountRequestedFromAsync(today);
+                var readyForCheckout = await ReceptionData.GetReadyForCheckoutAsync();
                 if (IsDisposed)
                 {
                     return; // closed (e.g. logged out) while loading
@@ -149,6 +277,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
 
                 FillSchedule(appointments, selectedId);
                 FillProviderQueue(appointments, providers);
+                FillCheckout(readyForCheckout);
                 UpdateAlert(appointments, requested);
             }
             catch (Exception ex)

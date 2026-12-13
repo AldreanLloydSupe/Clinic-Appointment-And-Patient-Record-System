@@ -13,9 +13,24 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
     public partial class receptionistBilling : Form
     {
         private readonly IFormNavigation navigation;
+
+        /// <summary>Set by the dashboard's "Ready for checkout" panel before opening this page.</summary>
+        public static ReceptionData.CheckoutItem? PendingCheckout { get; set; }
+
+        /// <summary>The visit being checked out; the next invoice for this patient is linked to it.</summary>
+        private ReceptionData.CheckoutItem? checkout;
         private List<InvoiceSummary> invoices = new();
         private InvoiceSummary? selectedInvoice;
         private bool isFillingGrid;
+
+        // Multi-item invoices: the lines of the invoice being prepared (added in code; designer layout unchanged).
+        private readonly List<ReceptionData.InvoiceLine> pendingLines = new();
+        private readonly DataGridView linesGrid;
+        private readonly NumericUpDown quantityUpDown;
+        private readonly Button addItemButton;
+        private readonly Button removeItemButton;
+        private readonly Label linesTotalLabel;
+        private readonly Button voidInvoiceButton;
 
         /// <summary>Charge choice: an appointment type (with its fee) or "Other".</summary>
         private sealed record ChargeOption(ReceptionData.TypeItem? Type)
@@ -35,7 +50,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             invoicesGrid.MultiSelect = false;
             descriptionTextBox.MaxLength = 200;
 
-            statusFilterComboBox.Items.AddRange(new object[] { "All statuses", "Unpaid", "Partially Paid", "Paid" });
+            statusFilterComboBox.Items.AddRange(new object[] { "All statuses", "Unpaid", "Partially Paid", "Paid", "Voided" });
             statusFilterComboBox.SelectedIndex = 0;
             paymentMethodComboBox.Items.AddRange(new object[] { "Cash", "GCash", "Card" });
             paymentMethodComboBox.SelectedIndex = 0;
@@ -51,13 +66,229 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             {
                 if (!isFillingGrid) LoadSelectedInvoice();
             };
+            // CurrentRow is only reliable once the current cell has moved (e.g. keyboard or code selection).
+            invoicesGrid.CurrentCellChanged += (_, _) =>
+            {
+                if (!isFillingGrid) LoadSelectedInvoice();
+            };
             chargeComboBox.SelectedIndexChanged += (_, _) => ApplyChargeDefaults();
             createInvoiceButton.Click += async (_, _) => await CreateInvoiceAsync();
             recordPaymentButton.Click += async (_, _) => await RecordPaymentAsync();
             receiptButton.Click += async (_, _) => await ShowReceiptAsync();
             invoicesGrid.CellFormatting += InvoicesGrid_CellFormatting;
 
+            (linesGrid, quantityUpDown, addItemButton, removeItemButton, linesTotalLabel) = BuildInvoiceLineControls();
+            addItemButton.Click += (_, _) => AddCurrentLine(showErrors: true);
+            removeItemButton.Click += (_, _) => RemoveSelectedLine();
+
+            voidInvoiceButton = BuildVoidButton();
+            voidInvoiceButton.Click += async (_, _) => await VoidInvoiceAsync();
+
             Load += async (_, _) => await LoadFormAsync();
+        }
+
+        /// <summary>
+        /// Adds quantity, "Add item", an items list and a total to the "New invoice" panel. The panel grows and the
+        /// "Record payment" panel below it moves down and ends level with the invoice list.
+        /// </summary>
+        private (DataGridView, NumericUpDown, Button, Button, Label) BuildInvoiceLineControls()
+        {
+            const int extra = 44;
+            int invoiceButtonGap = newInvoicePanel.Height - createInvoiceButton.Bottom;
+
+            // The bottom buttons are positioned explicitly from the top, so resizing the panels below
+            // cannot move them a second time through bottom anchoring.
+            foreach (var button in new[] { createInvoiceButton, recordPaymentButton, receiptButton })
+            {
+                button.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            }
+
+            newInvoicePanel.Height += extra;
+            recordPaymentPanel.Top += extra;
+            // Use the free space below: the payment panel now ends level with the invoice list.
+            recordPaymentPanel.Height = Math.Max(recordPaymentPanel.Height - extra, invoicesPanel.Bottom - recordPaymentPanel.Top);
+            createInvoiceButton.Top = newInvoicePanel.Height - invoiceButtonGap - createInvoiceButton.Height;
+            // Payment buttons go right under the payment method field (the panel is now shorter).
+            recordPaymentButton.Top = paymentMethodComboBox.Bottom + 18;
+            receiptButton.Top = recordPaymentButton.Top;
+            FitButtonRow(recordPaymentButton, receiptButton);
+            FitButtonRow(createInvoiceButton);
+
+            amountTextBox.Width = 90;
+            var quantityLabel = new Label { Text = "Qty", Location = new Point(210, amountTextBox.Top + 3), AutoSize = true, ForeColor = amountLabel.ForeColor };
+            var quantity = new NumericUpDown { Location = new Point(242, amountTextBox.Top), Width = 52, Minimum = 1, Maximum = 999, Value = 1 };
+            var addButton = new Button
+            {
+                Text = "Add item",
+                Location = new Point(302, amountTextBox.Top - 1),
+                Size = new Size(104, 30),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.White,
+                ForeColor = Color.FromArgb(0, 95, 90),
+                Font = UiFonts.Bold9,
+                UseVisualStyleBackColor = false
+            };
+            addButton.FlatAppearance.BorderColor = Color.FromArgb(200, 210, 222);
+
+            var grid = RecordUi.CreateGrid();
+            grid.Dock = DockStyle.None;
+            grid.Location = new Point(14, amountTextBox.Bottom + 8);
+            grid.Size = new Size(newInvoicePanel.Width - 28, 104);
+            grid.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            grid.RowTemplate.Height = 24;
+            grid.ColumnHeadersHeight = 26;
+            grid.Columns.AddRange(
+                RecordUi.Column("Item", 180),
+                RecordUi.Column("Qty", 40, rightAlign: true),
+                RecordUi.Column("Price", 70, rightAlign: true),
+                RecordUi.Column("Amount", 75, rightAlign: true));
+
+            // Bottom row: [Create Invoice] [Remove item]  ............ Total ₱0.00
+            var removeButton = new Button
+            {
+                Text = "Remove item",
+                Location = new Point(createInvoiceButton.Right + 8, createInvoiceButton.Top),
+                Size = new Size(104, createInvoiceButton.Height),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.White,
+                ForeColor = Color.FromArgb(190, 43, 43),
+                Font = UiFonts.Bold9,
+                UseVisualStyleBackColor = false,
+                Enabled = false
+            };
+            removeButton.FlatAppearance.BorderColor = Color.FromArgb(200, 210, 222);
+            var totalLabel = new Label
+            {
+                Location = new Point(removeButton.Right + 6, removeButton.Top),
+                Size = new Size(newInvoicePanel.Width - removeButton.Right - 20, removeButton.Height),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
+                TextAlign = ContentAlignment.MiddleRight,
+                Font = UiFonts.Bold10,
+                ForeColor = Color.FromArgb(0, 55, 105)
+            };
+
+            newInvoicePanel.Controls.AddRange(new Control[] { quantityLabel, quantity, addButton, grid, removeButton, totalLabel });
+            FitButtonRow(createInvoiceButton, removeButton);
+            totalLabel.Left = removeButton.Right + 6;
+            totalLabel.Width = newInvoicePanel.ClientSize.Width - totalLabel.Left - 14;
+            quantity.TabIndex = amountTextBox.TabIndex + 1;
+            addButton.TabIndex = amountTextBox.TabIndex + 2;
+            grid.SelectionChanged += (_, _) => removeButton.Enabled = grid.CurrentRow != null;
+            return (grid, quantity, addButton, removeButton, totalLabel);
+        }
+
+        private Button BuildVoidButton()
+        {
+            var button = new Button
+            {
+                Text = "Void invoice",
+                Location = new Point(receiptButton.Right + 8, receiptButton.Top),
+                Size = new Size(112, receiptButton.Height),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.White,
+                ForeColor = Color.FromArgb(190, 43, 43),
+                Font = UiFonts.Bold9,
+                UseVisualStyleBackColor = false,
+                Enabled = false
+            };
+            button.FlatAppearance.BorderColor = Color.FromArgb(190, 43, 43);
+            recordPaymentPanel.Controls.Add(button);
+            FitButtonRow(recordPaymentButton, receiptButton, button);
+            return button;
+        }
+
+        /// <summary>Sizes buttons to their text (no clipped labels) and places them left to right, 8 px apart.</summary>
+        private static void FitButtonRow(params Button[] buttons)
+        {
+            int left = buttons[0].Left;
+            foreach (var button in buttons)
+            {
+                int textWidth = TextRenderer.MeasureText(button.Text, button.Font).Width;
+                button.Width = Math.Max(96, textWidth + 18);
+                button.Left = left;
+                left = button.Right + 8;
+            }
+        }
+
+        /// <summary>Reads the charge fields as one invoice line. Returns null (and optionally explains why) when they are incomplete.</summary>
+        private ReceptionData.InvoiceLine? ReadCurrentLine(bool showErrors)
+        {
+            string description = descriptionTextBox.Text.Trim();
+            bool amountOk = decimal.TryParse(amountTextBox.Text.Replace("₱", string.Empty).Trim(), NumberStyles.Number, CultureInfo.CurrentCulture, out var price);
+            if (description.Length == 0 || !amountOk || price <= 0)
+            {
+                if (showErrors)
+                {
+                    MessageBox.Show("Enter a description and an amount greater than zero for the item.", "Invoice item", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                return null;
+            }
+
+            price = Math.Round(price, 2);
+            int quantity = (int)quantityUpDown.Value;
+            if (price * quantity > 99_999_999.99m)
+            {
+                if (showErrors)
+                {
+                    MessageBox.Show("The amount is too large.", "Invoice item", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                return null;
+            }
+
+            return new ReceptionData.InvoiceLine(description, quantity, price);
+        }
+
+        private bool AddCurrentLine(bool showErrors)
+        {
+            if (pendingLines.Count >= ReceptionData.MaxInvoiceLines)
+            {
+                MessageBox.Show($"An invoice can have at most {ReceptionData.MaxInvoiceLines} items.", "Invoice item", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return false;
+            }
+
+            if (ReadCurrentLine(showErrors) is not { } line)
+            {
+                return false;
+            }
+
+            pendingLines.Add(line);
+            RefreshLines();
+
+            // Ready for the next item.
+            quantityUpDown.Value = 1;
+            descriptionTextBox.Clear();
+            amountTextBox.Clear();
+            chargeComboBox.Focus();
+            return true;
+        }
+
+        private void RemoveSelectedLine()
+        {
+            if (linesGrid.CurrentRow is { Index: >= 0 } row && row.Index < pendingLines.Count)
+            {
+                pendingLines.RemoveAt(row.Index);
+                RefreshLines();
+            }
+        }
+
+        private void RefreshLines()
+        {
+            linesGrid.Rows.Clear();
+            foreach (var line in pendingLines)
+            {
+                linesGrid.Rows.Add(line.Description, line.Quantity, $"₱{line.UnitPrice:N2}", $"₱{line.Total:N2}");
+            }
+
+            removeItemButton.Enabled = pendingLines.Count > 0 && linesGrid.CurrentRow != null;
+            linesTotalLabel.Text = pendingLines.Count == 0 ? string.Empty : $"Total ₱{pendingLines.Sum(l => l.Total):N2}";
+        }
+
+        private void ClearLines()
+        {
+            pendingLines.Clear();
+            RefreshLines();
         }
 
         private async Task LoadFormAsync()
@@ -81,7 +312,46 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 ReceptionUi.ShowDbError("Patients and charges could not be loaded.", ex);
             }
 
+            checkout = PendingCheckout;
+            PendingCheckout = null;
+            if (checkout is { InvoiceId: int existingInvoiceId })
+            {
+                // Already invoiced with a balance left: open that invoice so the payment can be recorded.
+                checkout = null;
+                await LoadInvoicesAsync(existingInvoiceId);
+                paymentAmountTextBox.Focus();
+                return;
+            }
+
+            if (checkout != null)
+            {
+                ApplyCheckout(checkout);
+            }
+
             await LoadInvoicesAsync();
+        }
+
+        /// <summary>Fills in the "New invoice / charge" box for a completed visit.</summary>
+        private void ApplyCheckout(ReceptionData.CheckoutItem visit)
+        {
+            var patient = invoicePatientComboBox.Items.OfType<ReceptionData.PatientItem>().FirstOrDefault(p => p.Id == visit.PatientId);
+            if (patient is null)
+            {
+                checkout = null;
+                MessageBox.Show($"{visit.PatientName} is not in the active patient list, so the invoice could not be filled in.", "Check out", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            invoicePatientComboBox.SelectedItem = patient;
+            var charge = chargeComboBox.Items.OfType<ChargeOption>().FirstOrDefault(c => c.Type?.Id == visit.TypeId);
+            if (charge != null)
+            {
+                chargeComboBox.SelectedItem = charge; // also fills description and fee
+            }
+
+            descriptionTextBox.Text = $"{visit.TypeName} - visit with {visit.ProviderName}";
+            amountTextBox.Text = visit.Fee.ToString("0.00", CultureInfo.CurrentCulture);
+            createInvoiceButton.Focus();
         }
 
         private void ApplyChargeDefaults()
@@ -181,6 +451,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 selectedInvoice = null;
                 selectedInvoiceSummaryLabel.Text = "Select an invoice to record a payment.";
                 paymentAmountTextBox.Clear();
+                voidInvoiceButton.Enabled = false;
             }
 
             UpdateInvoiceTotals();
@@ -194,29 +465,49 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             }
 
             selectedInvoice = invoice;
-            selectedInvoiceSummaryLabel.Text =
-                $"{invoice.Number} - {invoice.PatientName}\n{invoice.Description}\nTotal ₱{invoice.Amount:N2}   Paid ₱{invoice.Paid:N2}   Balance ₱{invoice.Balance:N2}   [{invoice.Status}]";
+            selectedInvoiceSummaryLabel.Text = invoice.IsVoided
+                ? $"{invoice.Number} - {invoice.PatientName}\nVOIDED {invoice.VoidedAt:MMM d, yyyy}{(invoice.VoidedBy.Length > 0 ? $" by {invoice.VoidedBy}" : "")}\nReason: {invoice.VoidReason}"
+                : $"{invoice.Number} - {invoice.PatientName}\n{invoice.Description}\nTotal ₱{invoice.Amount:N2}   Paid ₱{invoice.Paid:N2}   Balance ₱{invoice.Balance:N2}   [{invoice.Status}]";
             paymentAmountTextBox.Text = invoice.Balance.ToString("0.00", CultureInfo.CurrentCulture);
+            recordPaymentButton.Enabled = !invoice.IsVoided && invoice.Balance > 0m;
+            voidInvoiceButton.Enabled = !invoice.IsVoided && invoice.Paid == 0m;
         }
 
         private async Task CreateInvoiceAsync()
         {
-            if (invoicePatientComboBox.SelectedItem is not ReceptionData.PatientItem patient ||
-                chargeComboBox.SelectedItem is not ChargeOption charge ||
-                string.IsNullOrWhiteSpace(descriptionTextBox.Text) ||
-                !decimal.TryParse(amountTextBox.Text.Replace("₱", string.Empty).Trim(), NumberStyles.Number, CultureInfo.CurrentCulture, out var amount) ||
-                amount <= 0)
+            if (invoicePatientComboBox.SelectedItem is not ReceptionData.PatientItem patient)
             {
-                MessageBox.Show("Select a patient and charge, enter a description, and enter an amount greater than zero.", "Invoice details required", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Select a patient.", "Invoice details required", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
-            amount = Math.Round(amount, 2);
-            if (amount > 99_999_999.99m)
+            // Items: the ones added with "Add item", plus whatever is still in the charge fields.
+            // With no items added, the fields alone make a one-item invoice (the usual checkout).
+            bool fieldsFilled = descriptionTextBox.Text.Trim().Length > 0 || amountTextBox.Text.Trim().Length > 0;
+            if (pendingLines.Count == 0 || fieldsFilled)
             {
-                MessageBox.Show("The amount is too large.", "Invoice details required", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                if (pendingLines.Count > 0)
+                {
+                    var answer = MessageBox.Show($"Add \"{descriptionTextBox.Text.Trim()}\" to the invoice as well?", "Create invoice",
+                        MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                    if (answer == DialogResult.Cancel || (answer == DialogResult.Yes && !AddCurrentLine(showErrors: true)))
+                    {
+                        return;
+                    }
+                }
+                else if (!AddCurrentLine(showErrors: true))
+                {
+                    return;
+                }
+            }
+
+            var lines = pendingLines.ToList();
+            if (lines.Sum(l => l.Total) > 99_999_999.99m)
+            {
+                MessageBox.Show("The invoice total is too large.", "Invoice details required", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
+            int? firstTypeId = (chargeComboBox.SelectedItem as ChargeOption)?.Type?.Id ?? checkout?.TypeId;
 
             if (UserSession.CurrentUserId is not int userId)
             {
@@ -228,7 +519,18 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             int invoiceId;
             try
             {
-                invoiceId = await ReceptionData.CreateInvoiceAsync(patient.Id, charge.Type?.Id, descriptionTextBox.Text.Trim(), amount, userId);
+                // Link the invoice to the visit being checked out (only while that patient is still selected).
+                int? visitId = checkout?.PatientId == patient.Id ? checkout.AppointmentId : null;
+                invoiceId = await ReceptionData.CreateInvoiceAsync(patient.Id, firstTypeId, lines, userId, visitId);
+                checkout = null;
+                ClearLines();
+            }
+            catch (InvalidOperationException ex)
+            {
+                checkout = null;
+                MessageBox.Show(ex.Message, "Invoice not created", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                await LoadInvoicesAsync();
+                return;
             }
             catch (Exception ex)
             {
@@ -248,6 +550,12 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
 
         private async Task RecordPaymentAsync()
         {
+            if (selectedInvoice is { IsVoided: true })
+            {
+                MessageBox.Show("This invoice has been voided, so no payment can be recorded on it.", "Invoice voided", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
             if (selectedInvoice == null ||
                 !decimal.TryParse(paymentAmountTextBox.Text.Replace("₱", string.Empty).Trim(), NumberStyles.Number, CultureInfo.CurrentCulture, out var paymentAmount) ||
                 paymentAmount <= 0 ||
@@ -264,11 +572,23 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 return;
             }
 
-            var invoiceId = selectedInvoice.Id;
+            var invoice = selectedInvoice;
+            var invoiceId = invoice.Id;
+            paymentAmount = Math.Round(paymentAmount, 2);
+            string method = paymentMethodComboBox.SelectedItem.ToString() ?? "Cash";
+            string after = paymentAmount >= invoice.Balance ? "This pays the invoice in full." : $"₱{invoice.Balance - paymentAmount:N2} will still be due.";
+            if (MessageBox.Show($"Confirm payment of ₱{paymentAmount:N2} ({method}) from {invoice.PatientName} for {invoice.Number}?\n\n{invoice.Description}\n{after}",
+                    "Confirm payment", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            {
+                return;
+            }
+
             recordPaymentButton.Enabled = false;
+            decimal remaining;
             try
             {
-                await ReceptionData.RecordPaymentAsync(invoiceId, Math.Round(paymentAmount, 2), paymentMethodComboBox.SelectedItem.ToString() ?? "Cash", userId);
+                remaining = await ReceptionData.RecordPaymentAsync(invoiceId, paymentAmount, method, userId);
+                await AuditLog.TryLogAsync("Recorded payment", invoice.PatientId);
             }
             catch (InvalidOperationException ex)
             {
@@ -287,6 +607,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             }
 
             await LoadInvoicesAsync(invoiceId);
+            MessageBox.Show(remaining == 0m
+                    ? $"Payment recorded. {invoice.Number} is now paid in full.\n\nIt is saved to {invoice.PatientName}'s account and appointment history."
+                    : $"Payment recorded. ₱{remaining:N2} is still due on {invoice.Number}.",
+                "Payment recorded", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private async Task ShowReceiptAsync()
@@ -330,15 +654,21 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                         new[] { 3f, 1.2f })
                 };
 
+                var heading = new List<string>
+                {
+                    $"Receipt for invoice {invoice.Number}   ({invoice.Date:MMMM d, yyyy})",
+                    $"Patient: {invoice.PatientName} ({invoice.PatientNumber})",
+                    $"Issued by: {UserSession.Current?.DisplayName ?? "Reception"}"
+                };
+                if (invoice.IsVoided)
+                {
+                    heading.Insert(0, $"*** VOIDED on {invoice.VoidedAt:MMMM d, yyyy} - {invoice.VoidReason} ***");
+                }
+
                 var document = new TablePrintDocument(
                     $"Receipt {invoice.Number}",
-                    $"{clinicName} - Official receipt",
-                    new[]
-                    {
-                        $"Receipt for invoice {invoice.Number}   ({invoice.Date:MMMM d, yyyy})",
-                        $"Patient: {invoice.PatientName} ({invoice.PatientNumber})",
-                        $"Issued by: {UserSession.Current?.DisplayName ?? "Reception"}"
-                    },
+                    invoice.IsVoided ? $"{clinicName} - Receipt (VOIDED)" : $"{clinicName} - Official receipt",
+                    heading,
                     sections);
 
                 TablePrintDocument.ShowPreview(this, document);
@@ -352,13 +682,91 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
 
         private void UpdateInvoiceTotals()
         {
-            var total = invoices.Sum(i => i.Amount);
-            var collected = invoices.Sum(i => i.Paid);
+            var active = invoices.Where(i => !i.IsVoided).ToList();
+            var total = active.Sum(i => i.Amount);
+            var collected = active.Sum(i => i.Paid);
             invoiceTotalsLabel.Text = $"Total billed: ₱{total:N2}    Collected: ₱{collected:N2}    Outstanding: ₱{Math.Max(0m, total - collected):N2}";
         }
 
-        private static void InvoicesGrid_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+        private static readonly Font StrikeFont = new("Segoe UI", 9F, FontStyle.Strikeout);
+
+        /// <summary>Voids the selected unpaid invoice after asking for a reason. The invoice is kept, never deleted.</summary>
+        private async Task VoidInvoiceAsync()
         {
+            if (selectedInvoice is not { } invoice)
+            {
+                MessageBox.Show("Select an invoice to void.", "Void invoice", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (invoice.IsVoided)
+            {
+                MessageBox.Show("This invoice has already been voided.", "Void invoice", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (invoice.Paid > 0m)
+            {
+                MessageBox.Show("Payments have been recorded on this invoice, so it cannot be voided.", "Void invoice", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (UserSession.CurrentUserId is not int userId)
+            {
+                MessageBox.Show("Please sign in with a staff account to void invoices.", "Sign in required", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            string? reason = ReceptionUi.Prompt(this, $"Void invoice {invoice.Number}",
+                $"Reason for voiding {invoice.Number} ({invoice.PatientName}, ₱{invoice.Amount:N2}). The invoice is kept but will no longer count:");
+            if (reason is null)
+            {
+                return;
+            }
+
+            reason = reason.Trim();
+            if (reason.Length == 0)
+            {
+                MessageBox.Show("A reason is required to void an invoice.", "Void invoice", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (reason.Length > ReceptionData.VoidReasonMax)
+            {
+                reason = reason[..ReceptionData.VoidReasonMax];
+            }
+
+            voidInvoiceButton.Enabled = false;
+            try
+            {
+                await ReceptionData.VoidInvoiceAsync(invoice.Id, reason, userId);
+                await AuditLog.TryLogAsync("Voided invoice", invoice.PatientId);
+                MessageBox.Show($"{invoice.Number} has been voided.\nIf it was for a visit, the visit is back in \"Ready for checkout\" so it can be billed again.",
+                    "Invoice voided", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(ex.Message, "Invoice not voided", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                ReceptionUi.ShowDbError("The invoice could not be voided.", ex);
+            }
+
+            await LoadInvoicesAsync(invoice.Id);
+        }
+
+        private void InvoicesGrid_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex >= 0 && e.CellStyle != null && invoicesGrid.Rows[e.RowIndex].Tag is InvoiceSummary { IsVoided: true })
+            {
+                // Voided invoices stay visible, greyed out and struck through.
+                e.CellStyle.ForeColor = RecordUi.VoidedText;
+                e.CellStyle.SelectionForeColor = RecordUi.VoidedText;
+                e.CellStyle.Font = e.ColumnIndex == 7 ? UiFonts.Bold9 : StrikeFont;
+                return;
+            }
+
             if (e.ColumnIndex != 7 || e.Value?.ToString() is not string status || e.CellStyle == null)
             {
                 return;

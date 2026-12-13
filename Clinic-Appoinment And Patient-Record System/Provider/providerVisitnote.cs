@@ -18,7 +18,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Provider
 
         private readonly IFormNavigation navigation;
         private ReceptionData.AppointmentItem? current;
+        private ReceptionData.PatientDetails? currentPatient;
         private ProviderVisitNote? currentNote;
+        private readonly Button historyButton;
+        private readonly Button printPrescriptionButton;
+        private readonly Button printCertificateButton;
         private bool isDirty;
         private bool suppressDirty;
         private bool suppressSelection;
@@ -40,6 +44,22 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Provider
             reloadButton.Click += async (_, _) => { if (ConfirmDiscard()) await LoadAppointmentsAsync(current?.Id); };
             saveNoteButton.Click += async (_, _) => await SaveAsync(complete: false);
             completeVisitButton.Click += async (_, _) => await SaveAsync(complete: true);
+
+            // Patient history next to Refresh; print buttons next to Complete visit (added in code, designer layout unchanged).
+            historyButton = CreateBarButton("Patient history", 130, reloadButton);
+            historyButton.Margin = new Padding(8, 4, 0, 0);
+            selectorPanel.Controls.Add(historyButton);
+            historyButton.Click += (_, _) => ShowHistory();
+
+            printPrescriptionButton = CreateBarButton("Print prescription", 150, saveNoteButton);
+            printCertificateButton = CreateBarButton("Medical certificate", 150, saveNoteButton);
+            actionBarPanel.Controls.Add(printPrescriptionButton);
+            actionBarPanel.Controls.Add(printCertificateButton);
+            actionBarPanel.Controls.SetChildIndex(printPrescriptionButton, actionBarPanel.Controls.IndexOf(noteStatusLabel));
+            actionBarPanel.Controls.SetChildIndex(printCertificateButton, actionBarPanel.Controls.IndexOf(noteStatusLabel));
+            noteStatusLabel.Width = 220;
+            printPrescriptionButton.Click += async (_, _) => await PrintPrescriptionAsync();
+            printCertificateButton.Click += async (_, _) => await PrintCertificateAsync();
 
             foreach (var box in new[] { complaintTextBox, observationsTextBox, planTextBox })
             {
@@ -139,6 +159,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Provider
                 }
 
                 current = appointment;
+                currentPatient = patient;
                 currentNote = note;
                 _ = AuditLog.TryLogAsync(AuditLog.ViewedPatientRecord, appointment.PatientId, note?.VisitId);
 
@@ -195,6 +216,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Provider
         private void ShowNoVisit(string message)
         {
             current = null;
+            currentPatient = null;
             currentNote = null;
             suppressDirty = true;
             complaintTextBox.Clear();
@@ -213,6 +235,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Provider
 
         private void UpdateStatus()
         {
+            UpdatePrintButtons();
             if (current is null)
             {
                 noteStatusLabel.Text = string.Empty;
@@ -282,7 +305,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Provider
             {
                 string warning = diagnoses.Count == 0 ? "\n\nNo diagnosis has been entered." : string.Empty;
                 if (MessageBox.Show(this,
-                        $"Complete the visit for {appointment.PatientName}? The appointment will be marked Completed.{warning}",
+                        $"Complete the visit for {appointment.PatientName}? The appointment will be marked Completed and a bill for \"{appointment.TypeName}\" will be sent to reception for payment.{warning}",
                         "Complete visit", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                 {
                     return;
@@ -370,6 +393,148 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Provider
             prescriptionsGrid.Enabled = enabled;
             saveNoteButton.Enabled = enabled;
             completeVisitButton.Enabled = enabled;
+            historyButton.Enabled = enabled;
+            UpdatePrintButtons();
+        }
+
+        /// <summary>Printing needs a saved note, so the printout always matches the database.</summary>
+        private void UpdatePrintButtons()
+        {
+            bool canPrint = current != null && currentNote != null;
+            printPrescriptionButton.Enabled = canPrint;
+            printCertificateButton.Enabled = canPrint;
+        }
+
+        private static Button CreateBarButton(string text, int width, Button styleFrom)
+        {
+            var button = new Button
+            {
+                Text = text,
+                Size = new Size(width, styleFrom.Height),
+                Margin = new Padding(0, 0, 8, 0),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.White,
+                ForeColor = Color.FromArgb(0, 55, 105),
+                Font = UiFonts.Bold9,
+                UseVisualStyleBackColor = false
+            };
+            button.FlatAppearance.BorderColor = Color.FromArgb(200, 210, 222);
+            return button;
+        }
+
+        private void ShowHistory()
+        {
+            if (current is not { } appointment)
+            {
+                return;
+            }
+
+            using var dialog = new VisitHistoryDialog(appointment.PatientId, appointment.PatientName, currentPatient?.Allergies ?? string.Empty, appointment.Id);
+            dialog.ShowDialog(this);
+        }
+
+        /// <summary>True when there is a saved note to print; asks to save first when there are unsaved changes.</summary>
+        private bool ReadyToPrint(string what)
+        {
+            if (current is null || currentNote is null)
+            {
+                MessageBox.Show(this, $"Save the visit note before printing the {what}.", "Print", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return false;
+            }
+
+            if (isDirty)
+            {
+                MessageBox.Show(this, $"You have unsaved changes. Save the visit note first, so the {what} matches the saved record.", "Print",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return false;
+            }
+
+            return true;
+        }
+
+        private List<(string Label, string Value)> PrintDetails(ReceptionData.AppointmentItem appointment)
+        {
+            string age = currentPatient?.DateOfBirth is DateTime dob ? $"{Age(dob)} years" : "-";
+            return new List<(string, string)>
+            {
+                ("Patient", appointment.PatientName),
+                ("Date", appointment.Start.ToString("MMMM d, yyyy")),
+                ("Age", age),
+                ("Patient no.", appointment.PatientNumber)
+            };
+        }
+
+        private async Task PrintPrescriptionAsync()
+        {
+            if (!ReadyToPrint("prescription") || current is not { } appointment || currentNote is not { } note)
+            {
+                return;
+            }
+
+            if (note.Prescriptions.Count == 0)
+            {
+                MessageBox.Show(this, "This visit has no prescriptions to print.", "Print prescription", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            await ClinicSettings.TryLoadAsync();
+            var lines = note.Prescriptions.Select((p, i) =>
+            {
+                string sig = string.Join(", ", new[] { p.Frequency, string.IsNullOrWhiteSpace(p.Duration) ? "" : $"for {p.Duration}" }
+                    .Where(s => !string.IsNullOrWhiteSpace(s)));
+                string text = $"{i + 1}.  {p.Medication} {p.Dosage}".TrimEnd();
+                if (sig.Length > 0) text += $"\n      Sig: {sig}";
+                if (!string.IsNullOrWhiteSpace(p.Instructions)) text += $"\n      {p.Instructions.Trim()}";
+                return text;
+            }).ToList();
+
+            var blocks = new List<MedicalPrintBlock> { new(string.Empty, lines) };
+            if (currentPatient is { Allergies.Length: > 0 } patient)
+            {
+                blocks.Add(new MedicalPrintBlock("Allergies", new[] { patient.Allergies }));
+            }
+
+            var document = new MedicalPrintDocument($"Prescription {appointment.PatientName}", "PRESCRIPTION", PrintDetails(appointment), blocks,
+                MedicalPrintDocument.DoctorName(appointment.ProviderName), "Attending Physician", showRxSymbol: true);
+            MedicalPrintDocument.ShowPreview(this, document);
+            await AuditLog.TryLogAsync("Printed prescription", appointment.PatientId, note.VisitId);
+        }
+
+        private async Task PrintCertificateAsync()
+        {
+            if (!ReadyToPrint("medical certificate") || current is not { } appointment || currentNote is not { } note)
+            {
+                return;
+            }
+
+            string diagnosis = string.Join("; ", note.Diagnoses.Select(d => d.Description));
+            using var dialog = new MedicalCertificateDialog(appointment.PatientName, appointment.Start, diagnosis);
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+
+            await ClinicSettings.TryLoadAsync();
+            string age = currentPatient?.DateOfBirth is DateTime dob ? $", {Age(dob)} years old," : string.Empty;
+            var blocks = new List<MedicalPrintBlock>
+            {
+                new("To whom it may concern:", new[]
+                {
+                    $"This is to certify that {appointment.PatientName}{age} was seen and examined at {ClinicSettings.ClinicName} on {appointment.Start:MMMM d, yyyy}."
+                }),
+                new("Diagnosis / findings", new[] { dialog.Diagnosis }),
+                new("Recommendation", new[] { dialog.Recommendation })
+            };
+            if (dialog.Purpose.Length > 0)
+            {
+                blocks.Add(new MedicalPrintBlock(string.Empty, new[] { $"This certificate is issued upon the request of the patient for {dialog.Purpose} purposes." }));
+            }
+
+            var document = new MedicalPrintDocument($"Medical certificate {appointment.PatientName}", "MEDICAL CERTIFICATE",
+                new List<(string, string)> { ("Patient", appointment.PatientName), ("Date issued", DateTime.Today.ToString("MMMM d, yyyy")) },
+                blocks, MedicalPrintDocument.DoctorName(appointment.ProviderName), "Attending Physician");
+            MedicalPrintDocument.ShowPreview(this, document);
+            await AuditLog.TryLogAsync("Printed medical certificate", appointment.PatientId, note.VisitId);
         }
 
         private void SetBusy(bool busy)
@@ -379,6 +544,15 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Provider
             completeVisitButton.Enabled = !busy && current != null && currentNote?.IsComplete != true && current.Status != "Completed";
             reloadButton.Enabled = !busy;
             appointmentComboBox.Enabled = !busy;
+            historyButton.Enabled = !busy && current != null;
+            if (busy)
+            {
+                printPrescriptionButton.Enabled = printCertificateButton.Enabled = false;
+            }
+            else
+            {
+                UpdatePrintButtons();
+            }
         }
     }
 }

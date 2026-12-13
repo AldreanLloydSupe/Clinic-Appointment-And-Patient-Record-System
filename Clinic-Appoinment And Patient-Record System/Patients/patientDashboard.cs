@@ -17,6 +17,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
             CloseConfirmation.AttachExit(this);
             navigation = new FormNavigationService(this);
             welcomeLabel.Text = UserSession.WelcomeDisplay("Patient");
+            PatientUi.AddMyRecordsButton(sidebarPanel, myProfileButton, () => navigation.ShowPage<patientMyRecords>());
 
             dashboardButton.Click += async (_, _) => await LoadDashboardAsync();
             bookAppointmentButton.Click += (_, _) => navigation.ShowPage<patientBookAppointment>();

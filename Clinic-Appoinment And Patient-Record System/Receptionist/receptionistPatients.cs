@@ -54,6 +54,15 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             newPatientButton.Click += (_, _) => ClearProfile();
             markInactiveButton.Click += async (_, _) => await MarkInactiveAsync();
             historyGrid.CellFormatting += HistoryGrid_CellFormatting;
+            // Billing state per appointment (invoice number and what is still due); no clinical details.
+            historyGrid.Columns.Add(new DataGridViewTextBoxColumn
+            {
+                Name = "historyBillingColumn",
+                HeaderText = "Billing",
+                FillWeight = 95F,
+                MinimumWidth = 6,
+                SortMode = DataGridViewColumnSortMode.NotSortable
+            });
             FormClosed += (_, _) => searchTimer.Dispose();
 
             Load += async (_, _) => await LoadPatientsAsync(null);
@@ -119,7 +128,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             try
             {
                 var patient = await ReceptionData.GetPatientAsync(patientId);
-                var history = await ReceptionData.GetAppointmentsAsync(patientId: patientId);
+                var history = await PatientRecordData.GetAppointmentHistoryAsync(patientId);
                 if (request != profileRequest)
                 {
                     return; // a newer selection is already loading
@@ -154,14 +163,15 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 activeCheckBox.Checked = patient.IsActive;
 
                 historyGrid.Rows.Clear();
-                foreach (var appointment in history.OrderByDescending(a => a.Start))
+                foreach (var appointment in history)
                 {
                     historyGrid.Rows.Add(
                         appointment.Start.ToString("MMM d, yyyy h:mm tt"),
                         appointment.ProviderName,
                         appointment.TypeName,
                         appointment.Reason,
-                        appointment.Status);
+                        appointment.Status,
+                        appointment.Billing);
                 }
             }
             catch (Exception ex)

@@ -133,7 +133,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Provider
         private void UpdateActions()
         {
             var selected = appointmentsGrid.SelectedRows.Count > 0 ? SelectedAppointment : null;
-            startVisitButton.Enabled = selected?.Status is "Checked In" or "Confirmed";
+            // One button: Start visit for waiting patients, Finish visit while the consultation is in progress.
+            bool inProgress = selected?.Status == "In Progress";
+            startVisitButton.Text = inProgress ? "Finish visit" : "Start visit";
+            startVisitButton.Enabled = inProgress || selected?.Status is "Checked In" or "Confirmed";
             openNoteButton.Enabled = selected?.Status is "Checked In" or "In Progress" or "Completed";
 
             statusLabel.Text = selected switch
@@ -141,7 +144,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Provider
                 null => "Select a checked-in patient and press Start visit.",
                 { Status: "Checked In" } => $"{selected.PatientName} is waiting. Press Start visit to begin the consultation.",
                 { Status: "Confirmed" } => $"{selected.PatientName} has not checked in yet.",
-                { Status: "In Progress" } => $"Consultation with {selected.PatientName} is in progress. Open the visit note to document it.",
+                { Status: "In Progress" } => $"Consultation with {selected.PatientName} is in progress. Press Finish visit when you are done.",
                 { Status: "Completed" } => "This visit is completed. You can still open the visit note.",
                 _ => $"This appointment is {selected.Status.ToLowerInvariant()}."
             };
@@ -154,6 +157,17 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Provider
                 return;
             }
 
+            if (appointment.Status == "In Progress")
+            {
+                await FinishVisitAsync(appointment);
+                return;
+            }
+
+            await StartVisitAsync(appointment);
+        }
+
+        private async Task StartVisitAsync(ReceptionData.AppointmentItem appointment)
+        {
             if (appointment.Status == "Confirmed" &&
                 MessageBox.Show(this, $"{appointment.PatientName} has not checked in at reception. Start the visit anyway?", "Start visit",
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
@@ -181,6 +195,77 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Provider
             finally
             {
                 UpdateActions();
+            }
+        }
+
+        /// <summary>
+        /// Marks the consultation as done. The visit is billed at its appointment type's fee in the same step,
+        /// so reception sees it on the Billing page as Unpaid. Then offers to start the next waiting patient.
+        /// </summary>
+        private async Task FinishVisitAsync(ReceptionData.AppointmentItem appointment)
+        {
+            startVisitButton.Enabled = false;
+            try
+            {
+                var note = await ProviderData.GetVisitNoteAsync(appointment.Id);
+                if (note is null || string.IsNullOrWhiteSpace(note.ChiefComplaint))
+                {
+                    if (MessageBox.Show(this,
+                            $"No visit note was saved for {appointment.PatientName}.\n\nWrite one now before finishing the visit?",
+                            "Visit note needed", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                    {
+                        OpenVisitNote(appointment);
+                    }
+                    return;
+                }
+
+                if (MessageBox.Show(this,
+                        $"Finish the visit for {appointment.PatientName}?\n\nThe appointment will be marked Completed and a bill for \"{appointment.TypeName}\" will be sent to reception for payment.",
+                        "Finish visit", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                {
+                    return;
+                }
+
+                await ProviderData.FinishVisitAsync(appointment.Id);
+                await AuditLog.TryLogAsync("Completed visit", appointment.PatientId, note.VisitId);
+                await LoadQueueAsync(appointment.Id);
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(this, ex.Message, "Finish visit", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                await LoadQueueAsync(appointment.Id);
+                return;
+            }
+            catch (Exception ex)
+            {
+                ProviderUi.ShowDbError(this, "The visit could not be finished.", ex);
+                return;
+            }
+            finally
+            {
+                UpdateActions();
+            }
+
+            // Offer the next patient from the waiting room (longest waiting first).
+            var next = appointmentsGrid.Rows.Cast<DataGridViewRow>()
+                .Select(r => r.Tag as ReceptionData.AppointmentItem)
+                .Where(a => a?.Status == "Checked In")
+                .OrderBy(a => a!.ArrivalTime ?? a.Start)
+                .FirstOrDefault();
+
+            if (next is null)
+            {
+                MessageBox.Show(this, $"{appointment.PatientName}'s visit is completed.\n\nNo one else is waiting.", "Visit completed", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            string waited = next.ArrivalTime is DateTime arrived ? $" (waiting {Math.Max(0, (int)(DateTime.Now - arrived).TotalMinutes)} min)" : string.Empty;
+            if (MessageBox.Show(this,
+                    $"{appointment.PatientName}'s visit is completed.\n\nNext in the waiting room:\n{next.PatientName}{waited}\n\nStart this visit now?",
+                    "Visit completed", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+            {
+                await LoadQueueAsync(next.Id);
+                await StartVisitAsync(next);
             }
         }
 

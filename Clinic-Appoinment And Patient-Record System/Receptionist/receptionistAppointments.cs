@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
-using System.Text;
 using System.Windows.Forms;
 using Clinic_Appoinment_And_Patient_Record_System.Admin;
 using AppointmentItem = Clinic_Appoinment_And_Patient_Record_System.ReceptionData.AppointmentItem;
@@ -34,6 +33,16 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             availableSlotsLabel.Text = "Choose a provider, type and date, then find slots.";
             reasonTextBox.MaxLength = 300;
 
+            // Billing state per appointment ("INV-0001 - Paid" / "₱500.00 due" / "Not billed"); added in code.
+            appointmentsGrid.Columns.Add(new DataGridViewTextBoxColumn
+            {
+                Name = "appointmentBillingColumn",
+                HeaderText = "Billing",
+                FillWeight = 95F,
+                MinimumWidth = 6,
+                SortMode = DataGridViewColumnSortMode.NotSortable
+            });
+
             WireEvents();
             Load += async (_, _) => await LoadFormAsync();
         }
@@ -47,7 +56,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             logoutButton.Click += (_, _) => ReceptionUi.LogOut(this);
 
             findSlotsButton.Click += async (_, _) => await FindSlotsAsync();
-            providerComboBox.SelectedIndexChanged += (_, _) => ClearSlots();
+            providerComboBox.SelectedIndexChanged += async (_, _) => await LoadProviderHoursAsync();
             typeComboBox.SelectedIndexChanged += (_, _) => ClearSlots();
             appointmentDatePicker.ValueChanged += (_, _) => ClearSlots();
             timeSlotsGrid.CellClick += (_, e) => SetSelectedTimeSlot(e.RowIndex, e.ColumnIndex);
@@ -72,7 +81,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             cancelAppointmentButton.Click += async (_, _) => await ChangeSelectedStatusAsync("Cancelled");
             checkInButton.Click += async (_, _) => await ChangeSelectedStatusAsync("Checked In");
             rescheduleButton.Click += async (_, _) => await RescheduleSelectedAppointmentAsync();
-            viewHistoryButton.Click += async (_, _) => await ViewSelectedPatientHistoryAsync();
+            viewHistoryButton.Click += (_, _) => ViewSelectedPatientHistory();
             appointmentsGrid.CellFormatting += AppointmentsGrid_CellFormatting;
         }
 
@@ -123,6 +132,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 DateTime? to = from?.AddDays(1);
                 int? providerId = (providerFilterComboBox.SelectedItem as ReceptionData.ProviderItem)?.Id;
                 var appointments = await ReceptionData.GetAppointmentsAsync(from, to, providerId);
+                var billing = await PatientRecordData.GetBillingByAppointmentAsync(from ?? new DateTime(1900, 1, 1), to ?? new DateTime(9999, 1, 1));
 
                 appointmentsGrid.Rows.Clear();
                 foreach (var appointment in appointments)
@@ -136,7 +146,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                         appointment.Status,
                         appointment.Status == "Cancelled" && appointment.CancellationReason.Length > 0
                             ? $"{appointment.Reason} (Cancelled: {appointment.CancellationReason})"
-                            : appointment.Reason);
+                            : appointment.Reason,
+                        ShortBilling(billing.GetValueOrDefault(appointment.Id, "-")));
                     appointmentsGrid.Rows[index].Tag = appointment;
                     if (appointment.Id == selectId)
                     {
@@ -156,9 +167,51 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
         {
             selectedTimeSlot = null;
             timeSlotsGrid.Rows.Clear();
-            if (providerComboBox.SelectedItem is ReceptionData.ProviderItem)
+            if (providerComboBox.SelectedItem is ReceptionData.ProviderItem provider)
             {
-                availableSlotsLabel.Text = "Click \"Find available slots\" to see free times.";
+                availableSlotsLabel.Text = providerHours is null || providerHoursFor != provider.Id
+                    ? "Click \"Find available slots\" to see free times."
+                    : ScheduleEditing.DescribeForDate(provider.Name, providerHours, appointmentDatePicker.Value, DateTime.Today.AddDays(365)) +
+                      (ScheduleEditing.WorksOn(providerHours, appointmentDatePicker.Value) ? " Click \"Find available slots\" to see free times." : string.Empty);
+            }
+        }
+
+        // Weekly hours of the selected provider, so the date picker follows the provider's schedule.
+        private List<AdminAvailabilityRow>? providerHours;
+        private int providerHoursFor;
+
+        /// <summary>
+        /// Loads the selected provider's weekly hours, moves the booking date to their next working day
+        /// if they do not work on the chosen date, and shows their schedule above the time slots.
+        /// </summary>
+        private async Task LoadProviderHoursAsync()
+        {
+            ClearSlots();
+            if (providerComboBox.SelectedItem is not ReceptionData.ProviderItem provider)
+            {
+                return;
+            }
+
+            try
+            {
+                var hours = await AdminData.GetAvailabilityAsync(provider.Id);
+                if (providerComboBox.SelectedItem is not ReceptionData.ProviderItem current || current.Id != provider.Id)
+                {
+                    return; // another provider was selected meanwhile
+                }
+
+                providerHours = hours;
+                providerHoursFor = provider.Id;
+                if (!ScheduleEditing.WorksOn(hours, appointmentDatePicker.Value) &&
+                    ScheduleEditing.NextWorkingDay(hours, appointmentDatePicker.Value.Date < DateTime.Today ? DateTime.Today : appointmentDatePicker.Value, DateTime.Today.AddDays(365)) is DateTime next)
+                {
+                    appointmentDatePicker.Value = next; // ValueChanged refreshes the hint
+                }
+                ClearSlots();
+            }
+            catch (Exception ex)
+            {
+                ReceptionUi.ShowDbError("The provider's working hours could not be loaded.", ex);
             }
         }
 
@@ -175,6 +228,13 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             if (date < DateTime.Today)
             {
                 MessageBox.Show("Choose today or a future date.", "Find available slots", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (providerHours is not null && providerHoursFor == provider.Id && !ScheduleEditing.WorksOn(providerHours, date))
+            {
+                ShowSlots(new List<DateTime>());
+                availableSlotsLabel.Text = ScheduleEditing.DescribeForDate(provider.Name, providerHours, date, DateTime.Today.AddDays(365));
                 return;
             }
 
@@ -299,6 +359,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             if (providerComboBox.Items.Count > 0) providerComboBox.SelectedIndex = 0;
             if (typeComboBox.Items.Count > 0) typeComboBox.SelectedIndex = 0;
             appointmentDatePicker.Value = DateTime.Today;
+            _ = LoadProviderHoursAsync(); // move to the provider's next working day if needed
         }
 
         private async Task ChangeSelectedStatusAsync(string status)
@@ -426,7 +487,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             await LoadAppointmentsAsync(selectId);
         }
 
-        private async Task ViewSelectedPatientHistoryAsync()
+        private void ViewSelectedPatientHistory()
         {
             int patientId;
             string patientName;
@@ -446,33 +507,26 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 return;
             }
 
-            try
-            {
-                var history = await ReceptionData.GetAppointmentsAsync(patientId: patientId);
-                var summary = new StringBuilder();
-                foreach (var item in history.OrderByDescending(a => a.Start).Take(25))
-                {
-                    summary.AppendLine($"{item.Start:MMM d, yyyy h:mm tt} - {item.TypeName} with {item.ProviderName} ({item.Status})");
-                }
-                if (history.Count > 25)
-                {
-                    summary.AppendLine($"... and {history.Count - 25} older appointment(s).");
-                }
-
-                MessageBox.Show(
-                    history.Count == 0 ? "This patient has no appointments yet." : summary.ToString(),
-                    $"Appointment history: {patientName}",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
-            }
-            catch (Exception ex)
-            {
-                ReceptionUi.ShowDbError("The appointment history could not be loaded.", ex);
-            }
+            using var dialog = new AppointmentHistoryDialog(patientId, patientName);
+            dialog.ShowDialog(this);
         }
 
-        private static void AppointmentsGrid_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+        /// <summary>"INV-0001 - Paid" becomes "Paid" so it fits the narrow list (the history window shows the number).</summary>
+        private static string ShortBilling(string label)
         {
+            int dash = label.IndexOf(" - ", StringComparison.Ordinal);
+            return label.StartsWith("INV-", StringComparison.Ordinal) && dash > 0 ? label[(dash + 3)..] : label;
+        }
+
+        private void AppointmentsGrid_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex >= 0 && e.CellStyle != null && e.Value is string billingText &&
+                appointmentsGrid.Columns[e.ColumnIndex].Name == "appointmentBillingColumn")
+            {
+                e.CellStyle.ForeColor = RecordUi.BillingColor(billingText);
+                return;
+            }
+
             if (e.ColumnIndex != 5 || e.Value?.ToString() is not string status || e.CellStyle == null)
             {
                 return;

@@ -268,11 +268,12 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
                 return;
             }
 
-            // With an empty Password box a random temporary password is generated and shown once.
-            // (Accounts are never left without a password: that would let anyone claim them.)
+            // With an empty Password box the password is removed: the user signs in with only their
+            // username or email and must create a new password before continuing.
+            string login = string.IsNullOrWhiteSpace(account.Email) ? account.Username : $"{account.Username} or {account.Email}";
             string prompt = useTypedPassword
                 ? $"Set the password entered in the Password box for '{account.Username}'?"
-                : $"Generate a new temporary password for '{account.Username}'? The current password will stop working.";
+                : $"Reset the password of '{account.Username}'?\n\nThe current password will stop working. The user logs in with {login} and an empty password, then must create a new password.";
             if (MessageBox.Show(prompt, "Reset password", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
             {
                 return;
@@ -281,8 +282,9 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             SetBusy(true);
             try
             {
-                string? temporaryPassword = useTypedPassword ? null : AdminData.GenerateTemporaryPassword();
-                bool found = await AdminData.SetPasswordAsync(account.UserId, temporaryPassword ?? typedPassword) > 0;
+                bool found = useTypedPassword
+                    ? await AdminData.SetPasswordAsync(account.UserId, typedPassword) > 0
+                    : await AdminData.ClearPasswordAsync(account.UserId) > 0;
 
                 if (!found)
                 {
@@ -294,10 +296,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
                 await AdminData.TryLogAsync("Reset password");
                 passwordTextBox.Clear();
 
-                if (temporaryPassword != null)
+                if (!useTypedPassword)
                 {
                     MessageBox.Show(
-                        $"Temporary password for '{account.Username}':\n\n{temporaryPassword}\n\nGive it to the user now. It will not be shown again.",
+                        $"The password of '{account.Username}' was reset.\n\nAt their next login they enter {login} with an empty password and must create a new password.",
                         "Password reset",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information);

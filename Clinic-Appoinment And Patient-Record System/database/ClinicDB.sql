@@ -172,10 +172,15 @@ CREATE TABLE Invoice (
     AppointmentId INT,
     CreatedByUserId INT NOT NULL,
     InvoiceDate DATETIME,
+    -- Voided invoices are kept for the audit trail but excluded from balances and revenue.
+    VoidedAt DATETIME NULL,
+    VoidedByUserId INT NULL,
+    VoidReason VARCHAR(200) NULL,
 
     FOREIGN KEY (PatientId) REFERENCES Patient(PatientId),
     FOREIGN KEY (AppointmentId) REFERENCES Appointment(AppointmentId),
-    FOREIGN KEY (CreatedByUserId) REFERENCES UserAccount(UserId)
+    FOREIGN KEY (CreatedByUserId) REFERENCES UserAccount(UserId),
+    FOREIGN KEY (VoidedByUserId) REFERENCES UserAccount(UserId)
 ) ENGINE=InnoDB;
 
 CREATE TABLE InvoiceItem (

@@ -77,21 +77,34 @@ public static class ReceptionData
         int ItemCount,
         string FirstDescription,
         decimal Amount,
-        decimal Paid)
+        decimal Paid,
+        DateTime? VoidedAt = null,
+        string VoidReason = "",
+        string VoidedBy = "")
     {
+        public bool IsVoided => VoidedAt is not null;
+
         public string Description => ItemCount switch
         {
             0 => "(no items)",
             1 => FirstDescription,
-            _ => $"{ItemCount} items"
+            _ => $"{FirstDescription} +{ItemCount - 1} more"
         };
 
-        public decimal Balance => Math.Max(0m, Amount - Paid);
+        /// <summary>Amount still owed. A voided invoice owes nothing.</summary>
+        public decimal Balance => IsVoided ? 0m : Math.Max(0m, Amount - Paid);
 
-        public string Status => Balance <= 0m ? "Paid" : Paid > 0m ? "Partially Paid" : "Unpaid";
+        public string Status => IsVoided ? "Voided" : Balance <= 0m ? "Paid" : Paid > 0m ? "Partially Paid" : "Unpaid";
     }
 
-    public sealed record InvoiceLine(string Description, int Quantity, decimal UnitPrice);
+    public sealed record InvoiceLine(string Description, int Quantity, decimal UnitPrice)
+    {
+        public decimal Total => Quantity * UnitPrice;
+    }
+
+    public const int MaxInvoiceLines = 20;
+    public const int InvoiceDescriptionMax = 200;
+    public const int VoidReasonMax = 200;
 
     public sealed record PaymentRow(DateTime? Date, decimal Amount, string Method, string ReceivedBy);
 
@@ -436,6 +449,12 @@ public static class ReceptionData
             ? $"Cancelled: {cancellationReason.Trim()}"
             : newStatus;
         await InsertHistoryAsync(connection, transaction, appointmentId, "Status Change", oldStatus, newValue);
+
+        // A completed visit is billed at once at its service fee (same transaction).
+        if (newStatus == "Completed")
+        {
+            await CreateVisitInvoiceAsync(connection, transaction, appointmentId);
+        }
     }
 
     /// <summary>
@@ -694,9 +713,11 @@ public static class ReceptionData
 
     // ------------------------------------------------------------------ billing
 
-    public static Task<List<InvoiceSummary>> GetInvoicesAsync() =>
+    /// <summary>All invoices, newest first; with <paramref name="patientId"/> only that patient's invoices.</summary>
+    public static Task<List<InvoiceSummary>> GetInvoicesAsync(int? patientId = null) =>
         Db.QueryAsync("""
             SELECT i.InvoiceId, i.InvoiceNumber, i.InvoiceDate, i.PatientId, p.PatientNumber,
+                   i.VoidedAt, i.VoidReason, COALESCE(vu.FullName, vu.Username, '') AS VoidedBy,
                    CONCAT(COALESCE(p.LastName, ''), ', ', COALESCE(p.FirstName, '')) AS PatientName,
                    (SELECT COUNT(*) FROM invoiceitem AS ii WHERE ii.InvoiceId = i.InvoiceId) AS ItemCount,
                    (SELECT ii.Description FROM invoiceitem AS ii WHERE ii.InvoiceId = i.InvoiceId
@@ -706,6 +727,8 @@ public static class ReceptionData
                    (SELECT COALESCE(SUM(py.Amount), 0) FROM payment AS py WHERE py.InvoiceId = i.InvoiceId) AS Paid
             FROM invoice AS i
             INNER JOIN patient AS p ON p.PatientId = i.PatientId
+            LEFT JOIN useraccount AS vu ON vu.UserId = i.VoidedByUserId
+            WHERE @patient_id IS NULL OR i.PatientId = @patient_id
             ORDER BY i.InvoiceDate DESC, i.InvoiceId DESC;
             """,
             r => new InvoiceSummary(
@@ -718,89 +741,291 @@ public static class ReceptionData
                 r.Int("ItemCount"),
                 r.Str("FirstDescription"),
                 r.Dec("Amount"),
-                r.Dec("Paid")));
+                r.Dec("Paid"),
+                r.Date("VoidedAt"),
+                r.Str("VoidReason"),
+                r.Str("VoidedBy")),
+            ("@patient_id", patientId));
+
+    /// <summary>A completed visit that still needs checkout (not invoiced yet, or invoiced with a balance left).</summary>
+    public sealed record CheckoutItem(
+        int AppointmentId,
+        int PatientId,
+        string PatientName,
+        string ProviderName,
+        int TypeId,
+        string TypeName,
+        decimal Fee,
+        DateTime? CompletedAt,
+        int? InvoiceId,
+        decimal Balance)
+    {
+        public string BillingStatus => InvoiceId is null ? "Not billed" : $"Unpaid ₱{Balance:N2}";
+    }
 
     /// <summary>
-    /// Creates an invoice with one item (Quantity 1). Links the patient's most recent completed appointment
-    /// that has no invoice yet (preferring one of the charged appointment type). Returns the new InvoiceId.
+    /// Completed visits from the last <paramref name="days"/> days that are not fully paid yet:
+    /// either no invoice exists for the appointment, or its invoice still has a balance.
+    /// A visit leaves this list once its invoice is paid in full.
     /// </summary>
-    public static Task<int> CreateInvoiceAsync(int patientId, int? appointmentTypeId, string description, decimal amount, int createdByUserId) =>
-        Db.InTransactionAsync(async (connection, transaction) =>
+    public static Task<List<CheckoutItem>> GetReadyForCheckoutAsync(int days = 7) =>
+        Db.QueryAsync("""
+            SELECT a.AppointmentId, a.PatientId,
+                   TRIM(CONCAT_WS(' ', p.FirstName, p.LastName)) AS PatientName,
+                   COALESCE(ua.FullName, ua.Username) AS ProviderName,
+                   t.AppointmentTypeId, t.TypeName, COALESCE(t.Fee, 0) AS Fee,
+                   COALESCE(v.CompletedAt, a.EndDateTime) AS CompletedAt,
+                   inv.InvoiceId, COALESCE(inv.Total - inv.Paid, 0) AS Balance
+            FROM appointment AS a
+            INNER JOIN appointmentstatus AS s ON s.StatusId = a.StatusId
+            INNER JOIN patient AS p ON p.PatientId = a.PatientId
+            INNER JOIN provider AS pr ON pr.ProviderId = a.ProviderId
+            INNER JOIN useraccount AS ua ON ua.UserId = pr.UserId
+            INNER JOIN appointmenttype AS t ON t.AppointmentTypeId = a.AppointmentTypeId
+            LEFT JOIN visitrecord AS v ON v.AppointmentId = a.AppointmentId
+            LEFT JOIN (
+                SELECT i.InvoiceId, i.AppointmentId,
+                       (SELECT COALESCE(SUM(ii.Quantity * ii.UnitPrice), 0) FROM invoiceitem AS ii WHERE ii.InvoiceId = i.InvoiceId) AS Total,
+                       (SELECT COALESCE(SUM(pm.Amount), 0) FROM payment AS pm WHERE pm.InvoiceId = i.InvoiceId) AS Paid
+                FROM invoice AS i
+                WHERE i.AppointmentId IS NOT NULL AND i.VoidedAt IS NULL
+            ) AS inv ON inv.AppointmentId = a.AppointmentId
+            WHERE s.StatusName = 'Completed'
+              AND a.StartDateTime >= @since
+              AND (inv.InvoiceId IS NULL OR inv.Total - inv.Paid > 0)
+            ORDER BY CompletedAt;
+            """,
+            r => new CheckoutItem(
+                r.Int("AppointmentId"),
+                r.Int("PatientId"),
+                r.Str("PatientName"),
+                r.Str("ProviderName"),
+                r.Int("AppointmentTypeId"),
+                r.Str("TypeName"),
+                r.Dec("Fee"),
+                r.Date("CompletedAt"),
+                r.NullableInt("InvoiceId"),
+                r.Dec("Balance")),
+            ("@since", DateTime.Today.AddDays(-Math.Max(0, days))));
+
+    /// <summary>
+    /// Creates an invoice with one or more items in one transaction and returns the new InvoiceId.
+    /// </summary>
+    /// <param name="appointmentTypeId">Service of the first line; used to pick the visit to link when none is given.</param>
+    /// <param name="appointmentId">
+    /// The visit being billed (from "Ready for checkout"). When null, the patient's most recent completed,
+    /// not-yet-invoiced appointment is linked automatically. Voided invoices do not count as "invoiced".
+    /// </param>
+    public static Task<int> CreateInvoiceAsync(int patientId, int? appointmentTypeId, IReadOnlyList<InvoiceLine> lines, int createdByUserId, int? appointmentId = null)
+    {
+        if (lines.Count == 0)
+            throw new ArgumentException("An invoice needs at least one item.", nameof(lines));
+        if (lines.Count > MaxInvoiceLines)
+            throw new ArgumentException($"An invoice can have at most {MaxInvoiceLines} items.", nameof(lines));
+        if (lines.Any(l => string.IsNullOrWhiteSpace(l.Description) || l.Quantity <= 0 || l.UnitPrice <= 0m))
+            throw new ArgumentException("Every item needs a description, a quantity and a price greater than zero.", nameof(lines));
+
+        return Db.InTransactionAsync(async (connection, transaction) =>
         {
-            int next;
-            await using (var numberCommand = Db.Command(connection, """
-                SELECT COALESCE(MAX(CAST(SUBSTRING(InvoiceNumber, 5) AS UNSIGNED)), 0)
-                FROM invoice
-                WHERE InvoiceNumber LIKE 'INV-%'
-                FOR UPDATE;
-                """, transaction))
+            object? linkedAppointmentId;
+            if (appointmentId is int requestedId)
             {
-                next = Convert.ToInt32(await numberCommand.ExecuteScalarAsync() ?? 0) + 1;
+                // Billing a specific visit: it must belong to this patient and must not be invoiced already
+                // (the row lock stops two receptionists from billing the same visit twice).
+                await using var check = Db.Command(connection, """
+                    SELECT a.AppointmentId
+                    FROM appointment AS a
+                    WHERE a.AppointmentId = @appointment_id AND a.PatientId = @patient_id
+                      AND NOT EXISTS (SELECT 1 FROM invoice AS i WHERE i.AppointmentId = a.AppointmentId AND i.VoidedAt IS NULL)
+                    FOR UPDATE;
+                    """, transaction, ("@appointment_id", requestedId), ("@patient_id", patientId));
+                linkedAppointmentId = await check.ExecuteScalarAsync()
+                    ?? throw new InvalidOperationException("This visit has already been invoiced. The list has been refreshed.");
+            }
+            else
+            {
+                await using var appointmentCommand = Db.Command(connection, """
+                    SELECT a.AppointmentId
+                    FROM appointment AS a
+                    INNER JOIN appointmentstatus AS s ON s.StatusId = a.StatusId
+                    WHERE a.PatientId = @patient_id
+                      AND s.StatusName = 'Completed'
+                      AND NOT EXISTS (SELECT 1 FROM invoice AS i WHERE i.AppointmentId = a.AppointmentId AND i.VoidedAt IS NULL)
+                    ORDER BY (a.AppointmentTypeId = @appointment_type_id) DESC, a.StartDateTime DESC
+                    LIMIT 1;
+                    """, transaction, ("@patient_id", patientId), ("@appointment_type_id", appointmentTypeId ?? 0));
+                linkedAppointmentId = await appointmentCommand.ExecuteScalarAsync();
+                if (linkedAppointmentId is DBNull) linkedAppointmentId = null;
             }
 
-            object? appointmentId;
-            await using (var appointmentCommand = Db.Command(connection, """
-                SELECT a.AppointmentId
-                FROM appointment AS a
-                INNER JOIN appointmentstatus AS s ON s.StatusId = a.StatusId
-                WHERE a.PatientId = @patient_id
-                  AND s.StatusName = 'Completed'
-                  AND NOT EXISTS (SELECT 1 FROM invoice AS i WHERE i.AppointmentId = a.AppointmentId)
-                ORDER BY (a.AppointmentTypeId = @appointment_type_id) DESC, a.StartDateTime DESC
-                LIMIT 1;
-                """, transaction, ("@patient_id", patientId), ("@appointment_type_id", appointmentTypeId ?? 0)))
-            {
-                appointmentId = await appointmentCommand.ExecuteScalarAsync();
-                if (appointmentId is DBNull) appointmentId = null;
-            }
-
-            int invoiceId;
-            await using (var insert = Db.Command(connection, """
-                INSERT INTO invoice (InvoiceNumber, PatientId, AppointmentId, CreatedByUserId, InvoiceDate)
-                VALUES (@invoice_number, @patient_id, @appointment_id, @created_by_user_id, NOW());
-                """, transaction,
-                ("@invoice_number", $"INV-{next:0000}"),
-                ("@patient_id", patientId),
-                ("@appointment_id", appointmentId),
-                ("@created_by_user_id", createdByUserId)))
-            {
-                await insert.ExecuteNonQueryAsync();
-                invoiceId = checked((int)insert.LastInsertedId);
-            }
-
-            await using (var item = Db.Command(connection, """
-                INSERT INTO invoiceitem (InvoiceId, Description, Quantity, UnitPrice)
-                VALUES (@invoice_id, @description, 1, @unit_price);
-                """, transaction,
-                ("@invoice_id", invoiceId),
-                ("@description", Truncate(description, 200)),
-                ("@unit_price", amount)))
-            {
-                await item.ExecuteNonQueryAsync();
-            }
-
+            var (invoiceId, _) = await InsertInvoiceAsync(connection, transaction, patientId, linkedAppointmentId, createdByUserId, lines);
             return invoiceId;
         });
+    }
 
-    /// <summary>Records a payment after re-checking the balance inside the transaction.</summary>
-    public static Task RecordPaymentAsync(int invoiceId, decimal amount, string method, int receivedByUserId) =>
-        Db.InTransactionAsync(async (connection, transaction) =>
+    /// <summary>
+    /// Inserts an invoice (next INV-0000 number) and its items inside the caller's transaction.
+    /// The number query locks the invoice rows, so two invoices never get the same number.
+    /// </summary>
+    private static async Task<(int Id, string Number)> InsertInvoiceAsync(MySqlConnection connection, MySqlTransaction transaction,
+        int patientId, object? appointmentId, int createdByUserId, IReadOnlyList<InvoiceLine> lines)
+    {
+        int next;
+        await using (var numberCommand = Db.Command(connection, """
+            SELECT COALESCE(MAX(CAST(SUBSTRING(InvoiceNumber, 5) AS UNSIGNED)), 0)
+            FROM invoice
+            WHERE InvoiceNumber LIKE 'INV-%'
+            FOR UPDATE;
+            """, transaction))
         {
-            decimal balance;
+            next = Convert.ToInt32(await numberCommand.ExecuteScalarAsync() ?? 0) + 1;
+        }
+
+        string number = $"INV-{next:0000}";
+        int invoiceId;
+        await using (var insert = Db.Command(connection, """
+            INSERT INTO invoice (InvoiceNumber, PatientId, AppointmentId, CreatedByUserId, InvoiceDate)
+            VALUES (@invoice_number, @patient_id, @appointment_id, @created_by_user_id, NOW());
+            """, transaction,
+            ("@invoice_number", number),
+            ("@patient_id", patientId),
+            ("@appointment_id", appointmentId),
+            ("@created_by_user_id", createdByUserId)))
+        {
+            await insert.ExecuteNonQueryAsync();
+            invoiceId = checked((int)insert.LastInsertedId);
+        }
+
+        foreach (var line in lines)
+        {
+            await using var item = Db.Command(connection, """
+                INSERT INTO invoiceitem (InvoiceId, Description, Quantity, UnitPrice)
+                VALUES (@invoice_id, @description, @quantity, @unit_price);
+                """, transaction,
+                ("@invoice_id", invoiceId),
+                ("@description", Truncate(line.Description.Trim(), InvoiceDescriptionMax)),
+                ("@quantity", line.Quantity),
+                ("@unit_price", Math.Round(line.UnitPrice, 2)));
+            await item.ExecuteNonQueryAsync();
+        }
+
+        return (invoiceId, number);
+    }
+
+    /// <summary>
+    /// Bills a just-completed visit at its appointment type's fee, inside the completion transaction, so the
+    /// visit appears on the Billing page as Unpaid right away. Skipped when the type has no fee, the visit
+    /// already has an active invoice, or nobody is signed in. Returns the new invoice number, or null.
+    /// </summary>
+    public static async Task<string?> CreateVisitInvoiceAsync(MySqlConnection connection, MySqlTransaction transaction, int appointmentId)
+    {
+        if (UserSession.CurrentUserId is not int userId)
+            return null;
+
+        int patientId;
+        string typeName, providerName;
+        decimal fee;
+        await using (var read = Db.Command(connection, """
+            SELECT a.PatientId, COALESCE(t.TypeName, 'Consultation') AS TypeName, COALESCE(t.Fee, 0) AS Fee,
+                   COALESCE(ua.FullName, ua.Username, '') AS ProviderName,
+                   EXISTS (SELECT 1 FROM invoice AS i WHERE i.AppointmentId = a.AppointmentId AND i.VoidedAt IS NULL) AS Invoiced
+            FROM appointment AS a
+            LEFT JOIN appointmenttype AS t ON t.AppointmentTypeId = a.AppointmentTypeId
+            LEFT JOIN provider AS pr ON pr.ProviderId = a.ProviderId
+            LEFT JOIN useraccount AS ua ON ua.UserId = pr.UserId
+            WHERE a.AppointmentId = @appointment_id;
+            """, transaction, ("@appointment_id", appointmentId)))
+        await using (var reader = await read.ExecuteReaderAsync())
+        {
+            if (!await reader.ReadAsync() || reader.Bool("Invoiced"))
+                return null;
+            patientId = reader.Int("PatientId");
+            typeName = reader.Str("TypeName");
+            providerName = reader.Str("ProviderName");
+            fee = reader.Dec("Fee");
+        }
+
+        if (fee <= 0m)
+            return null;
+
+        string description = providerName.Length > 0 ? $"{typeName} - visit with {providerName}" : typeName;
+        var (_, number) = await InsertInvoiceAsync(connection, transaction, patientId, appointmentId, userId,
+            new[] { new InvoiceLine(description, 1, fee) });
+        await InsertHistoryAsync(connection, transaction, appointmentId, "Billing", null, $"Invoice {number} - ₱{fee:N2} due");
+        return number;
+    }
+
+    /// <summary>
+    /// Voids an invoice (the row is kept, never deleted). Refused when the invoice is already voided
+    /// or has payments recorded. The row lock stops a payment and a void from happening at the same time.
+    /// </summary>
+    public static Task VoidInvoiceAsync(int invoiceId, string reason, int voidedByUserId)
+    {
+        reason = reason.Trim();
+        if (reason.Length == 0)
+            throw new ArgumentException("A reason is required to void an invoice.", nameof(reason));
+
+        return Db.InTransactionAsync(async (connection, transaction) =>
+        {
             await using (var check = Db.Command(connection, """
-                SELECT (SELECT COALESCE(SUM(COALESCE(ii.Quantity, 1) * COALESCE(ii.UnitPrice, 0)), 0)
-                        FROM invoiceitem AS ii WHERE ii.InvoiceId = i.InvoiceId)
-                     - (SELECT COALESCE(SUM(py.Amount), 0)
-                        FROM payment AS py WHERE py.InvoiceId = i.InvoiceId) AS Balance
+                SELECT i.VoidedAt,
+                       (SELECT COUNT(*) FROM payment AS py WHERE py.InvoiceId = i.InvoiceId) AS Payments
                 FROM invoice AS i
                 WHERE i.InvoiceId = @invoice_id
                 FOR UPDATE;
                 """, transaction, ("@invoice_id", invoiceId)))
+            await using (var reader = await check.ExecuteReaderAsync())
             {
-                var value = await check.ExecuteScalarAsync();
-                if (value is null or DBNull)
+                if (!await reader.ReadAsync())
                     throw new InvalidOperationException("The invoice no longer exists.");
-                balance = Convert.ToDecimal(value);
+                if (reader.Date("VoidedAt") is not null)
+                    throw new InvalidOperationException("This invoice has already been voided.");
+                if (reader.Int("Payments") > 0)
+                    throw new InvalidOperationException("Payments have been recorded on this invoice, so it cannot be voided.");
+            }
+
+            await using var update = Db.Command(connection, """
+                UPDATE invoice
+                SET VoidedAt = NOW(), VoidedByUserId = @user_id, VoidReason = @reason
+                WHERE InvoiceId = @invoice_id AND VoidedAt IS NULL;
+                """, transaction,
+                ("@invoice_id", invoiceId),
+                ("@user_id", voidedByUserId),
+                ("@reason", Truncate(reason, VoidReasonMax)));
+            await update.ExecuteNonQueryAsync();
+            return true;
+        });
+    }
+
+    /// <summary>
+    /// Records a payment after re-checking the balance inside the transaction, and notes it in the visit's
+    /// appointment history. Returns the balance still due after this payment (0 = paid in full).
+    /// </summary>
+    public static Task<decimal> RecordPaymentAsync(int invoiceId, decimal amount, string method, int receivedByUserId) =>
+        Db.InTransactionAsync(async (connection, transaction) =>
+        {
+            decimal balance;
+            int? appointmentId;
+            string number;
+            await using (var check = Db.Command(connection, """
+                SELECT (SELECT COALESCE(SUM(COALESCE(ii.Quantity, 1) * COALESCE(ii.UnitPrice, 0)), 0)
+                        FROM invoiceitem AS ii WHERE ii.InvoiceId = i.InvoiceId)
+                     - (SELECT COALESCE(SUM(py.Amount), 0)
+                        FROM payment AS py WHERE py.InvoiceId = i.InvoiceId) AS Balance,
+                       i.VoidedAt, i.AppointmentId, i.InvoiceNumber
+                FROM invoice AS i
+                WHERE i.InvoiceId = @invoice_id
+                FOR UPDATE;
+                """, transaction, ("@invoice_id", invoiceId)))
+            await using (var reader = await check.ExecuteReaderAsync())
+            {
+                if (!await reader.ReadAsync())
+                    throw new InvalidOperationException("The invoice no longer exists.");
+                if (reader.Date("VoidedAt") is not null)
+                    throw new InvalidOperationException("This invoice has been voided, so no payment can be recorded on it.");
+                balance = reader.Dec("Balance");
+                appointmentId = reader.NullableInt("AppointmentId");
+                number = reader.Str("InvoiceNumber");
             }
 
             if (amount > balance)
@@ -815,7 +1040,16 @@ public static class ReceptionData
                 ("@amount", amount),
                 ("@method", Truncate(method, 20)));
             await insert.ExecuteNonQueryAsync();
-            return true;
+
+            decimal remaining = Math.Max(0m, balance - amount);
+            if (appointmentId is int visitId)
+            {
+                string outcome = remaining == 0m ? "paid in full" : $"₱{remaining:N2} still due";
+                await InsertHistoryAsync(connection, transaction, visitId, "Payment", null,
+                    $"Paid ₱{amount:N2} by {method} - {number}, {outcome}");
+            }
+
+            return remaining;
         });
 
     public static Task<List<InvoiceLine>> GetInvoiceLinesAsync(int invoiceId) =>

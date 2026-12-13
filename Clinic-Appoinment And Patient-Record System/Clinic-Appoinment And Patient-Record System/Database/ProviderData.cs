@@ -84,6 +84,28 @@ public static class ProviderData
         await ReceptionData.ChangeStatusAsync(appointment.Id, "In Progress");
     }
 
+    /// <summary>
+    /// Finishes an in-progress visit from the provider's queue: marks the saved visit note complete and the
+    /// appointment Completed in one transaction. Throws InvalidOperationException when no visit note exists
+    /// or the appointment is no longer in progress.
+    /// </summary>
+    public static Task FinishVisitAsync(int appointmentId) =>
+        Db.InTransactionAsync(async (connection, transaction) =>
+        {
+            await using (var complete = Db.Command(connection, """
+                UPDATE visitrecord
+                SET IsComplete = 1, CompletedAt = COALESCE(CompletedAt, NOW())
+                WHERE AppointmentId = @appointment_id;
+                """, transaction, ("@appointment_id", appointmentId)))
+            {
+                if (await complete.ExecuteNonQueryAsync() == 0)
+                    throw new InvalidOperationException("Write and save a visit note before finishing the visit.");
+            }
+
+            await ReceptionData.ChangeStatusAsync(connection, transaction, appointmentId, "Completed");
+            return true;
+        });
+
     public static async Task<ProviderVisitNote?> GetVisitNoteAsync(int appointmentId)
     {
         var visit = await Db.QuerySingleAsync("""

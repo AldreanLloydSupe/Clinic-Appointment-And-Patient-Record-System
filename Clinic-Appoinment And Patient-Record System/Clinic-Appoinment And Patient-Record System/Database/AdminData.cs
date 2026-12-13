@@ -486,6 +486,17 @@ public static class AdminData
         });
     }
 
+    /// <summary>
+    /// Removes the account's password (works for staff and patient accounts). At the next login the user
+    /// enters only their username or email and is forced to create a new password.
+    /// </summary>
+    public static Task<int> ClearPasswordAsync(int userId)
+    {
+        return Db.ExecuteAsync(
+            "UPDATE useraccount SET PasswordHash = '' WHERE UserId = @userId;",
+            ("@userId", userId));
+    }
+
     public static Task<int> SetPasswordAsync(int userId, string newPassword)
     {
         return Db.ExecuteAsync(
@@ -515,6 +526,7 @@ public static class AdminData
               (SELECT COUNT(*) FROM appointmenthistory WHERE ChangedByUserId = @userId) AS HistoryEntries,
               (SELECT COUNT(*) FROM invoice AS i
                  WHERE i.CreatedByUserId = @userId
+                    OR i.VoidedByUserId = @userId
                     OR i.PatientId IN (SELECT PatientId FROM patient WHERE UserId = @userId)) AS Invoices,
               (SELECT COUNT(*) FROM payment WHERE ReceivedByUserId = @userId) AS Payments;
             """;
@@ -843,6 +855,7 @@ public static class AdminData
     /// <summary>
     /// Invoices per invoice day. Billed = SUM(Quantity * UnitPrice); Collected = payments recorded against those invoices.
     /// With a provider filter only invoices linked to that provider's appointments are counted.
+    /// Voided invoices are excluded.
     /// </summary>
     public static Task<List<AdminReportBillingRow>> GetBillingByDayAsync(DateTime from, DateTime to, int? providerId)
     {
@@ -864,6 +877,7 @@ public static class AdminData
             ) AS paid ON paid.InvoiceId = i.InvoiceId
             LEFT JOIN appointment AS a ON a.AppointmentId = i.AppointmentId
             WHERE i.InvoiceDate >= @from AND i.InvoiceDate < @to
+              AND i.VoidedAt IS NULL
               AND (@providerId IS NULL OR a.ProviderId = @providerId)
             GROUP BY InvoiceDay
             ORDER BY InvoiceDay;
