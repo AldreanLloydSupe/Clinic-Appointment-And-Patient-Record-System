@@ -46,6 +46,32 @@ public sealed class PatientService
         return repository.CreateAsync(patient, cancellationToken);
     }
 
+    /// <summary>Finds an active patient login by username or email (no password check).</summary>
+    public Task<PatientAccount?> FindAccountAsync(string login, CancellationToken cancellationToken = default) =>
+        repository.FindByEmailAsync(login.Trim(), cancellationToken);
+
+    /// <summary>True when an administrator created the patient account without a password.</summary>
+    public static bool NeedsPassword(PatientAccount patient) => string.IsNullOrEmpty(patient.PasswordHash);
+
+    /// <summary>
+    /// Saves the first password of a patient account that has none. Only succeeds while the account
+    /// still has no password, so it cannot overwrite one that was already created. Returns the updated account.
+    /// </summary>
+    public async Task<PatientAccount?> SetFirstPasswordAsync(PatientAccount patient, string newPassword)
+    {
+        if (!NeedsPassword(patient))
+            throw new InvalidOperationException("This account already has a password.");
+        int minimumLength = ClinicSettings.MinimumPasswordLength;
+        if (newPassword.Length < minimumLength)
+            throw new ArgumentException($"The password must be at least {minimumLength} characters.");
+
+        var hash = PasswordService.Hash(newPassword);
+        var updated = await Db.ExecuteAsync(
+            "UPDATE useraccount SET PasswordHash = @hash WHERE UserId = @userId AND IsActive = 1 AND PasswordHash = '';",
+            ("@hash", hash), ("@userId", patient.UserId));
+        return updated > 0 ? patient with { PasswordHash = hash } : null;
+    }
+
     public async Task<PatientAccount?> AuthenticateAsync(string email, string password, CancellationToken cancellationToken = default)
     {
         var patient = await repository.FindByEmailAsync(email.Trim(), cancellationToken);

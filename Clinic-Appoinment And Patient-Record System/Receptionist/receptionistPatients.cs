@@ -238,6 +238,14 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             saveButton.Enabled = false;
             try
             {
+                if (patient.Id == 0 && await ReceptionData.FindPossibleDuplicatePatientAsync(patient) is string duplicate &&
+                    MessageBox.Show(
+                        $"A patient with the same name and birth date or phone number already exists:\n\n{duplicate}\n\nCreate a new record anyway?",
+                        "Possible duplicate patient", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                {
+                    return;
+                }
+
                 patientId = await ReceptionData.SavePatientAsync(patient);
             }
             catch (Exception ex)
@@ -325,6 +333,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             }
 
             var patientId = selectedPatient.Id;
+            markInactiveButton.Enabled = false;
             try
             {
                 await ReceptionData.DeactivatePatientAsync(patientId);
@@ -333,6 +342,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             {
                 ReceptionUi.ShowDbError("The patient could not be marked inactive.", ex);
                 return;
+            }
+            finally
+            {
+                markInactiveButton.Enabled = true;
             }
 
             await LoadPatientsAsync(includeInactiveCheckBox.Checked ? patientId : null);

@@ -14,7 +14,23 @@ public sealed class AppointmentService
         this.repository = repository;
     }
 
+    /// <summary>
+    /// Validates the request, then books it atomically (slot re-check, appointment row and history row
+    /// in one transaction). Throws <see cref="ReceptionData.SlotTakenException"/> if the time was taken.
+    /// </summary>
+    public Task<int> BookAsync(NewAppointment appointment, int durationMinutes)
+    {
+        Validate(appointment);
+        return ReceptionData.BookAppointmentAsync(appointment, durationMinutes);
+    }
+
     public Task<int> RequestAsync(NewAppointment appointment, CancellationToken cancellationToken = default)
+    {
+        Validate(appointment);
+        return repository.CreateAsync(appointment, cancellationToken);
+    }
+
+    private static void Validate(NewAppointment appointment)
     {
         if (appointment.PatientId <= 0) throw new ArgumentException("Patient is required.");
         if (appointment.BookedByUserId <= 0) throw new ArgumentException("The booking user is required.");
@@ -24,7 +40,6 @@ public sealed class AppointmentService
         int maxDaysAhead = ClinicSettings.MaxBookingDaysAhead;
         if (appointment.StartDateTime.Date > DateTime.Today.AddDays(maxDaysAhead))
             throw new ArgumentException($"Appointments can be booked at most {maxDaysAhead} days ahead.");
-        return repository.CreateAsync(appointment, cancellationToken);
     }
 
     public Task<IReadOnlyList<AppointmentRecord>> GetAllAsync(CancellationToken cancellationToken = default) =>

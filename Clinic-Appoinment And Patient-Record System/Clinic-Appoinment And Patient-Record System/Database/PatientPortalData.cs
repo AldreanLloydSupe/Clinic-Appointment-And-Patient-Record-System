@@ -106,9 +106,10 @@ public static class PatientPortalData
             }
 
             await using (var account = Db.Command(connection, """
-                UPDATE useraccount SET FullName = @full_name, Phone = @phone WHERE UserId = @user_id;
+                UPDATE useraccount SET FirstName = @first_name, LastName = @last_name, Phone = @phone WHERE UserId = @user_id;
                 """, transaction,
-                ("@full_name", $"{input.FirstName} {input.LastName}"),
+                ("@first_name", input.FirstName.Trim()),
+                ("@last_name", input.LastName.Trim()),
                 ("@phone", input.Phone),
                 ("@user_id", userId)))
             {

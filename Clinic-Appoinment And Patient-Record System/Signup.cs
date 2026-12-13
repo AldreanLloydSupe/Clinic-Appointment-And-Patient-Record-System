@@ -87,6 +87,13 @@ namespace Clinic_Appoinment_And_Patient_Record_System
                 registerButton.Enabled = false;
                 Cursor = Cursors.WaitCursor;
 
+                if (await AdminData.EmailInUseAsync(usernameTextBox.Text.Trim(), null))
+                {
+                    MessageBox.Show("An account with this email address already exists. Log in instead, or use a different email.", "Email already registered", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    usernameTextBox.Focus();
+                    return;
+                }
+
                 await ClinicServices.Patients.RegisterAsync(
                     firstNameTextBox.Text,
                     lastNameTextBox.Text,
@@ -98,6 +105,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System
                     passwordTextBox.Text);
                 MessageBox.Show("Patient account created. You can now log in.", "Registration complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 Close();
+            }
+            catch (MySqlConnector.MySqlException ex) when (ex.Number == 1062)
+            {
+                MessageBox.Show("An account with this email address already exists. Log in instead, or use a different email.", "Email already registered", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {

@@ -18,6 +18,8 @@ public sealed record AdminUserRow(
     int UserId,
     string Username,
     string FullName,
+    string FirstName,
+    string LastName,
     string Role,
     string Email,
     string Phone,
@@ -25,7 +27,10 @@ public sealed record AdminUserRow(
     DateTime? LastLogin,
     bool HasProviderProfile);
 
-public sealed record AdminUserInput(string Username, string FullName, string Role, string Email, string Phone, bool IsActive, string? NewPassword);
+public sealed record AdminUserInput(string Username, string FirstName, string LastName, string Role, string Email, string Phone, bool IsActive, string? NewPassword)
+{
+    public string FullName => $"{FirstName} {LastName}".Trim();
+}
 
 public sealed record AdminLinkedAccount(int UserId, string Role, int? ProviderId);
 
@@ -296,7 +301,7 @@ public static class AdminData
     public static Task<List<AdminUserRow>> GetUsersAsync()
     {
         const string sql = """
-            SELECT ua.UserId, ua.Username, ua.FullName, ua.Email, ua.Phone, ua.IsActive, r.RoleName,
+            SELECT ua.UserId, ua.Username, ua.FullName, ua.FirstName, ua.LastName, ua.Email, ua.Phone, ua.IsActive, r.RoleName,
                    (SELECT MAX(al.LoggedAt) FROM accesslog AS al
                     WHERE al.UserId = ua.UserId AND al.Action = 'Login') AS LastLogin,
                    (SELECT COUNT(*) FROM provider AS p WHERE p.UserId = ua.UserId) AS ProviderCount
@@ -309,6 +314,8 @@ public static class AdminData
             r.Int("UserId"),
             r.Str("Username"),
             r.Str("FullName"),
+            r.Str("FirstName"),
+            r.Str("LastName"),
             StaffAuthService.ToUiRole(r.Str("RoleName")),
             r.Str("Email"),
             r.Str("Phone"),
@@ -326,6 +333,18 @@ public static class AdminData
         return Convert.ToInt32(count) > 0;
     }
 
+    /// <summary>True when another account already uses this email as its email or username.</summary>
+    public static async Task<bool> EmailInUseAsync(string email, int? exceptUserId)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            return false;
+        var count = await Db.ScalarAsync(
+            "SELECT COUNT(*) FROM useraccount WHERE (Email = @email OR Username = @email) AND UserId <> @exceptUserId;",
+            ("@email", email.Trim()),
+            ("@exceptUserId", exceptUserId ?? 0));
+        return Convert.ToInt32(count) > 0;
+    }
+
     /// <summary>
     /// Creates an account and returns its UserId. When NewPassword is null/empty an empty
     /// PasswordHash is stored; the user signs in with just their username/email and is forced
@@ -337,19 +356,11 @@ public static class AdminData
         return InsertUserAsync(input, passwordHash);
     }
 
-    /// <summary>Removes the account's password so the user must create a new one at next login.</summary>
-    public static Task<int> ClearPasswordAsync(int userId)
-    {
-        return Db.ExecuteAsync(
-            "UPDATE useraccount SET PasswordHash = '' WHERE UserId = @userId;",
-            ("@userId", userId));
-    }
-
     private static Task<int> InsertUserAsync(AdminUserInput input, string passwordHash)
     {
         const string sql = """
-            INSERT INTO useraccount (RoleId, Username, PasswordHash, FullName, Email, Phone, IsActive, CreatedAt)
-            SELECT RoleId, @username, @passwordHash, @fullName, @email, @phone, @isActive, NOW()
+            INSERT INTO useraccount (RoleId, Username, PasswordHash, FirstName, LastName, Email, Phone, IsActive, CreatedAt)
+            SELECT RoleId, @username, @passwordHash, @firstName, @lastName, @email, @phone, @isActive, NOW()
             FROM role
             WHERE RoleName = @roleName;
             """;
@@ -360,7 +371,8 @@ public static class AdminData
             await using (var command = Db.Command(connection, sql, transaction,
                 ("@username", input.Username),
                 ("@passwordHash", passwordHash),
-                ("@fullName", input.FullName),
+                ("@firstName", Truncate(input.FirstName.Trim(), 60)),
+                ("@lastName", Truncate(input.LastName.Trim(), 60)),
                 ("@email", NullIfEmpty(input.Email)),
                 ("@phone", NullIfEmpty(input.Phone)),
                 ("@isActive", input.IsActive ? 1 : 0),
@@ -382,6 +394,34 @@ public static class AdminData
                     transaction, ("@userId", id), ("@phone", NullIfEmpty(input.Phone)));
                 await providerCommand.ExecuteNonQueryAsync();
             }
+            else if (StaffAuthService.ToDbRole(input.Role) == "Patient")
+            {
+                // A patient login needs a patient record (and an empty medical profile) to use the patient portal.
+                // Date of birth and emergency contact can be completed later by the patient or at reception.
+                var firstName = input.FirstName.Trim();
+                var lastName = input.LastName.Trim();
+
+                long patientId;
+                await using (var patientCommand = Db.Command(connection, """
+                    INSERT INTO patient (PatientNumber, UserId, FirstName, LastName, Phone, Email, IsActive)
+                    VALUES (@patientNumber, @userId, @firstName, @lastName, @phone, @email, @isActive);
+                    """, transaction,
+                    ("@patientNumber", $"PAT-{Guid.NewGuid():N}"[..16].ToUpperInvariant()),
+                    ("@userId", id),
+                    ("@firstName", Truncate(firstName, 60)),
+                    ("@lastName", Truncate(lastName, 60)),
+                    ("@phone", NullIfEmpty(input.Phone)),
+                    ("@email", NullIfEmpty(input.Email)),
+                    ("@isActive", input.IsActive ? 1 : 0)))
+                {
+                    await patientCommand.ExecuteNonQueryAsync();
+                    patientId = patientCommand.LastInsertedId;
+                }
+
+                await using var profileCommand = Db.Command(connection,
+                    "INSERT INTO patientmedicalprofile (PatientId) VALUES (@patientId);", transaction, ("@patientId", patientId));
+                await profileCommand.ExecuteNonQueryAsync();
+            }
 
             return checked((int)id);
         });
@@ -394,7 +434,8 @@ public static class AdminData
         string sql = $"""
             UPDATE useraccount
             SET Username = @username,
-                FullName = @fullName,
+                FirstName = @firstName,
+                LastName = @lastName,
                 Email = @email,
                 Phone = @phone,
                 IsActive = @isActive,
@@ -402,15 +443,47 @@ public static class AdminData
             WHERE UserId = @userId;
             """;
 
-        return Db.ExecuteAsync(sql,
-            ("@username", input.Username),
-            ("@fullName", input.FullName),
-            ("@email", NullIfEmpty(input.Email)),
-            ("@phone", NullIfEmpty(input.Phone)),
-            ("@isActive", input.IsActive ? 1 : 0),
-            ("@roleName", StaffAuthService.ToDbRole(input.Role)),
-            ("@passwordHash", changePassword ? PasswordService.Hash(input.NewPassword!) : null),
-            ("@userId", userId));
+        // The account and (for providers) its provider profile are saved together.
+        return Db.InTransactionAsync(async (connection, transaction) =>
+        {
+            int updated;
+            await using (var command = Db.Command(connection, sql, transaction,
+                ("@username", input.Username),
+                ("@firstName", Truncate(input.FirstName.Trim(), 60)),
+                ("@lastName", Truncate(input.LastName.Trim(), 60)),
+                ("@email", NullIfEmpty(input.Email)),
+                ("@phone", NullIfEmpty(input.Phone)),
+                ("@isActive", input.IsActive ? 1 : 0),
+                ("@roleName", StaffAuthService.ToDbRole(input.Role)),
+                ("@passwordHash", changePassword ? PasswordService.Hash(input.NewPassword!) : null),
+                ("@userId", userId)))
+            {
+                updated = await command.ExecuteNonQueryAsync();
+            }
+
+            // Keep a patient login's patient record in step with the account's name.
+            await using (var syncPatient = Db.Command(connection,
+                "UPDATE patient SET FirstName = @firstName, LastName = @lastName WHERE UserId = @userId;", transaction,
+                ("@firstName", Truncate(input.FirstName.Trim(), 60)),
+                ("@lastName", Truncate(input.LastName.Trim(), 60)),
+                ("@userId", userId)))
+            {
+                await syncPatient.ExecuteNonQueryAsync();
+            }
+
+            if (updated > 0 && StaffAuthService.ToDbRole(input.Role) == "Provider")
+            {
+                await using var providerCommand = Db.Command(connection, """
+                    INSERT INTO provider (UserId, Specialty, Phone, IsActive)
+                    SELECT @userId, NULL, @phone, 1
+                    FROM DUAL
+                    WHERE NOT EXISTS (SELECT 1 FROM provider WHERE UserId = @userId);
+                    """, transaction, ("@userId", userId), ("@phone", NullIfEmpty(input.Phone)));
+                await providerCommand.ExecuteNonQueryAsync();
+            }
+
+            return updated;
+        });
     }
 
     public static Task<int> SetPasswordAsync(int userId, string newPassword)
@@ -420,6 +493,85 @@ public static class AdminData
             ("@passwordHash", PasswordService.Hash(newPassword)),
             ("@userId", userId));
     }
+
+    /// <summary>
+    /// Records that reference the account and must be kept (appointments, visit history, invoices, payments).
+    /// Returns a readable list, or null when the account can be deleted.
+    /// </summary>
+    public static async Task<string?> GetDeleteBlockersAsync(int userId)
+    {
+        await using var connection = await Db.OpenAsync();
+        return await GetDeleteBlockersAsync(connection, null, userId);
+    }
+
+    private static async Task<string?> GetDeleteBlockersAsync(MySqlConnection connection, MySqlTransaction? transaction, int userId)
+    {
+        const string sql = """
+            SELECT
+              (SELECT COUNT(*) FROM appointment AS a
+                 WHERE a.BookedByUserId = @userId
+                    OR a.ProviderId IN (SELECT ProviderId FROM provider WHERE UserId = @userId)
+                    OR a.PatientId IN (SELECT PatientId FROM patient WHERE UserId = @userId)) AS Appointments,
+              (SELECT COUNT(*) FROM appointmenthistory WHERE ChangedByUserId = @userId) AS HistoryEntries,
+              (SELECT COUNT(*) FROM invoice AS i
+                 WHERE i.CreatedByUserId = @userId
+                    OR i.PatientId IN (SELECT PatientId FROM patient WHERE UserId = @userId)) AS Invoices,
+              (SELECT COUNT(*) FROM payment WHERE ReceivedByUserId = @userId) AS Payments;
+            """;
+        await using var command = Db.Command(connection, sql, transaction, ("@userId", userId));
+        await using var reader = await command.ExecuteReaderAsync();
+        await reader.ReadAsync();
+        var parts = new List<string>();
+        void Add(string column, string label)
+        {
+            int n = reader.Int(column);
+            if (n > 0) parts.Add($"{n} {label}");
+        }
+        Add("Appointments", "appointment(s)");
+        Add("HistoryEntries", "appointment change(s)");
+        Add("Invoices", "invoice(s)");
+        Add("Payments", "payment(s)");
+        return parts.Count > 0 ? string.Join(", ", parts) : null;
+    }
+
+    /// <summary>
+    /// Permanently deletes an account and the rows that belong only to it, in one transaction:
+    /// its activity log entries, provider profile (with weekly hours and time blocks) and, for patient
+    /// logins, the patient record and medical profile. Refuses (InvalidOperationException) when the
+    /// account is referenced by appointments, appointment history, invoices or payments.
+    /// Returns false when the account no longer exists.
+    /// </summary>
+    public static Task<bool> DeleteUserAsync(int userId) =>
+        Db.InTransactionAsync(async (connection, transaction) =>
+        {
+            await using (var lockUser = Db.Command(connection,
+                "SELECT UserId FROM useraccount WHERE UserId = @userId FOR UPDATE;", transaction, ("@userId", userId)))
+            {
+                if (await lockUser.ExecuteScalarAsync() is null)
+                    return false;
+            }
+
+            if (await GetDeleteBlockersAsync(connection, transaction, userId) is string blockers)
+                throw new InvalidOperationException($"This account is linked to {blockers}, so it cannot be deleted.");
+
+            string[] statements =
+            {
+                "DELETE FROM accesslog WHERE UserId = @userId OR PatientId IN (SELECT PatientId FROM patient WHERE UserId = @userId);",
+                "DELETE FROM providertimeblock WHERE ProviderId IN (SELECT ProviderId FROM provider WHERE UserId = @userId);",
+                "DELETE FROM provideravailability WHERE ProviderId IN (SELECT ProviderId FROM provider WHERE UserId = @userId);",
+                "DELETE FROM provider WHERE UserId = @userId;",
+                "DELETE FROM patientmedicalprofile WHERE PatientId IN (SELECT PatientId FROM patient WHERE UserId = @userId);",
+                "DELETE FROM patient WHERE UserId = @userId;",
+                "DELETE FROM useraccount WHERE UserId = @userId;"
+            };
+            foreach (var sql in statements)
+            {
+                await using var command = Db.Command(connection, sql, transaction, ("@userId", userId));
+                await command.ExecuteNonQueryAsync();
+            }
+
+            return true;
+        });
 
     public static Task<int> DeactivateUserAsync(int userId)
     {
@@ -521,12 +673,6 @@ public static class AdminData
                 await insert.ExecuteNonQueryAsync();
                 id = checked((int)insert.LastInsertedId);
             }
-
-            await using var rename = Db.Command(connection,
-                "UPDATE useraccount SET FullName = @fullName WHERE UserId = @userId;", transaction,
-                ("@fullName", input.Name),
-                ("@userId", input.UserId));
-            await rename.ExecuteNonQueryAsync();
 
             return id;
         });
@@ -757,4 +903,7 @@ public static class AdminData
     }
 
     private static object? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static object? Truncate(string value, int max) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Length <= max ? value : value[..max];
 }

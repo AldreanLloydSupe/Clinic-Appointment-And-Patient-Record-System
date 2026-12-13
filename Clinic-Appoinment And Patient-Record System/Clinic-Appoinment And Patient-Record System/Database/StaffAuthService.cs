@@ -42,7 +42,8 @@ public static class StaffAuthService
             return new StaffLoginResult(StaffLoginStatus.NotFound, null);
         }
 
-        // Account created without a password: let the user in only to create one.
+        // New account created by an administrator without a password: the user signs in with only
+        // their username or email and must create a password before they can continue.
         if (account.NeedsPassword)
         {
             return new StaffLoginResult(StaffLoginStatus.PasswordSetupRequired, account);

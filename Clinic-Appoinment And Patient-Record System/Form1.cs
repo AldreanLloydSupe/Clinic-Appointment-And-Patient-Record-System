@@ -7,8 +7,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System
 {
     public partial class Form1 : NavigableForm
     {
-        private readonly IAdminAuthenticator adminAuthenticator = new AdminAuthenticator();
-
         public Form1()
         {
             InitializeComponent();
@@ -34,14 +32,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System
 
             try
             {
-                if (adminAuthenticator.Authenticate(usernameTextBox.Text, passwordTextBox.Text))
-                {
-                    UserSession.Current = new AuthenticatedUser("admin", "Administrator", "Administrator");
-                    await OnSignedInAsync();
-                    Navigation.ShowPage<adminDashboard>();
-                    return;
-                }
-
                 try
                 {
                     var login = await StaffAuthService.AuthenticateAsync(usernameTextBox.Text, passwordTextBox.Text);
@@ -61,7 +51,22 @@ namespace Clinic_Appoinment_And_Patient_Record_System
                         return;
                     }
 
-                    var patient = await ClinicServices.Patients.AuthenticateAsync(usernameTextBox.Text, passwordTextBox.Text);
+                    // Patient account created by an administrator without a password: force the patient to create one.
+                    var patient = await ClinicServices.Patients.FindAccountAsync(usernameTextBox.Text);
+                    if (patient != null && PatientService.NeedsPassword(patient))
+                    {
+                        passwordTextBox.Clear();
+                        patient = await CreateFirstPatientPasswordAsync(patient);
+                        if (patient == null)
+                        {
+                            return;
+                        }
+                    }
+                    else
+                    {
+                        patient = await ClinicServices.Patients.AuthenticateAsync(usernameTextBox.Text, passwordTextBox.Text);
+                    }
+
                     if (patient != null)
                     {
                         PatientSession.Current = patient;
@@ -111,6 +116,27 @@ namespace Clinic_Appoinment_And_Patient_Record_System
             }
 
             var updated = await StaffAuthService.SetFirstPasswordAsync(staff, dialog.Password);
+            if (updated == null)
+            {
+                MessageBox.Show("The password could not be set because this account already has a password or was deactivated. Log in again.", "Password not set", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return null;
+            }
+
+            MessageBox.Show("Your password was created. Use it the next time you log in.", "Password created", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return updated;
+        }
+
+        /// <summary>Forces a patient whose account has no password to create one. Returns null if they cancel.</summary>
+        private async Task<PatientAccount?> CreateFirstPatientPasswordAsync(PatientAccount patient)
+        {
+            using var dialog = new CreatePasswordDialog(usernameTextBox.Text.Trim());
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+            {
+                MessageBox.Show("You must create a password before you can log in.", "Password required", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return null;
+            }
+
+            var updated = await ClinicServices.Patients.SetFirstPasswordAsync(patient, dialog.Password);
             if (updated == null)
             {
                 MessageBox.Show("The password could not be set because this account already has a password or was deactivated. Log in again.", "Password not set", MessageBoxButtons.OK, MessageBoxIcon.Warning);

@@ -187,6 +187,33 @@ public static class ReceptionData
             ("@patient_id", patientId));
 
     /// <summary>Inserts (Id == 0) or updates the patient and its medical profile. Returns the PatientId.</summary>
+    /// <summary>
+    /// Finds an existing active patient that looks like the same person: same first name, last name and
+    /// date of birth, or the same phone number. Returns a short description, or null when none is found.
+    /// </summary>
+    public static async Task<string?> FindPossibleDuplicatePatientAsync(PatientDetails patient)
+    {
+        var phone = NullIfEmpty(patient.Phone);
+        var match = await Db.QuerySingleAsync("""
+            SELECT PatientNumber, FirstName, LastName, DateOfBirth, Phone
+            FROM patient
+            WHERE IsActive = 1 AND PatientId <> @patient_id
+              AND ((FirstName = @first_name AND LastName = @last_name AND DateOfBirth <=> @date_of_birth)
+                   OR (@phone IS NOT NULL AND Phone = @phone))
+            ORDER BY PatientId
+            LIMIT 1;
+            """,
+            r => $"{r.Str("PatientNumber")} - {r.Str("FirstName")} {r.Str("LastName")}" +
+                 (r.Date("DateOfBirth") is DateTime dob ? $", born {dob:MMM d, yyyy}" : string.Empty) +
+                 (r.Str("Phone").Length > 0 ? $", phone {r.Str("Phone")}" : string.Empty),
+            ("@patient_id", patient.Id),
+            ("@first_name", patient.FirstName.Trim()),
+            ("@last_name", patient.LastName.Trim()),
+            ("@date_of_birth", patient.DateOfBirth?.Date),
+            ("@phone", phone));
+        return match;
+    }
+
     public static Task<int> SavePatientAsync(PatientDetails patient) =>
         Db.InTransactionAsync(async (connection, transaction) =>
         {
@@ -252,6 +279,21 @@ public static class ReceptionData
                     """, transaction, fields.Append(("@patient_id", patientId)).ToArray());
                 if (await update.ExecuteNonQueryAsync() == 0)
                     throw new InvalidOperationException("The patient record no longer exists.");
+
+                // Keep the linked portal login's name and contact email in step with the patient record.
+                await using var syncLogin = Db.Command(connection, """
+                    UPDATE useraccount AS ua
+                    INNER JOIN patient AS p ON p.UserId = ua.UserId
+                    SET ua.FirstName = @first_name,
+                        ua.LastName = @last_name,
+                        ua.Email = COALESCE(@email, ua.Email)
+                    WHERE p.PatientId = @patient_id;
+                    """, transaction,
+                    ("@first_name", patient.FirstName),
+                    ("@last_name", patient.LastName),
+                    ("@email", NullIfEmpty(patient.Email)),
+                    ("@patient_id", patientId));
+                await syncLogin.ExecuteNonQueryAsync();
             }
 
             await using (var profile = Db.Command(connection, """
@@ -332,6 +374,9 @@ public static class ReceptionData
             WHERE s.StatusName = 'Requested' AND a.StartDateTime >= @from_date;
             """, ("@from_date", from)) ?? 0);
 
+    /// <summary>Statuses that end an appointment; nothing can change them afterwards.</summary>
+    private static readonly HashSet<string> FinalStatuses = new(StringComparer.OrdinalIgnoreCase) { "Completed", "Cancelled", "No Show" };
+
     /// <summary>
     /// Changes the appointment status (Check In also stamps ArrivalTime = NOW(); Cancelled stores the reason)
     /// and writes an appointmenthistory row when a database user is signed in.
@@ -339,44 +384,59 @@ public static class ReceptionData
     public static Task ChangeStatusAsync(int appointmentId, string newStatus, string? cancellationReason = null) =>
         Db.InTransactionAsync(async (connection, transaction) =>
         {
-            string oldStatus;
-            await using (var read = Db.Command(connection, """
-                SELECT s.StatusName
-                FROM appointment AS a
-                INNER JOIN appointmentstatus AS s ON s.StatusId = a.StatusId
-                WHERE a.AppointmentId = @appointment_id
-                FOR UPDATE;
-                """, transaction, ("@appointment_id", appointmentId)))
-            {
-                oldStatus = Convert.ToString(await read.ExecuteScalarAsync()) is { Length: > 0 } value
-                    ? value
-                    : throw new InvalidOperationException("The appointment no longer exists.");
-            }
-
-            await using (var update = Db.Command(connection, """
-                UPDATE appointment AS a
-                INNER JOIN appointmentstatus AS s ON s.StatusName = @status
-                SET a.StatusId = s.StatusId,
-                    a.ArrivalTime = CASE WHEN @set_arrival = 1 THEN NOW() ELSE a.ArrivalTime END,
-                    a.CancellationReason = CASE WHEN @set_reason = 1 THEN @cancellation_reason ELSE a.CancellationReason END
-                WHERE a.AppointmentId = @appointment_id;
-                """, transaction,
-                ("@status", newStatus),
-                ("@set_arrival", newStatus == "Checked In" ? 1 : 0),
-                ("@set_reason", newStatus == "Cancelled" ? 1 : 0),
-                ("@cancellation_reason", Truncate(NullIfEmpty(cancellationReason?.Trim() ?? string.Empty), 300)),
-                ("@appointment_id", appointmentId)))
-            {
-                if (await update.ExecuteNonQueryAsync() == 0)
-                    throw new InvalidOperationException($"The status '{newStatus}' is missing from ClinicDB.");
-            }
-
-            var newValue = newStatus == "Cancelled" && !string.IsNullOrWhiteSpace(cancellationReason)
-                ? $"Cancelled: {cancellationReason.Trim()}"
-                : newStatus;
-            await InsertHistoryAsync(connection, transaction, appointmentId, "Status Change", oldStatus, newValue);
+            await ChangeStatusAsync(connection, transaction, appointmentId, newStatus, cancellationReason);
             return true;
         });
+
+    /// <summary>
+    /// Same as <see cref="ChangeStatusAsync(int, string, string?)"/> but inside the caller's transaction.
+    /// The current status is read with a row lock, so a repeated click (or another user acting at the same time)
+    /// cannot apply the same change twice or reopen a completed, cancelled or no-show appointment.
+    /// </summary>
+    public static async Task ChangeStatusAsync(MySqlConnection connection, MySqlTransaction transaction, int appointmentId, string newStatus, string? cancellationReason = null)
+    {
+        string oldStatus;
+        await using (var read = Db.Command(connection, """
+            SELECT s.StatusName
+            FROM appointment AS a
+            INNER JOIN appointmentstatus AS s ON s.StatusId = a.StatusId
+            WHERE a.AppointmentId = @appointment_id
+            FOR UPDATE;
+            """, transaction, ("@appointment_id", appointmentId)))
+        {
+            oldStatus = Convert.ToString(await read.ExecuteScalarAsync()) is { Length: > 0 } value
+                ? value
+                : throw new InvalidOperationException("The appointment no longer exists.");
+        }
+
+        if (string.Equals(oldStatus, newStatus, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException($"This appointment is already {oldStatus.ToLowerInvariant()}. The list has been refreshed.");
+        if (FinalStatuses.Contains(oldStatus))
+            throw new InvalidOperationException($"This appointment is already {oldStatus.ToLowerInvariant()} and can no longer be changed.");
+
+        await using (var update = Db.Command(connection, """
+            UPDATE appointment AS a
+            INNER JOIN appointmentstatus AS s ON s.StatusName = @status
+            SET a.StatusId = s.StatusId,
+                a.ArrivalTime = CASE WHEN @set_arrival = 1 THEN NOW() ELSE a.ArrivalTime END,
+                a.CancellationReason = CASE WHEN @set_reason = 1 THEN @cancellation_reason ELSE a.CancellationReason END
+            WHERE a.AppointmentId = @appointment_id;
+            """, transaction,
+            ("@status", newStatus),
+            ("@set_arrival", newStatus == "Checked In" ? 1 : 0),
+            ("@set_reason", newStatus == "Cancelled" ? 1 : 0),
+            ("@cancellation_reason", Truncate(NullIfEmpty(cancellationReason?.Trim() ?? string.Empty), 300)),
+            ("@appointment_id", appointmentId)))
+        {
+            if (await update.ExecuteNonQueryAsync() == 0)
+                throw new InvalidOperationException($"The status '{newStatus}' is missing from ClinicDB.");
+        }
+
+        var newValue = newStatus == "Cancelled" && !string.IsNullOrWhiteSpace(cancellationReason)
+            ? $"Cancelled: {cancellationReason.Trim()}"
+            : newStatus;
+        await InsertHistoryAsync(connection, transaction, appointmentId, "Status Change", oldStatus, newValue);
+    }
 
     /// <summary>
     /// Moves an appointment to a new start time (EndDateTime recomputed from the type duration).
@@ -423,13 +483,78 @@ public static class ReceptionData
             return true;
         });
 
-    /// <summary>Writes a history row for a newly booked appointment (no-op when no database user is signed in).</summary>
-    public static Task AddBookingHistoryAsync(int appointmentId, DateTime start) =>
+    /// <summary>
+    /// Books a "Requested" appointment and its history row in one transaction.
+    /// The provider row is locked first, so two people booking the same provider are handled one at a time;
+    /// the time is then re-checked against working hours, time blocks and the provider's and patient's
+    /// other active appointments. Throws <see cref="SlotTakenException"/> when the time is no longer free.
+    /// </summary>
+    public static Task<int> BookAppointmentAsync(NewAppointment appointment, int durationMinutes) =>
         Db.InTransactionAsync(async (connection, transaction) =>
         {
-            await InsertHistoryAsync(connection, transaction, appointmentId, "Booked", null, $"Requested for {start:yyyy-MM-dd HH:mm}");
-            return true;
+            await using (var lockProvider = Db.Command(connection,
+                "SELECT ProviderId FROM provider WHERE ProviderId = @provider_id AND IsActive = 1 FOR UPDATE;", transaction,
+                ("@provider_id", appointment.ProviderId)))
+            {
+                if (await lockProvider.ExecuteScalarAsync() is null)
+                    throw new InvalidOperationException("The selected provider is no longer available.");
+            }
+
+            if (!await IsSlotFreeAsync(appointment.ProviderId, appointment.StartDateTime, durationMinutes))
+                throw new SlotTakenException("Sorry, that time was just taken. Please pick another time.");
+
+            var end = appointment.StartDateTime.AddMinutes(durationMinutes > 0 ? durationMinutes : 15);
+            await using (var patientBusy = Db.Command(connection, """
+                SELECT COUNT(*)
+                FROM appointment AS a
+                INNER JOIN appointmentstatus AS s ON s.StatusId = a.StatusId
+                WHERE a.PatientId = @patient_id
+                  AND s.StatusName NOT IN ('Cancelled', 'No Show')
+                  AND a.StartDateTime < @end_date_time AND a.EndDateTime > @start_date_time;
+                """, transaction,
+                ("@patient_id", appointment.PatientId),
+                ("@start_date_time", appointment.StartDateTime),
+                ("@end_date_time", end)))
+            {
+                if (Convert.ToInt32(await patientBusy.ExecuteScalarAsync()) > 0)
+                    throw new SlotTakenException("This patient already has an appointment that overlaps that time.");
+            }
+
+            long id;
+            await using (var insert = Db.Command(connection, """
+                INSERT INTO appointment
+                    (PatientId, ProviderId, AppointmentTypeId, StatusId, BookedByUserId,
+                     StartDateTime, EndDateTime, ReasonForVisit, CreatedAt)
+                SELECT @patient_id, @provider_id, t.AppointmentTypeId, s.StatusId, @booked_by_user_id,
+                       @start_date_time, DATE_ADD(@start_date_time, INTERVAL COALESCE(t.DurationMinutes, 30) MINUTE),
+                       @reason, NOW()
+                FROM appointmenttype AS t
+                CROSS JOIN appointmentstatus AS s
+                WHERE t.AppointmentTypeId = @appointment_type_id
+                  AND t.IsActive = 1
+                  AND s.StatusName = 'Requested';
+                """, transaction,
+                ("@patient_id", appointment.PatientId),
+                ("@provider_id", appointment.ProviderId),
+                ("@appointment_type_id", appointment.AppointmentTypeId),
+                ("@booked_by_user_id", appointment.BookedByUserId),
+                ("@start_date_time", appointment.StartDateTime),
+                ("@reason", Truncate(NullIfEmpty(appointment.Reason?.Trim() ?? string.Empty), 300))))
+            {
+                await insert.ExecuteNonQueryAsync();
+                id = insert.LastInsertedId;
+            }
+
+            if (id <= 0)
+                throw new InvalidOperationException("The appointment type or Requested status is missing or inactive.");
+
+            var appointmentId = checked((int)id);
+            await InsertHistoryAsync(connection, transaction, appointmentId, "Booked", null, $"Requested for {appointment.StartDateTime:yyyy-MM-dd HH:mm}");
+            return appointmentId;
         });
+
+    /// <summary>The requested appointment time is no longer free.</summary>
+    public sealed class SlotTakenException(string message) : Exception(message);
 
     private static async Task InsertHistoryAsync(MySqlConnection connection, MySqlTransaction transaction, int appointmentId, string changeType, string? oldValue, string? newValue)
     {

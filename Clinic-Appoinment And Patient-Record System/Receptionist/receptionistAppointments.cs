@@ -257,16 +257,19 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             bookAppointmentButton.Enabled = false;
             try
             {
-                if (!await ReceptionData.IsSlotFreeAsync(provider.Id, start, type.DurationMinutes))
+                int appointmentId;
+                try
                 {
-                    MessageBox.Show($"{start:h:mm tt} is no longer available for {provider.Name}. The free slots have been refreshed.", "Slot taken", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    appointmentId = await ClinicServices.Appointments.BookAsync(
+                        new NewAppointment(patient.Id, userId, provider.Id, type.Id, start, reasonTextBox.Text.Trim()),
+                        type.DurationMinutes);
+                }
+                catch (ReceptionData.SlotTakenException ex)
+                {
+                    MessageBox.Show($"{ex.Message}\n\nThe free slots have been refreshed.", "Slot taken", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     await FindSlotsAsync();
                     return;
                 }
-
-                var appointmentId = await ClinicServices.Appointments.RequestAsync(
-                    new NewAppointment(patient.Id, userId, provider.Id, type.Id, start, reasonTextBox.Text.Trim()));
-                await ReceptionData.AddBookingHistoryAsync(appointmentId, start);
 
                 MessageBox.Show($"Appointment requested for {patient.FullName} with {provider.Name} on {start:dddd, MMM d 'at' h:mm tt}.", "Appointment booked", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 reasonTextBox.Clear();
@@ -336,14 +339,28 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 }
             }
 
+            // Prevent double submission while the status change is being saved.
+            confirmButton.Enabled = false;
+            cancelAppointmentButton.Enabled = false;
+            checkInButton.Enabled = false;
             try
             {
                 await ReceptionData.ChangeStatusAsync(appointment.Id, status, cancellationReason);
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(ex.Message, "Status not changed", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {
                 ReceptionUi.ShowDbError("The appointment status could not be saved.", ex);
                 return;
+            }
+            finally
+            {
+                confirmButton.Enabled = true;
+                cancelAppointmentButton.Enabled = true;
+                checkInButton.Enabled = true;
             }
 
             await LoadAppointmentsAsync(appointment.Id);

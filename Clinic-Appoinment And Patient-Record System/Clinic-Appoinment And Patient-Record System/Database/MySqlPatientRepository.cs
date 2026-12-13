@@ -21,8 +21,8 @@ public sealed class MySqlPatientRepository : IPatientRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
 
         const string userSql = """
-            INSERT INTO useraccount (RoleId, Username, PasswordHash, FullName, Email, Phone, IsActive, CreatedAt)
-            SELECT RoleId, @username, @password_hash, @full_name, @email, @phone, 1, CURRENT_TIMESTAMP
+            INSERT INTO useraccount (RoleId, Username, PasswordHash, FirstName, LastName, Email, Phone, IsActive, CreatedAt)
+            SELECT RoleId, @username, @password_hash, @first_name, @last_name, @email, @phone, 1, CURRENT_TIMESTAMP
             FROM role
             WHERE RoleName = 'Patient';
             """;
@@ -32,7 +32,8 @@ public sealed class MySqlPatientRepository : IPatientRepository
         {
             userCommand.Parameters.AddWithValue("@username", patient.Email);
             userCommand.Parameters.AddWithValue("@password_hash", patient.PasswordHash);
-            userCommand.Parameters.AddWithValue("@full_name", $"{patient.FirstName} {patient.LastName}");
+            userCommand.Parameters.AddWithValue("@first_name", patient.FirstName);
+            userCommand.Parameters.AddWithValue("@last_name", patient.LastName);
             userCommand.Parameters.AddWithValue("@email", patient.Email);
             userCommand.Parameters.AddWithValue("@phone", patient.Phone);
             if (await userCommand.ExecuteNonQueryAsync(cancellationToken) != 1)
@@ -80,11 +81,13 @@ public sealed class MySqlPatientRepository : IPatientRepository
     {
         const string sql = """
             SELECT p.PatientId, ua.UserId, p.PatientNumber,
-                   CONCAT(p.FirstName, ' ', p.LastName) AS FullName,
-                   COALESCE(ua.Email, '') AS Email, p.Phone, ua.PasswordHash
+                   TRIM(CONCAT_WS(' ', p.FirstName, p.LastName)) AS FullName,
+                   COALESCE(ua.Email, '') AS Email, COALESCE(p.Phone, '') AS Phone, ua.PasswordHash
             FROM useraccount AS ua
             INNER JOIN patient AS p ON p.UserId = ua.UserId
-            WHERE ua.Username = @username AND ua.IsActive = 1 AND p.IsActive = 1;
+            WHERE (ua.Username = @username OR ua.Email = @username) AND ua.IsActive = 1 AND p.IsActive = 1
+            ORDER BY (ua.Username = @username) DESC, ua.UserId
+            LIMIT 1;
             """;
 
         await using var connection = new MySqlConnection(connectionString);

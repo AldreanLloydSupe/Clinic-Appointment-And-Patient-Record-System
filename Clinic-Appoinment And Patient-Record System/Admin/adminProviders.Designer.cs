@@ -652,7 +652,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             providerNameLabel.Name = "providerNameLabel";
             providerNameLabel.Size = new Size(122, 48);
             providerNameLabel.TabIndex = 1;
-            providerNameLabel.Text = "Name *";
+            providerNameLabel.Text = "Name";
             providerNameLabel.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // providerNameTextBox

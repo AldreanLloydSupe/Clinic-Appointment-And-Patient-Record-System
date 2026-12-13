@@ -189,18 +189,20 @@ public static class ProviderData
                 await insert.ExecuteNonQueryAsync();
             }
 
+            // The appointment status changes in the same transaction, so the visit note and
+            // the status are always saved together (or not at all).
+            if (complete && appointment.Status != "Completed")
+            {
+                await ReceptionData.ChangeStatusAsync(connection, transaction, appointment.Id, "Completed");
+            }
+            else if (!complete && appointment.Status is "Checked In" or "Confirmed")
+            {
+                // Writing a note means the consultation has started.
+                await ReceptionData.ChangeStatusAsync(connection, transaction, appointment.Id, "In Progress");
+            }
+
             return id;
         });
-
-        if (complete && appointment.Status != "Completed")
-        {
-            await ReceptionData.ChangeStatusAsync(appointment.Id, "Completed");
-        }
-        else if (!complete && appointment.Status is "Checked In" or "Confirmed")
-        {
-            // Writing a note means the consultation has started.
-            await ReceptionData.ChangeStatusAsync(appointment.Id, "In Progress");
-        }
 
         return visitId;
     }

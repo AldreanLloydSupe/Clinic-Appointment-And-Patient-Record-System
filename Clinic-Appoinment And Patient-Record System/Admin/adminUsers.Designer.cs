@@ -32,7 +32,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
         private Label roleFilterLabel;
         private Label editorTitleLabel;
         private Label usernameLabel;
-        private Label fullNameLabel;
+        private Label firstNameLabel;
+        private Label lastNameLabel;
         private Label userRoleLabel;
         private Label emailLabel;
         private Label phoneLabel;
@@ -55,7 +56,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
         private CheckBox showInactiveCheckBox;
         private DataGridView usersGrid;
         private TextBox usernameTextBox;
-        private TextBox fullNameTextBox;
+        private TextBox firstNameTextBox;
+        private TextBox lastNameTextBox;
         private ComboBox userRoleComboBox;
         private TextBox emailTextBox;
         private TextBox phoneTextBox;
@@ -118,8 +120,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             editorTitleLabel = new Label();
             usernameLabel = new Label();
             usernameTextBox = new TextBox();
-            fullNameLabel = new Label();
-            fullNameTextBox = new TextBox();
+            firstNameLabel = new Label();
+            firstNameTextBox = new TextBox();
+            lastNameLabel = new Label();
+            lastNameTextBox = new TextBox();
             userRoleLabel = new Label();
             userRoleComboBox = new ComboBox();
             emailLabel = new Label();
@@ -650,7 +654,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             deactivateButton.Name = "deactivateButton";
             deactivateButton.Size = new Size(117, 45);
             deactivateButton.TabIndex = 2;
-            deactivateButton.Text = "Deactivate";
+            deactivateButton.Text = "Delete";
             deactivateButton.UseVisualStyleBackColor = false;
             // 
             // editPanel
@@ -674,25 +678,28 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             editorLayout.Controls.Add(editorTitleLabel, 0, 0);
             editorLayout.Controls.Add(usernameLabel, 0, 1);
             editorLayout.Controls.Add(usernameTextBox, 1, 1);
-            editorLayout.Controls.Add(fullNameLabel, 0, 2);
-            editorLayout.Controls.Add(fullNameTextBox, 1, 2);
-            editorLayout.Controls.Add(userRoleLabel, 0, 3);
-            editorLayout.Controls.Add(userRoleComboBox, 1, 3);
-            editorLayout.Controls.Add(emailLabel, 0, 4);
-            editorLayout.Controls.Add(emailTextBox, 1, 4);
-            editorLayout.Controls.Add(phoneLabel, 0, 5);
-            editorLayout.Controls.Add(phoneTextBox, 1, 5);
-            editorLayout.Controls.Add(passwordLabel, 0, 6);
-            editorLayout.Controls.Add(passwordTextBox, 1, 6);
-            editorLayout.Controls.Add(accountActiveCheckBox, 1, 7);
-            editorLayout.Controls.Add(accountNoteLabel, 0, 8);
-            editorLayout.Controls.Add(editorActionsPanel, 0, 10);
+            editorLayout.Controls.Add(firstNameLabel, 0, 2);
+            editorLayout.Controls.Add(firstNameTextBox, 1, 2);
+            editorLayout.Controls.Add(lastNameLabel, 0, 3);
+            editorLayout.Controls.Add(lastNameTextBox, 1, 3);
+            editorLayout.Controls.Add(userRoleLabel, 0, 4);
+            editorLayout.Controls.Add(userRoleComboBox, 1, 4);
+            editorLayout.Controls.Add(emailLabel, 0, 5);
+            editorLayout.Controls.Add(emailTextBox, 1, 5);
+            editorLayout.Controls.Add(phoneLabel, 0, 6);
+            editorLayout.Controls.Add(phoneTextBox, 1, 6);
+            editorLayout.Controls.Add(passwordLabel, 0, 7);
+            editorLayout.Controls.Add(passwordTextBox, 1, 7);
+            editorLayout.Controls.Add(accountActiveCheckBox, 1, 8);
+            editorLayout.Controls.Add(accountNoteLabel, 0, 9);
+            editorLayout.Controls.Add(editorActionsPanel, 0, 11);
             editorLayout.Dock = DockStyle.Fill;
             editorLayout.Location = new Point(18, 13);
             editorLayout.Margin = new Padding(3, 4, 3, 4);
             editorLayout.Name = "editorLayout";
-            editorLayout.RowCount = 11;
+            editorLayout.RowCount = 12;
             editorLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 45F));
+            editorLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48F));
             editorLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48F));
             editorLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48F));
             editorLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48F));
@@ -742,28 +749,51 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             usernameTextBox.Size = new Size(244, 27);
             usernameTextBox.TabIndex = 2;
             // 
-            // fullNameLabel
+            // firstNameLabel
             // 
-            fullNameLabel.Dock = DockStyle.Fill;
-            fullNameLabel.Font = new Font("Segoe UI", 9F);
-            fullNameLabel.ForeColor = Color.FromArgb(111, 124, 139);
-            fullNameLabel.Location = new Point(3, 93);
-            fullNameLabel.Name = "fullNameLabel";
-            fullNameLabel.Size = new Size(122, 48);
-            fullNameLabel.TabIndex = 3;
-            fullNameLabel.Text = "Full name *";
-            fullNameLabel.TextAlign = ContentAlignment.MiddleLeft;
+            firstNameLabel.Dock = DockStyle.Fill;
+            firstNameLabel.Font = new Font("Segoe UI", 9F);
+            firstNameLabel.ForeColor = Color.FromArgb(111, 124, 139);
+            firstNameLabel.Location = new Point(3, 93);
+            firstNameLabel.Name = "firstNameLabel";
+            firstNameLabel.Size = new Size(122, 48);
+            firstNameLabel.TabIndex = 3;
+            firstNameLabel.Text = "First name *";
+            firstNameLabel.TextAlign = ContentAlignment.MiddleLeft;
             // 
-            // fullNameTextBox
+            // firstNameTextBox
             // 
-            fullNameTextBox.Dock = DockStyle.Fill;
-            fullNameTextBox.Font = new Font("Segoe UI", 9F);
-            fullNameTextBox.Location = new Point(137, 97);
-            fullNameTextBox.Margin = new Padding(9, 4, 0, 4);
-            fullNameTextBox.MaxLength = 100;
-            fullNameTextBox.Name = "fullNameTextBox";
-            fullNameTextBox.Size = new Size(244, 27);
-            fullNameTextBox.TabIndex = 4;
+            firstNameTextBox.Dock = DockStyle.Fill;
+            firstNameTextBox.Font = new Font("Segoe UI", 9F);
+            firstNameTextBox.Location = new Point(137, 97);
+            firstNameTextBox.Margin = new Padding(9, 4, 0, 4);
+            firstNameTextBox.MaxLength = 60;
+            firstNameTextBox.Name = "firstNameTextBox";
+            firstNameTextBox.Size = new Size(244, 27);
+            firstNameTextBox.TabIndex = 4;
+            // 
+            // lastNameLabel
+            // 
+            lastNameLabel.Dock = DockStyle.Fill;
+            lastNameLabel.Font = new Font("Segoe UI", 9F);
+            lastNameLabel.ForeColor = Color.FromArgb(111, 124, 139);
+            lastNameLabel.Location = new Point(3, 141);
+            lastNameLabel.Name = "lastNameLabel";
+            lastNameLabel.Size = new Size(122, 48);
+            lastNameLabel.TabIndex = 5;
+            lastNameLabel.Text = "Last name *";
+            lastNameLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // lastNameTextBox
+            // 
+            lastNameTextBox.Dock = DockStyle.Fill;
+            lastNameTextBox.Font = new Font("Segoe UI", 9F);
+            lastNameTextBox.Location = new Point(137, 145);
+            lastNameTextBox.Margin = new Padding(9, 4, 0, 4);
+            lastNameTextBox.MaxLength = 60;
+            lastNameTextBox.Name = "lastNameTextBox";
+            lastNameTextBox.Size = new Size(244, 27);
+            lastNameTextBox.TabIndex = 6;
             // 
             // userRoleLabel
             // 
@@ -773,7 +803,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             userRoleLabel.Location = new Point(3, 141);
             userRoleLabel.Name = "userRoleLabel";
             userRoleLabel.Size = new Size(122, 48);
-            userRoleLabel.TabIndex = 5;
+            userRoleLabel.TabIndex = 7;
             userRoleLabel.Text = "Role *";
             userRoleLabel.TextAlign = ContentAlignment.MiddleLeft;
             // 
@@ -788,7 +818,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             userRoleComboBox.Margin = new Padding(9, 4, 0, 4);
             userRoleComboBox.Name = "userRoleComboBox";
             userRoleComboBox.Size = new Size(244, 28);
-            userRoleComboBox.TabIndex = 6;
+            userRoleComboBox.TabIndex = 8;
             // 
             // emailLabel
             // 
@@ -798,7 +828,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             emailLabel.Location = new Point(3, 189);
             emailLabel.Name = "emailLabel";
             emailLabel.Size = new Size(122, 48);
-            emailLabel.TabIndex = 7;
+            emailLabel.TabIndex = 9;
             emailLabel.Text = "Email";
             emailLabel.TextAlign = ContentAlignment.MiddleLeft;
             // 
@@ -811,7 +841,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             emailTextBox.MaxLength = 100;
             emailTextBox.Name = "emailTextBox";
             emailTextBox.Size = new Size(244, 27);
-            emailTextBox.TabIndex = 8;
+            emailTextBox.TabIndex = 10;
             // 
             // phoneLabel
             // 
@@ -821,7 +851,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             phoneLabel.Location = new Point(3, 237);
             phoneLabel.Name = "phoneLabel";
             phoneLabel.Size = new Size(122, 48);
-            phoneLabel.TabIndex = 9;
+            phoneLabel.TabIndex = 11;
             phoneLabel.Text = "Phone";
             phoneLabel.TextAlign = ContentAlignment.MiddleLeft;
             // 
@@ -834,7 +864,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             phoneTextBox.MaxLength = 20;
             phoneTextBox.Name = "phoneTextBox";
             phoneTextBox.Size = new Size(244, 27);
-            phoneTextBox.TabIndex = 10;
+            phoneTextBox.TabIndex = 12;
             // 
             // passwordLabel
             // 
@@ -844,7 +874,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             passwordLabel.Location = new Point(3, 285);
             passwordLabel.Name = "passwordLabel";
             passwordLabel.Size = new Size(122, 48);
-            passwordLabel.TabIndex = 11;
+            passwordLabel.TabIndex = 13;
             passwordLabel.Text = "Password";
             passwordLabel.TextAlign = ContentAlignment.MiddleLeft;
             // 
@@ -858,7 +888,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             passwordTextBox.Name = "passwordTextBox";
             passwordTextBox.PlaceholderText = "Leave blank to keep current";
             passwordTextBox.Size = new Size(244, 27);
-            passwordTextBox.TabIndex = 12;
+            passwordTextBox.TabIndex = 14;
             passwordTextBox.UseSystemPasswordChar = true;
             // 
             // accountActiveCheckBox
@@ -871,7 +901,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             accountActiveCheckBox.Margin = new Padding(3, 4, 3, 4);
             accountActiveCheckBox.Name = "accountActiveCheckBox";
             accountActiveCheckBox.Size = new Size(142, 24);
-            accountActiveCheckBox.TabIndex = 13;
+            accountActiveCheckBox.TabIndex = 15;
             accountActiveCheckBox.Text = "Account is active";
             // 
             // accountNoteLabel
@@ -885,8 +915,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             accountNoteLabel.Name = "accountNoteLabel";
             accountNoteLabel.Padding = new Padding(11, 5, 9, 5);
             accountNoteLabel.Size = new Size(375, 83);
-            accountNoteLabel.TabIndex = 14;
-            accountNoteLabel.Text = "Accounts are not deleted. Deactivate an account to block login while keeping its history. Leave the password blank to keep the current one.";
+            accountNoteLabel.TabIndex = 16;
+            accountNoteLabel.Text = "Delete removes an account from the database. Accounts linked to appointments or billing can only be deactivated. Leave the password blank to keep the current one.";
             accountNoteLabel.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // editorActionsPanel
@@ -899,7 +929,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             editorActionsPanel.Margin = new Padding(3, 4, 3, 4);
             editorActionsPanel.Name = "editorActionsPanel";
             editorActionsPanel.Size = new Size(375, 48);
-            editorActionsPanel.TabIndex = 15;
+            editorActionsPanel.TabIndex = 17;
             editorActionsPanel.WrapContents = false;
             // 
             // saveChangesButton

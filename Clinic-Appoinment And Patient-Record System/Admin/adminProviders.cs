@@ -29,6 +29,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             AdminUi.InitializePage(this, adminNameLabel, roleLabel, dateLabel);
             navigation = new FormNavigationService(this);
 
+            // The provider's name comes from the linked login account (first and last name are edited on the Users page).
+            providerNameTextBox.ReadOnly = true;
+            providerNameTextBox.TabStop = false;
+            providerNameTextBox.PlaceholderText = "Taken from the login account (edit on Users page)";
+
             dashboardButton.Click += (_, _) => navigation.ReturnToRoot();
             usersButton.Click += (_, _) => navigation.ShowPage<adminUsers>();
             providersButton.Click += (_, _) => Activate();
@@ -258,15 +263,15 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             string phone = phoneTextBox.Text.Trim();
             var provider = selectedProvider;
 
-            if (name.Length == 0 || specialty.Length == 0 || account.Length == 0)
+            if (specialty.Length == 0 || account.Length == 0)
             {
-                ShowValidation("Enter a provider name, specialty, and login account.");
+                ShowValidation("Enter a specialty and login account.");
                 return;
             }
 
-            if (name.Length > 100 || specialty.Length > 80 || phone.Length > 20)
+            if (specialty.Length > 80 || phone.Length > 20)
             {
-                ShowValidation("The name can be at most 100 characters, the specialty 80, and the phone number 20.");
+                ShowValidation("The specialty can be at most 80 characters and the phone number 20.");
                 return;
             }
 

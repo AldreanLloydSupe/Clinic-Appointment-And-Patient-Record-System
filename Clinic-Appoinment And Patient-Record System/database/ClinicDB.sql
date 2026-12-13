@@ -14,7 +14,10 @@ CREATE TABLE UserAccount (
     RoleId INT NOT NULL,
     Username VARCHAR(50) NOT NULL UNIQUE,
     PasswordHash VARCHAR(255) NOT NULL,
-    FullName VARCHAR(100),
+    FirstName VARCHAR(60),
+    LastName VARCHAR(60),
+    -- Computed from FirstName + LastName; read-only (write FirstName/LastName instead).
+    FullName VARCHAR(121) GENERATED ALWAYS AS (NULLIF(TRIM(CONCAT_WS(' ', FirstName, LastName)), '')) STORED,
     Email VARCHAR(100),
     Phone VARCHAR(20),
     IsActive TINYINT(1),

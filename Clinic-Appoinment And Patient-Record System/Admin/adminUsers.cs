@@ -213,7 +213,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             editingAccount = account;
             editorTitleLabel.Text = "Edit account";
             usernameTextBox.Text = account.Username;
-            fullNameTextBox.Text = account.FullName;
+            firstNameTextBox.Text = account.FirstName;
+            lastNameTextBox.Text = account.LastName;
             if (!userRoleComboBox.Items.Contains(account.Role))
             {
                 userRoleComboBox.Items.Add(account.Role);
@@ -231,7 +232,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             editingAccount = null;
             editorTitleLabel.Text = "Add account";
             usernameTextBox.Clear();
-            fullNameTextBox.Clear();
+            firstNameTextBox.Clear();
+            lastNameTextBox.Clear();
             userRoleComboBox.SelectedIndex = -1;
             emailTextBox.Clear();
             phoneTextBox.Clear();
@@ -266,14 +268,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
                 return;
             }
 
-            // Staff accounts: clear the password so the user must create a new one at next login.
-            // Patient logins do not support that, so patients get a temporary password instead.
-            bool clearPassword = !useTypedPassword && account.Role != PatientRole;
+            // With an empty Password box a random temporary password is generated and shown once.
+            // (Accounts are never left without a password: that would let anyone claim them.)
             string prompt = useTypedPassword
                 ? $"Set the password entered in the Password box for '{account.Username}'?"
-                : clearPassword
-                    ? $"Remove the password of '{account.Username}'? The user will log in with only their username or email and must create a new password."
-                    : $"Generate a new temporary password for '{account.Username}'? The current password will stop working.";
+                : $"Generate a new temporary password for '{account.Username}'? The current password will stop working.";
             if (MessageBox.Show(prompt, "Reset password", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
             {
                 return;
@@ -282,17 +281,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             SetBusy(true);
             try
             {
-                string? temporaryPassword = null;
-                bool found;
-                if (clearPassword)
-                {
-                    found = await AdminData.ClearPasswordAsync(account.UserId) > 0;
-                }
-                else
-                {
-                    temporaryPassword = useTypedPassword ? null : AdminData.GenerateTemporaryPassword();
-                    found = await AdminData.SetPasswordAsync(account.UserId, temporaryPassword ?? typedPassword) > 0;
-                }
+                string? temporaryPassword = useTypedPassword ? null : AdminData.GenerateTemporaryPassword();
+                bool found = await AdminData.SetPasswordAsync(account.UserId, temporaryPassword ?? typedPassword) > 0;
 
                 if (!found)
                 {
@@ -304,15 +294,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
                 await AdminData.TryLogAsync("Reset password");
                 passwordTextBox.Clear();
 
-                if (clearPassword)
-                {
-                    MessageBox.Show(
-                        $"The password of '{account.Username}' was removed.\n\nAt their next login they enter their username or email with an empty password and must create a new password.",
-                        "Password reset",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Information);
-                }
-                else if (temporaryPassword != null)
+                if (temporaryPassword != null)
                 {
                     MessageBox.Show(
                         $"Temporary password for '{account.Username}':\n\n{temporaryPassword}\n\nGive it to the user now. It will not be shown again.",
@@ -339,36 +321,70 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
         {
             if (editingAccount is not { } account)
             {
-                MessageBox.Show("Select an account before deactivating it.", "Account required", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Select an account before deleting it.", "Account required", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
             if (IsSignedInAccount(account))
             {
-                MessageBox.Show("You cannot deactivate the account you are signed in with.", "Account protected", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-
-            if (!account.IsActive)
-            {
-                MessageBox.Show($"'{account.Username}' is already inactive.", "Deactivate account", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-
-            if (MessageBox.Show(
-                    $"Deactivate '{account.Username}'? The user will no longer be able to sign in. The account and its history are kept.",
-                    "Deactivate account",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question) != DialogResult.Yes)
-            {
+                MessageBox.Show("You cannot delete the account you are signed in with.", "Account protected", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
             SetBusy(true);
             try
             {
-                await AdminData.DeactivateUserAsync(account.UserId);
-                await AdminData.TryLogAsync("Deactivated user account");
+                // Accounts referenced by appointments, visit history, invoices or payments cannot be removed
+                // without destroying those records, so offer to deactivate them instead.
+                if (await AdminData.GetDeleteBlockersAsync(account.UserId) is string blockers)
+                {
+                    if (!account.IsActive)
+                    {
+                        MessageBox.Show(
+                            $"'{account.Username}' cannot be deleted because it is linked to {blockers}. Those clinic records must be kept.\n\nThe account is already inactive, so it cannot sign in.",
+                            "Delete account", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        return;
+                    }
+
+                    if (MessageBox.Show(
+                            $"'{account.Username}' cannot be deleted because it is linked to {blockers}. Those clinic records must be kept.\n\nDeactivate the account instead? The user will no longer be able to sign in.",
+                            "Delete account", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+                    {
+                        await AdminData.DeactivateUserAsync(account.UserId);
+                        await AdminData.TryLogAsync("Deactivated user account");
+                        await LoadUsersAsync(account.UserId);
+                    }
+                    return;
+                }
+
+                if (MessageBox.Show(
+                        $"Permanently delete '{account.Username}'?\n\nThe account" +
+                        (account.Role == PatientRole ? ", the patient record and medical profile" : account.Role == ProviderRole ? ", the provider profile and working hours" : string.Empty) +
+                        " will be removed from the database. This cannot be undone.",
+                        "Delete account",
+                        MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Warning,
+                        MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                {
+                    return;
+                }
+
+                if (await AdminData.DeleteUserAsync(account.UserId))
+                {
+                    await AdminData.TryLogAsync("Deleted user account");
+                    MessageBox.Show($"The account '{account.Username}' was deleted.", "Account deleted", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                else
+                {
+                    MessageBox.Show("The account no longer exists.", "Delete account", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+
+                ClearEditor();
+                await LoadUsersAsync(null);
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(ex.Message, "Delete account", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 await LoadUsersAsync(account.UserId);
             }
             catch (Exception ex)
@@ -384,7 +400,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
         private async void SaveChangesButton_Click(object? sender, EventArgs e)
         {
             string username = usernameTextBox.Text.Trim();
-            string fullName = fullNameTextBox.Text.Trim();
+            string firstName = firstNameTextBox.Text.Trim();
+            string lastName = lastNameTextBox.Text.Trim();
             string? role = userRoleComboBox.SelectedItem?.ToString();
             string email = emailTextBox.Text.Trim();
             string phone = phoneTextBox.Text.Trim();
@@ -392,9 +409,9 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             bool isActive = accountActiveCheckBox.Checked;
             var account = editingAccount;
 
-            if (username.Length == 0 || fullName.Length == 0 || string.IsNullOrEmpty(role))
+            if (username.Length == 0 || firstName.Length == 0 || lastName.Length == 0 || string.IsNullOrEmpty(role))
             {
-                ShowValidation("Enter a username, full name, and role.");
+                ShowValidation("Enter a username, first name, last name, and role.");
                 return;
             }
 
@@ -404,9 +421,9 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
                 return;
             }
 
-            if (fullName.Length > 100)
+            if (firstName.Length > 60 || lastName.Length > 60)
             {
-                ShowValidation("The full name must be at most 100 characters.");
+                ShowValidation("The first name and last name must each be at most 60 characters.");
                 return;
             }
 
@@ -428,12 +445,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
                 return;
             }
 
-            if (account is null && role == PatientRole)
-            {
-                ShowValidation("Patient accounts are created through patient registration, because they also need a patient record.");
-                return;
-            }
-
             if (account is not null && account.Role != role && (account.Role == PatientRole || role == PatientRole))
             {
                 ShowValidation("An account cannot be switched to or from the Patient role.");
@@ -452,7 +463,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
                 return;
             }
 
-            var input = new AdminUserInput(username, fullName, role, email, phone, isActive, password.Length > 0 ? password : null);
+            // Leave the Password box empty to let the new user create their own password at first login.
+            var input = new AdminUserInput(username, firstName, lastName, role, email, phone, isActive, password.Length > 0 ? password : null);
 
             SetBusy(true);
             try
@@ -460,6 +472,12 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
                 if (await AdminData.UsernameExistsAsync(username, account?.UserId))
                 {
                     ShowValidation("That username is already in use. Choose a different one.", "Duplicate username");
+                    return;
+                }
+
+                if (await AdminData.EmailInUseAsync(email, account?.UserId))
+                {
+                    ShowValidation("That email address is already used by another account.", "Duplicate email");
                     return;
                 }
 
@@ -481,9 +499,9 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
                 MessageBox.Show(
                     account is null
                         ? password.Length == 0
-                            ? $"The account '{username}' was created without a password.\n\n" +
-                              $"The user logs in with their username or email ({(email.Length > 0 ? email : username)}) and an empty password, " +
-                              "then must create their own password."
+                            ? $"The account '{username}' was created.\n\n" +
+                              $"The user logs in with their username or email ({(email.Length > 0 ? email : username)}) and leaves the password empty. " +
+                              "They will then be asked to create their own password."
                             : $"The account '{username}' was created."
                         : $"The account '{username}' was saved.",
                     "Account saved",

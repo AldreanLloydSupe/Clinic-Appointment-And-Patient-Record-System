@@ -161,6 +161,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Provider
                 return;
             }
 
+            // Prevent a second click from starting the same visit twice while the first save is running.
+            startVisitButton.Enabled = false;
             try
             {
                 await ProviderData.StartVisitAsync(appointment);
@@ -170,10 +172,15 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Provider
             catch (InvalidOperationException ex)
             {
                 MessageBox.Show(this, ex.Message, "Start visit", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                await LoadQueueAsync(appointment.Id);
             }
             catch (Exception ex)
             {
                 ProviderUi.ShowDbError(this, "The visit could not be started.", ex);
+            }
+            finally
+            {
+                UpdateActions();
             }
         }
 

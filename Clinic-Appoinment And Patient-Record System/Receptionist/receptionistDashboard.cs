@@ -256,14 +256,26 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 return;
             }
 
+            // Prevent double submission while the status change is being saved.
+            checkInButton.Enabled = false;
+            noShowButton.Enabled = false;
             try
             {
                 await ReceptionData.ChangeStatusAsync(appointmentId, status);
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(ex.Message, "Status not changed", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {
                 ReceptionUi.ShowDbError("The appointment status could not be saved.", ex);
                 return;
+            }
+            finally
+            {
+                checkInButton.Enabled = true;
+                noShowButton.Enabled = true;
             }
 
             await LoadDashboardAsync();

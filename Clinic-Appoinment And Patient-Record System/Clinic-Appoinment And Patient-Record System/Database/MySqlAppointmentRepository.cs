@@ -62,7 +62,7 @@ public sealed class MySqlAppointmentRepository : IAppointmentRepository
     {
         const string sql = """
             SELECT a.AppointmentId, a.PatientId,
-                   CONCAT(p.FirstName, ' ', p.LastName) AS PatientName,
+                   TRIM(CONCAT_WS(' ', p.FirstName, p.LastName)) AS PatientName,
                    COALESCE(ua.FullName, ua.Username) AS ProviderName, t.TypeName,
                    a.StartDateTime, a.EndDateTime, a.ReasonForVisit, s.StatusName
             FROM appointment AS a

@@ -216,22 +216,24 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
             UseWaitCursor = true;
             try
             {
-                // Another patient may have taken the time since the list was loaded.
-                if (!await ReceptionData.IsSlotFreeAsync(provider.Id, start, type.DurationMinutes))
+                // The slot is re-checked and the booking saved in one database transaction,
+                // so another patient who took the time since the list was loaded is detected here.
+                try
                 {
-                    MessageBox.Show(this, "Sorry, that time was just taken. Please pick another time.", "Time no longer available", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    await ClinicServices.Appointments.BookAsync(new NewAppointment(
+                        patient.PatientId,
+                        patient.UserId,
+                        provider.Id,
+                        type.Id,
+                        start,
+                        reasonTextBox.Text.Trim()), type.DurationMinutes);
+                }
+                catch (ReceptionData.SlotTakenException ex)
+                {
+                    MessageBox.Show(this, $"{ex.Message}", "Time no longer available", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     await LoadSlotsAsync();
                     return;
                 }
-
-                int appointmentId = await ClinicServices.Appointments.RequestAsync(new NewAppointment(
-                    patient.PatientId,
-                    patient.UserId,
-                    provider.Id,
-                    type.Id,
-                    start,
-                    reasonTextBox.Text.Trim()));
-                await ReceptionData.AddBookingHistoryAsync(appointmentId, start);
 
                 MessageBox.Show(
                     this,
