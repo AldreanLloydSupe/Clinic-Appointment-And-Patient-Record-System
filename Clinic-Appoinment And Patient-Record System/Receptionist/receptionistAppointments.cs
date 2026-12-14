@@ -16,6 +16,25 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
         private DateTime? selectedTimeSlot;
         private bool suppressFilterEvents = true;
 
+        /// <summary>Set before opening this page (e.g. from the dashboard alert) to start on the pending-requests list.</summary>
+        public static bool OpenWithPendingRequests { get; set; }
+
+        /// <summary>Lists every upcoming appointment patients requested online that still needs confirming.</summary>
+        private readonly CheckBox pendingCheckBox = new()
+        {
+            Name = "pendingCheckBox",
+            Text = "Pending requests",
+            AutoSize = true,
+            Anchor = AnchorStyles.Top | AnchorStyles.Right,
+            ForeColor = Color.FromArgb(178, 112, 0),
+            Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+            Cursor = Cursors.Hand
+        };
+
+        // Picks up new online requests (and status changes by other staff) without leaving the page.
+        private readonly System.Windows.Forms.Timer refreshTimer = new() { Interval = 60_000 };
+        private bool isLoadingAppointments;
+
         public receptionistAppointments()
         {
             InitializeComponent();
@@ -43,8 +62,21 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 SortMode = DataGridViewColumnSortMode.NotSortable
             });
 
+            // "Pending requests" sits at the right end of the list's title row.
+            appointmentsPanel.Controls.Add(pendingCheckBox);
+            pendingCheckBox.Location = new Point(appointmentsPanel.ClientSize.Width - pendingCheckBox.PreferredSize.Width - 40, appointmentsTitleLabel.Top + 3);
+            appointmentsTitleLabel.Width = pendingCheckBox.Left - appointmentsTitleLabel.Left - 8;
+
             WireEvents();
             Load += async (_, _) => await LoadFormAsync();
+
+            VisibleChanged += (_, _) =>
+            {
+                if (Visible && !IsDisposed) refreshTimer.Start();
+                else refreshTimer.Stop();
+            };
+            refreshTimer.Tick += async (_, _) => { if (Visible && !isLoadingAppointments) await LoadAppointmentsAsync(); };
+            FormClosed += (_, _) => refreshTimer.Dispose();
         }
 
         private void WireEvents()
@@ -76,6 +108,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             {
                 if (!suppressFilterEvents) await LoadAppointmentsAsync();
             };
+            pendingCheckBox.CheckedChanged += async (_, _) =>
+            {
+                UpdateFilterControls();
+                if (!suppressFilterEvents) await LoadAppointmentsAsync();
+            };
 
             confirmButton.Click += async (_, _) => await ChangeSelectedStatusAsync("Confirmed");
             cancelAppointmentButton.Click += async (_, _) => await ChangeSelectedStatusAsync("Cancelled");
@@ -83,6 +120,29 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             rescheduleButton.Click += async (_, _) => await RescheduleSelectedAppointmentAsync();
             viewHistoryButton.Click += (_, _) => ViewSelectedPatientHistory();
             appointmentsGrid.CellFormatting += AppointmentsGrid_CellFormatting;
+
+            // Grey out the actions that do not apply to the selected appointment.
+            appointmentsGrid.SelectionChanged += (_, _) => UpdateActions();
+            patientComboBox.SelectedIndexChanged += (_, _) => UpdateActions();
+            UpdateActions();
+        }
+
+        private bool actionBusy;
+
+        /// <summary>The appointment the user actually selected (null when no row is highlighted).</summary>
+        private AppointmentItem? SelectedAppointment =>
+            appointmentsGrid.SelectedRows.Count > 0 ? appointmentsGrid.CurrentRow?.Tag as AppointmentItem : null;
+
+        /// <summary>Enables only the buttons that can act on the selected appointment's status.</summary>
+        private void UpdateActions()
+        {
+            var a = SelectedAppointment;
+            string status = a?.Status ?? string.Empty;
+            confirmButton.Enabled = !actionBusy && status == "Requested";
+            checkInButton.Enabled = !actionBusy && status == "Confirmed" && a!.Start.Date == DateTime.Today;
+            cancelAppointmentButton.Enabled = !actionBusy && status is "Requested" or "Confirmed" or "Awaiting Patient" or "Checked In";
+            rescheduleButton.Enabled = !actionBusy && a != null && ReceptionData.CanProposeReschedule(status) && a.Start >= DateTime.Today;
+            viewHistoryButton.Enabled = a != null || patientComboBox.SelectedItem is ReceptionData.PatientItem;
         }
 
         private async Task LoadFormAsync()
@@ -109,6 +169,13 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             }
             finally
             {
+                if (OpenWithPendingRequests)
+                {
+                    OpenWithPendingRequests = false;
+                    suppressFilterEvents = true;
+                    pendingCheckBox.Checked = true;
+                }
+                UpdateFilterControls();
                 suppressFilterEvents = false;
             }
 
@@ -120,21 +187,44 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
         {
             comboBox.Items.Clear();
             comboBox.Items.AddRange(items.ToArray());
-            comboBox.SelectedIndex = comboBox.Items.Count > 0 ? 0 : -1;
+            comboBox.SelectedIndex = -1; // start unselected so nobody books the first patient/provider by accident
+        }
+
+        /// <summary>The date and provider filters do not apply to the pending-requests list.</summary>
+        private void UpdateFilterControls()
+        {
+            bool pending = pendingCheckBox.Checked;
+            allDatesCheckBox.Enabled = !pending;
+            providerFilterComboBox.Enabled = !pending;
+            filterDatePicker.Enabled = !pending && !allDatesCheckBox.Checked;
         }
 
         private async Task LoadAppointmentsAsync(int? selectId = null)
         {
-            selectId ??= (appointmentsGrid.CurrentRow?.Tag as AppointmentItem)?.Id;
+            selectId ??= SelectedAppointment?.Id;
+            isLoadingAppointments = true;
             try
             {
-                DateTime? from = allDatesCheckBox.Checked ? null : filterDatePicker.Value.Date;
-                DateTime? to = from?.AddDays(1);
-                int? providerId = (providerFilterComboBox.SelectedItem as ReceptionData.ProviderItem)?.Id;
+                bool pendingOnly = pendingCheckBox.Checked;
+                DateTime? from = pendingOnly ? DateTime.Today : allDatesCheckBox.Checked ? null : filterDatePicker.Value.Date;
+                DateTime? to = pendingOnly ? null : from?.AddDays(1);
+                int? providerId = pendingOnly ? null : (providerFilterComboBox.SelectedItem as ReceptionData.ProviderItem)?.Id;
                 var appointments = await ReceptionData.GetAppointmentsAsync(from, to, providerId);
+                if (pendingOnly)
+                {
+                    // Requests to confirm, plus new times sent to patients that are waiting for their answer.
+                    appointments = appointments.Where(a => a.Status is "Requested" or "Awaiting Patient").ToList();
+                }
+                int pendingCount = await ReceptionData.CountRequestedFromAsync(DateTime.Today);
+                if (IsDisposed)
+                {
+                    return;
+                }
+                pendingCheckBox.Text = pendingCount > 0 ? $"Pending requests ({pendingCount})" : "Pending requests";
                 var billing = await PatientRecordData.GetBillingByAppointmentAsync(from ?? new DateTime(1900, 1, 1), to ?? new DateTime(9999, 1, 1));
 
                 appointmentsGrid.Rows.Clear();
+                bool reselected = false;
                 foreach (var appointment in appointments)
                 {
                     var index = appointmentsGrid.Rows.Add(
@@ -146,20 +236,38 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                         appointment.Status,
                         appointment.Status == "Cancelled" && appointment.CancellationReason.Length > 0
                             ? $"{appointment.Reason} (Cancelled: {appointment.CancellationReason})"
-                            : appointment.Reason,
+                            : appointment.Status == "Awaiting Patient" && appointment.ClinicMessage.Length > 0
+                                ? $"{appointment.Reason} (sent: {appointment.ClinicMessage})"
+                                : appointment.Reason,
                         ShortBilling(billing.GetValueOrDefault(appointment.Id, "-")));
                     appointmentsGrid.Rows[index].Tag = appointment;
                     if (appointment.Id == selectId)
                     {
                         appointmentsGrid.CurrentCell = appointmentsGrid.Rows[index].Cells[0];
+                        reselected = true;
                     }
                 }
 
-                appointmentsTitleLabel.Text = $"Appointments ({appointments.Count})";
+                // Start with nothing selected (WinForms would highlight the first row), so the actions start grey.
+                if (!reselected)
+                {
+                    appointmentsGrid.ClearSelection();
+                    appointmentsGrid.CurrentCell = null;
+                }
+                UpdateActions();
+
+                appointmentsTitleLabel.Text = pendingOnly
+                    ? $"Pending requests to confirm ({appointments.Count})"
+                    : $"Appointments ({appointments.Count})";
             }
             catch (Exception ex)
             {
+                refreshTimer.Stop(); // don't repeat the error every minute
                 ReceptionUi.ShowDbError("Appointments could not be loaded.", ex);
+            }
+            finally
+            {
+                isLoadingAppointments = false;
             }
         }
 
@@ -167,7 +275,12 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
         {
             selectedTimeSlot = null;
             timeSlotsGrid.Rows.Clear();
-            if (providerComboBox.SelectedItem is ReceptionData.ProviderItem provider)
+            if (providerComboBox.SelectedItem is not ReceptionData.ProviderItem provider)
+            {
+                providerHours = null;
+                availableSlotsLabel.Text = "Choose a patient, provider and type first.";
+            }
+            else
             {
                 availableSlotsLabel.Text = providerHours is null || providerHoursFor != provider.Id
                     ? "Click \"Find available slots\" to see free times."
@@ -299,14 +412,21 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
 
         private async Task BookAppointmentAsync()
         {
-            if (patientComboBox.SelectedItem is not ReceptionData.PatientItem patient ||
-                providerComboBox.SelectedItem is not ReceptionData.ProviderItem provider ||
-                typeComboBox.SelectedItem is not ReceptionData.TypeItem type ||
-                string.IsNullOrWhiteSpace(reasonTextBox.Text) || selectedTimeSlot is not DateTime start)
+            if (new RequiredFields()
+                .Check(patientComboBox.SelectedItem is not ReceptionData.PatientItem, "Patient", patientComboBox)
+                .Check(providerComboBox.SelectedItem is not ReceptionData.ProviderItem, "Provider", providerComboBox)
+                .Check(typeComboBox.SelectedItem is not ReceptionData.TypeItem, "Type", typeComboBox)
+                .Check(selectedTimeSlot is null, "Time slot", timeSlotsGrid)
+                .Check(string.IsNullOrWhiteSpace(reasonTextBox.Text), "Reason", reasonTextBox)
+                .ShowIfMissing(this, "Appointment details required"))
             {
-                MessageBox.Show("Select a patient, provider, appointment type, time slot, and enter a reason.", "Appointment details required", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
+
+            var patient = (ReceptionData.PatientItem)patientComboBox.SelectedItem!;
+            var provider = (ReceptionData.ProviderItem)providerComboBox.SelectedItem!;
+            var type = (ReceptionData.TypeItem)typeComboBox.SelectedItem!;
+            DateTime start = selectedTimeSlot!.Value;
 
             if (UserSession.CurrentUserId is not int userId)
             {
@@ -331,7 +451,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                     return;
                 }
 
-                MessageBox.Show($"Appointment requested for {patient.FullName} with {provider.Name} on {start:dddd, MMM d 'at' h:mm tt}.", "Appointment booked", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show($"Appointment booked and confirmed for {patient.FullName} with {provider.Name} on {start:dddd, MMM d 'at' h:mm tt}.\n\nIt will appear for {provider.Name} once the patient is checked in.", "Appointment booked", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 reasonTextBox.Clear();
                 await ShowDateAndReloadAsync(start.Date, appointmentId);
                 await FindSlotsAsync();
@@ -355,26 +475,42 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             reasonTextBox.Clear();
             ClearSlots();
             timeSlotsGrid.ClearSelection();
-            if (patientComboBox.Items.Count > 0) patientComboBox.SelectedIndex = 0;
-            if (providerComboBox.Items.Count > 0) providerComboBox.SelectedIndex = 0;
-            if (typeComboBox.Items.Count > 0) typeComboBox.SelectedIndex = 0;
+            // Back to the blank state the page opens with (nothing pre-selected).
+            patientComboBox.SelectedIndex = -1;
+            providerComboBox.SelectedIndex = -1;
+            typeComboBox.SelectedIndex = -1;
             appointmentDatePicker.Value = DateTime.Today;
-            _ = LoadProviderHoursAsync(); // move to the provider's next working day if needed
+            ClearSlots();
         }
 
         private async Task ChangeSelectedStatusAsync(string status)
         {
-            if (appointmentsGrid.CurrentRow?.Tag is not AppointmentItem appointment)
+            if (SelectedAppointment is not AppointmentItem appointment)
             {
                 MessageBox.Show("Select an appointment first.", "No appointment selected", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (appointment.Status == "Awaiting Patient" && status is "Confirmed" or "Checked In")
+            {
+                MessageBox.Show(
+                    $"A new time ({appointment.Start:ddd, MMM d 'at' h:mm tt}) was sent to {appointment.PatientName}, who has not accepted it yet.\n\n" +
+                    "Once the patient accepts it, the appointment returns to Pending requests and you can confirm it.",
+                    "Waiting for the patient", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (status == "Checked In" && appointment.Status == "Requested")
+            {
+                MessageBox.Show("Confirm the appointment before checking the patient in.", "Check in", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
             string[] allowedFrom = status switch
             {
                 "Confirmed" => new[] { "Requested" },
-                "Checked In" => new[] { "Requested", "Confirmed" },
-                "Cancelled" => new[] { "Requested", "Confirmed", "Checked In" },
+                "Checked In" => new[] { "Confirmed" },
+                "Cancelled" => new[] { "Requested", "Confirmed", "Awaiting Patient", "Checked In" },
                 _ => Array.Empty<string>()
             };
             if (!allowedFrom.Contains(appointment.Status))
@@ -401,9 +537,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             }
 
             // Prevent double submission while the status change is being saved.
-            confirmButton.Enabled = false;
-            cancelAppointmentButton.Enabled = false;
-            checkInButton.Enabled = false;
+            actionBusy = true;
+            UpdateActions();
             try
             {
                 await ReceptionData.ChangeStatusAsync(appointment.Id, status, cancellationReason);
@@ -419,9 +554,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             }
             finally
             {
-                confirmButton.Enabled = true;
-                cancelAppointmentButton.Enabled = true;
-                checkInButton.Enabled = true;
+                actionBusy = false;
+                UpdateActions();
             }
 
             await LoadAppointmentsAsync(appointment.Id);
@@ -429,43 +563,48 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
 
         private async Task RescheduleSelectedAppointmentAsync()
         {
-            if (appointmentsGrid.CurrentRow?.Tag is not AppointmentItem appointment || selectedTimeSlot is not DateTime newStart)
+            if (SelectedAppointment is not AppointmentItem appointment)
             {
-                MessageBox.Show("Select an appointment and a new time slot first (use \"Find available slots\" for the appointment's provider).", "Reschedule appointment", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Select the appointment to reschedule in the list first.", "Reschedule appointment", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
-            if (appointment.Status is not ("Requested" or "Confirmed"))
+            if (!ReceptionData.CanProposeReschedule(appointment.Status) || appointment.Start < DateTime.Today)
             {
-                MessageBox.Show($"Only Requested or Confirmed appointments can be rescheduled. This one is {appointment.Status}.", "Reschedule appointment", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show($"Only upcoming Requested, Confirmed or Awaiting Patient appointments can be rescheduled. This one is {appointment.Status}.", "Reschedule appointment", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
-            if (providerComboBox.SelectedItem is ReceptionData.ProviderItem slotProvider && slotProvider.Id != appointment.ProviderId)
-            {
-                MessageBox.Show($"The slots shown are for {slotProvider.Name}, but this appointment is with {appointment.ProviderName}. Select {appointment.ProviderName} and find slots again.", "Reschedule appointment", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-
-            if (MessageBox.Show(
-                    $"Move {appointment.PatientName}'s {appointment.TypeName} from {appointment.Start:MMM d, h:mm tt} to {newStart:MMM d, h:mm tt}?\nThe appointment will need to be confirmed again.",
-                    "Reschedule appointment", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            using var dialog = new RescheduleProposalDialog(appointment);
+            if (dialog.ShowDialog(this) != DialogResult.OK || dialog.SelectedStart is not DateTime newStart)
             {
                 return;
             }
 
-            rescheduleButton.Enabled = false;
+            actionBusy = true;
+            UpdateActions();
             try
             {
-                if (!await ReceptionData.IsSlotFreeAsync(appointment.ProviderId, newStart, appointment.DurationMinutes, appointment.Id))
-                {
-                    MessageBox.Show($"{newStart:MMM d, h:mm tt} is not free for a {appointment.DurationMinutes}-minute {appointment.TypeName} with {appointment.ProviderName}.", "Slot not available", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    return;
-                }
+                string newStatus = await ReceptionData.ProposeRescheduleAsync(appointment.Id, newStart, dialog.Message);
+                await AuditLog.TryLogAsync(newStatus == "Awaiting Patient" ? "Proposed new appointment time" : "Rescheduled appointment", appointment.PatientId);
 
-                await ReceptionData.RescheduleAsync(appointment.Id, newStart);
+                MessageBox.Show(
+                    newStatus == "Awaiting Patient"
+                        ? $"The new time ({newStart:dddd, MMM d 'at' h:mm tt}) and your message were sent to {appointment.PatientName}.\n\n" +
+                          "The appointment shows as Awaiting Patient until they accept it. It then comes back to Pending requests for you to confirm."
+                        : $"{appointment.PatientName}'s appointment was moved to {newStart:dddd, MMM d 'at' h:mm tt} and confirmed.",
+                    "Appointment rescheduled", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
                 await ShowDateAndReloadAsync(newStart.Date, appointment.Id);
-                await FindSlotsAsync();
+            }
+            catch (ReceptionData.SlotTakenException ex)
+            {
+                MessageBox.Show(ex.Message, "Slot not available", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(ex.Message, "Reschedule appointment", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                await LoadAppointmentsAsync(appointment.Id);
             }
             catch (Exception ex)
             {
@@ -473,16 +612,18 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             }
             finally
             {
-                rescheduleButton.Enabled = true;
+                actionBusy = false;
+                UpdateActions();
             }
         }
 
         private async Task ShowDateAndReloadAsync(DateTime date, int selectId)
         {
             suppressFilterEvents = true;
+            pendingCheckBox.Checked = false;
             allDatesCheckBox.Checked = false;
-            filterDatePicker.Enabled = true;
             filterDatePicker.Value = date;
+            UpdateFilterControls();
             suppressFilterEvents = false;
             await LoadAppointmentsAsync(selectId);
         }
@@ -491,7 +632,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
         {
             int patientId;
             string patientName;
-            if (appointmentsGrid.CurrentRow?.Tag is AppointmentItem selected)
+            if (SelectedAppointment is AppointmentItem selected)
             {
                 patientId = selected.PatientId;
                 patientName = selected.PatientName;

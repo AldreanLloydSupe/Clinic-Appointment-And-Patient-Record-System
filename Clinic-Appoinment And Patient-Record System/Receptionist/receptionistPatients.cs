@@ -11,11 +11,24 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
     {
         private readonly IFormNavigation navigation;
         private readonly System.Windows.Forms.Timer searchTimer = new() { Interval = 300 };
-        private ReceptionData.PatientDetails? selectedPatient;
+        private ReceptionData.PatientDetails? selectedPatientValue;
+
+        /// <summary>The patient shown in the profile; setting it also greys out "Mark Inactive" when it does not apply.</summary>
+        private ReceptionData.PatientDetails? selectedPatient
+        {
+            get => selectedPatientValue;
+            set
+            {
+                selectedPatientValue = value;
+                markInactiveButton.Enabled = value is { IsActive: true };
+            }
+        }
         private bool isFillingGrid;
         private bool suppressInactiveReload;
         private int profileRequest;
         private int? lastViewedPatientId;
+        private const string DateOfBirthFormat = "MMMM d, yyyy";
+        private bool dateOfBirthChosen;
 
         public receptionistPatients()
         {
@@ -28,6 +41,12 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             patientGrid.ReadOnly = true;
             patientGrid.MultiSelect = false;
             historyGrid.ReadOnly = true;
+            dateOfBirthPicker.MinDate = new DateTime(1900, 1, 1);
+            dateOfBirthPicker.MaxDate = DateTime.Today;
+            // The picker stays blank until a date is picked, so a birth date is never saved by accident.
+            dateOfBirthPicker.ValueChanged += (_, _) => ShowDateOfBirth(true);
+            dateOfBirthPicker.CloseUp += (_, _) => ShowDateOfBirth(true);
+            ShowDateOfBirth(false);
 
             dashboardButton.Click += (_, _) => navigation.ReturnToRoot();
             appointmentsButton.Click += (_, _) => navigation.ShowPage<receptionistAppointments>();
@@ -151,11 +170,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 patientNumberBox.Text = patient.Number;
                 firstNameBox.Text = patient.FirstName;
                 lastNameBox.Text = patient.LastName;
-                dateOfBirthBox.Text = patient.DateOfBirth?.ToString("MMMM d, yyyy", CultureInfo.CurrentCulture) ?? string.Empty;
-                phoneBox.Text = patient.Phone;
+                SetDateOfBirth(patient.DateOfBirth);
+                phoneBox.Value = patient.Phone;
                 emailBox.Text = patient.Email;
                 emergencyContactBox.Text = patient.EmergencyContactName;
-                emergencyPhoneBox.Text = patient.EmergencyContactPhone;
+                emergencyPhoneBox.Value = patient.EmergencyContactPhone;
                 allergiesBox.Text = patient.Allergies;
                 medicalHistoryBox.Text = patient.MedicalHistory;
                 notesBox.Text = patient.Notes;
@@ -185,29 +204,38 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
 
         private async Task SavePatientAsync()
         {
-            if (string.IsNullOrWhiteSpace(firstNameBox.Text) || string.IsNullOrWhiteSpace(lastNameBox.Text) || string.IsNullOrWhiteSpace(phoneBox.Text))
+            if (new RequiredFields()
+                .Check(string.IsNullOrWhiteSpace(firstNameBox.Text), "First name", firstNameBox)
+                .Check(string.IsNullOrWhiteSpace(lastNameBox.Text), "Last name", lastNameBox)
+                .Check(!dateOfBirthChosen, "Date of birth", dateOfBirthPicker)
+                .Check(phoneBox.IsEmpty, "Phone", phoneBox)
+                .Check(string.IsNullOrWhiteSpace(emergencyContactBox.Text), "Emergency contact", emergencyContactBox)
+                .Check(emergencyPhoneBox.IsEmpty, "Emergency phone", emergencyPhoneBox)
+                .ShowIfMissing(this))
             {
-                MessageBox.Show("Enter the patient's first name, last name, and phone number.", "Required information", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
-            DateTime? dateOfBirth = null;
-            var dobText = dateOfBirthBox.Text.Trim();
-            if (dobText.Length > 0)
+            if (dateOfBirthPicker.Value.Date >= DateTime.Today)
             {
-                if (!DateTime.TryParse(dobText, CultureInfo.CurrentCulture, DateTimeStyles.AllowWhiteSpaces, out var parsed))
-                {
-                    MessageBox.Show("Enter the date of birth as a valid date, for example \"March 14, 1988\" or \"1988-03-14\".", "Invalid date of birth", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    dateOfBirthBox.Focus();
-                    return;
-                }
-                if (parsed.Date > DateTime.Today || parsed.Year < 1900)
-                {
-                    MessageBox.Show("The date of birth cannot be in the future or before 1900.", "Invalid date of birth", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    dateOfBirthBox.Focus();
-                    return;
-                }
-                dateOfBirth = parsed.Date;
+                MessageBox.Show("The date of birth must be before today.", "Invalid date of birth", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                dateOfBirthPicker.Focus();
+                return;
+            }
+            DateTime? dateOfBirth = dateOfBirthPicker.Value.Date;
+
+            if (!phoneBox.IsValid)
+            {
+                MessageBox.Show(PhoneInput.InvalidMobileMessage, "Invalid phone number", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                phoneBox.Focus();
+                return;
+            }
+
+            if (!emergencyPhoneBox.IsValid)
+            {
+                MessageBox.Show("Emergency phone: " + PhoneInput.InvalidMobileMessage, "Invalid phone number", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                emergencyPhoneBox.Focus();
+                return;
             }
 
             var email = emailBox.Text.Trim();
@@ -219,11 +247,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             }
 
             if (firstNameBox.Text.Trim().Length > 60 || lastNameBox.Text.Trim().Length > 60 ||
-                phoneBox.Text.Trim().Length > 20 || emergencyPhoneBox.Text.Trim().Length > 20 ||
                 emergencyContactBox.Text.Trim().Length > 100 || allergiesBox.Text.Trim().Length > 500 ||
                 medicalHistoryBox.Text.Trim().Length > 1000 || notesBox.Text.Trim().Length > 1000)
             {
-                MessageBox.Show("One of the fields is too long (names 60, phone 20, emergency contact 100, allergies 500, history/notes 1000 characters).", "Text too long", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("One of the fields is too long (names 60, emergency contact 100, allergies 500, history/notes 1000 characters).", "Text too long", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
@@ -233,10 +260,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 FirstName = firstNameBox.Text.Trim(),
                 LastName = lastNameBox.Text.Trim(),
                 DateOfBirth = dateOfBirth,
-                Phone = phoneBox.Text.Trim(),
+                Phone = phoneBox.Value,
                 Email = email,
                 EmergencyContactName = emergencyContactBox.Text.Trim(),
-                EmergencyContactPhone = emergencyPhoneBox.Text.Trim(),
+                EmergencyContactPhone = emergencyPhoneBox.Value,
                 Allergies = allergiesBox.Text.Trim(),
                 MedicalHistory = medicalHistoryBox.Text.Trim(),
                 Notes = notesBox.Text.Trim(),
@@ -279,17 +306,25 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             selectedPatient = null;
             await LoadPatientsAsync(patientId);
 
-            if (created)
+            var number = selectedPatient?.Id == patientId ? selectedPatient.Number : patient.Number;
+            var message = created
+                ? (number.Length > 0 ? $"Patient {number} was created." : "The patient was created.")
+                : "The patient record was saved.";
+            var icon = MessageBoxIcon.Information;
+            switch (patient.PortalAccess)
             {
-                var number = selectedPatient?.Id == patientId ? selectedPatient.Number : string.Empty;
-                MessageBox.Show(
-                    number.Length > 0 ? $"Patient {number} was created." : "The patient was created.",
-                    "Patient saved", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                case ReceptionData.PortalAccessResult.Created:
+                    message += $"\n\nPatient portal: they can now log in with {patient.Email} (no password needed the first time). " +
+                               "They will be asked to create their own password, then they can see their appointments.";
+                    break;
+                case ReceptionData.PortalAccessResult.EmailInUse:
+                    message += $"\n\nNo patient-portal login was created: {patient.Email} is already used by another account. " +
+                               "Use the patient's own email to give them portal access.";
+                    icon = MessageBoxIcon.Warning;
+                    break;
             }
-            else
-            {
-                MessageBox.Show("The patient record was saved.", "Patient saved", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
+
+            MessageBox.Show(message, "Patient saved", MessageBoxButtons.OK, icon);
         }
 
         private void ClearProfile()
@@ -301,7 +336,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             patientGrid.CurrentCell = null;
             isFillingGrid = false;
             ClearProfileFields();
-            patientNumberBox.Text = "(assigned on save)";
+            patientNumberBox.Text = "(assigned automatically)";
             firstNameBox.Focus();
         }
 
@@ -310,7 +345,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             patientNumberBox.Clear();
             firstNameBox.Clear();
             lastNameBox.Clear();
-            dateOfBirthBox.Clear();
+            SetDateOfBirth(null);
             phoneBox.Clear();
             emailBox.Clear();
             emergencyContactBox.Clear();
@@ -321,6 +356,30 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             consentCheckBox.Checked = false;
             activeCheckBox.Checked = true;
             historyGrid.Rows.Clear();
+        }
+
+        /// <summary>Shows <paramref name="date"/> in the picker, or leaves it blank when there is no birth date.</summary>
+        private void SetDateOfBirth(DateTime? date)
+        {
+            if (date is DateTime value)
+            {
+                var day = value.Date;
+                dateOfBirthPicker.Value = day < dateOfBirthPicker.MinDate ? dateOfBirthPicker.MinDate
+                    : day > dateOfBirthPicker.MaxDate ? dateOfBirthPicker.MaxDate : day;
+                ShowDateOfBirth(true);
+            }
+            else
+            {
+                dateOfBirthPicker.Value = dateOfBirthPicker.MaxDate;
+                ShowDateOfBirth(false);
+            }
+        }
+
+        private void ShowDateOfBirth(bool chosen)
+        {
+            dateOfBirthChosen = chosen;
+            // A single space renders the picker blank until the receptionist picks a date.
+            dateOfBirthPicker.CustomFormat = chosen ? DateOfBirthFormat : " ";
         }
 
         private async Task MarkInactiveAsync()
@@ -355,7 +414,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             }
             finally
             {
-                markInactiveButton.Enabled = true;
+                markInactiveButton.Enabled = selectedPatient is { IsActive: true };
             }
 
             await LoadPatientsAsync(includeInactiveCheckBox.Checked ? patientId : null);
@@ -372,6 +431,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             {
                 "Completed" => Color.FromArgb(48, 125, 62),
                 "Requested" => Color.FromArgb(218, 145, 0),
+                "Awaiting Patient" => StatusColors.AwaitingPatient,
                 "Confirmed" or "Checked In" => Color.FromArgb(0, 130, 120),
                 "In Progress" => Color.FromArgb(112, 47, 145),
                 "Cancelled" or "No Show" => Color.FromArgb(190, 43, 43),

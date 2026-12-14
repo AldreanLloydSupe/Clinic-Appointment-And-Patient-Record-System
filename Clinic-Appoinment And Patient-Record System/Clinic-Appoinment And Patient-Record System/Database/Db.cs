@@ -84,6 +84,26 @@ public static class Db
         return result;
     }
 
+    /// <summary>
+    /// Like <see cref="InTransactionAsync{T}"/>, but runs <paramref name="work"/> again (up to
+    /// <see cref="PatientNumbers.MaxAttempts"/> times) when MySQL rolls it back because it collided with
+    /// another transaction. Used where patients are created, so simultaneous registrations never fail.
+    /// </summary>
+    public static async Task<T> InTransactionWithRetryAsync<T>(Func<MySqlConnection, MySqlTransaction, Task<T>> work)
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await InTransactionAsync(work);
+            }
+            catch (MySqlException ex) when (attempt < PatientNumbers.MaxAttempts && PatientNumbers.IsRetryable(ex))
+            {
+                await Task.Delay(50 * attempt);
+            }
+        }
+    }
+
     // Null-safe reader helpers (ClinicDB columns are mostly nullable).
     public static string Str(this DbDataReader reader, string column)
     {

@@ -21,9 +21,9 @@
         private System.Windows.Forms.TextBox firstNameTextBox;
         private System.Windows.Forms.TextBox lastNameTextBox;
         private System.Windows.Forms.DateTimePicker dateOfBirthPicker;
-        private System.Windows.Forms.TextBox contactNumberTextBox;
+        private PhoneInput contactNumberTextBox;
         private System.Windows.Forms.TextBox emergencyContactNameTextBox;
-        private System.Windows.Forms.TextBox emergencyContactPhoneTextBox;
+        private PhoneInput emergencyContactPhoneTextBox;
         private System.Windows.Forms.TextBox usernameTextBox;
         private System.Windows.Forms.TextBox passwordTextBox;
         private System.Windows.Forms.TextBox confirmPasswordTextBox;
@@ -69,11 +69,11 @@
             dateOfBirthLabel = new Label();
             dateOfBirthPicker = new DateTimePicker();
             contactNumberLabel = new Label();
-            contactNumberTextBox = new TextBox();
+            contactNumberTextBox = new PhoneInput();
             emergencyContactNameLabel = new Label();
             emergencyContactNameTextBox = new TextBox();
             emergencyContactPhoneLabel = new Label();
-            emergencyContactPhoneTextBox = new TextBox();
+            emergencyContactPhoneTextBox = new PhoneInput();
             accountSectionLabel = new Label();
             usernameLabel = new Label();
             usernameTextBox = new TextBox();
@@ -239,9 +239,7 @@
             // contactNumberTextBox
             //
             contactNumberTextBox.Location = new Point(24, 288);
-            contactNumberTextBox.MaxLength = 20;
             contactNumberTextBox.Name = "contactNumberTextBox";
-            contactNumberTextBox.PlaceholderText = "e.g. 0917 123 4567";
             contactNumberTextBox.Size = new Size(364, 27);
             contactNumberTextBox.TabIndex = 9;
             //
@@ -277,7 +275,6 @@
             // emergencyContactPhoneTextBox
             //
             emergencyContactPhoneTextBox.Location = new Point(24, 404);
-            emergencyContactPhoneTextBox.MaxLength = 20;
             emergencyContactPhoneTextBox.Name = "emergencyContactPhoneTextBox";
             emergencyContactPhoneTextBox.Size = new Size(364, 27);
             emergencyContactPhoneTextBox.TabIndex = 13;

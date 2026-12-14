@@ -14,7 +14,19 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
         private static readonly Font StatusFont = new("Segoe UI", 9F, FontStyle.Bold);
 
         private readonly IFormNavigation navigation;
-        private AdminAppointmentTypeRow? editingType;
+        private AdminAppointmentTypeRow? editingTypeValue;
+        private bool isBusy;
+
+        /// <summary>The appointment type in the editor (null for a new one); only an active saved type can be deactivated.</summary>
+        private AdminAppointmentTypeRow? editingType
+        {
+            get => editingTypeValue;
+            set
+            {
+                editingTypeValue = value;
+                deactivateTypeButton.Enabled = !isBusy && value is { IsActive: true };
+            }
+        }
         private bool suppressSelectionChanged;
 
         public adminSettings()
@@ -41,6 +53,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             newTypeButton.Click += (_, _) => StartNewType();
             saveTypeButton.Click += SaveTypeButton_Click;
             deactivateTypeButton.Click += DeactivateTypeButton_Click;
+            deactivateTypeButton.Enabled = false; // until an active type is selected
 
             Load += async (_, _) =>
             {
@@ -68,7 +81,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
 
                 clinicNameTextBox.Text = ClinicSettings.Get(ClinicSettings.ClinicNameKey);
                 addressTextBox.Text = ClinicSettings.Get(ClinicSettings.AddressKey);
-                clinicPhoneTextBox.Text = ClinicSettings.Get(ClinicSettings.PhoneKey);
+                clinicPhoneTextBox.Value = ClinicSettings.Get(ClinicSettings.PhoneKey);
                 clinicEmailTextBox.Text = ClinicSettings.Get(ClinicSettings.EmailKey);
                 openingTimePicker.Value = DateTime.Today + ClinicSettings.OpeningTime;
                 closingTimePicker.Value = DateTime.Today + ClinicSettings.ClosingTime;
@@ -111,6 +124,12 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
                 return;
             }
 
+            if (!clinicPhoneTextBox.IsEmpty && !clinicPhoneTextBox.IsValid)
+            {
+                ShowValidation("Enter a valid clinic phone number: +63 followed by 9 digits (landline) or 10 digits (mobile), or leave it blank.", clinicTabPage, clinicPhoneTextBox);
+                return;
+            }
+
             // Compare hours and minutes only (the pickers do not show seconds).
             opening = new TimeSpan(opening.Hours, opening.Minutes, 0);
             closing = new TimeSpan(closing.Hours, closing.Minutes, 0);
@@ -124,7 +143,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             {
                 [ClinicSettings.ClinicNameKey] = clinicName,
                 [ClinicSettings.AddressKey] = addressTextBox.Text.Trim(),
-                [ClinicSettings.PhoneKey] = clinicPhoneTextBox.Text.Trim(),
+                [ClinicSettings.PhoneKey] = clinicPhoneTextBox.Value,
                 [ClinicSettings.EmailKey] = email,
                 [ClinicSettings.OpeningTimeKey] = ClinicSettings.FormatTime(opening),
                 [ClinicSettings.ClosingTimeKey] = ClinicSettings.FormatTime(closing),
@@ -332,7 +351,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             revertButton.Enabled = !busy;
             newTypeButton.Enabled = !busy;
             saveTypeButton.Enabled = !busy;
-            deactivateTypeButton.Enabled = !busy;
+            isBusy = busy;
+            deactivateTypeButton.Enabled = !busy && editingTypeValue is { IsActive: true };
         }
 
         private static void SetUpDown(NumericUpDown upDown, decimal value)

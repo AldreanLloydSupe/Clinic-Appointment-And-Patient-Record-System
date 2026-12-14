@@ -20,9 +20,13 @@ public static class StatusColors
     {
         "Completed" => Color.FromArgb(48, 125, 62),
         "Requested" => Color.FromArgb(178, 112, 0),
+        "Awaiting Patient" => AwaitingPatient,
         "Confirmed" or "Checked In" => Color.FromArgb(0, 130, 120),
         "In Progress" => Color.FromArgb(112, 47, 145),
         "Cancelled" or "No Show" => Color.FromArgb(190, 43, 43),
         _ => Color.FromArgb(0, 55, 105)
     };
+
+    /// <summary>New time proposed by the clinic, waiting for the patient to accept it.</summary>
+    public static readonly Color AwaitingPatient = Color.FromArgb(37, 99, 175);
 }

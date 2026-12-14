@@ -365,7 +365,7 @@ public static class AdminData
             WHERE RoleName = @roleName;
             """;
 
-        return Db.InTransactionAsync(async (connection, transaction) =>
+        return Db.InTransactionWithRetryAsync(async (connection, transaction) =>
         {
             long id;
             await using (var command = Db.Command(connection, sql, transaction,
@@ -401,12 +401,13 @@ public static class AdminData
                 var firstName = input.FirstName.Trim();
                 var lastName = input.LastName.Trim();
 
+                var patientNumber = await PatientNumbers.NextAsync(connection, transaction);
                 long patientId;
                 await using (var patientCommand = Db.Command(connection, """
                     INSERT INTO patient (PatientNumber, UserId, FirstName, LastName, Phone, Email, IsActive)
                     VALUES (@patientNumber, @userId, @firstName, @lastName, @phone, @email, @isActive);
                     """, transaction,
-                    ("@patientNumber", $"PAT-{Guid.NewGuid():N}"[..16].ToUpperInvariant()),
+                    ("@patientNumber", patientNumber),
                     ("@userId", id),
                     ("@firstName", Truncate(firstName, 60)),
                     ("@lastName", Truncate(lastName, 60)),

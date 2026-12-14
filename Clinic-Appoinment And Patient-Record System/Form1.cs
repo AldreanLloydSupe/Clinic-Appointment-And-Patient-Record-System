@@ -15,6 +15,26 @@ namespace Clinic_Appoinment_And_Patient_Record_System
             registerButton.Click += RegisterButton_Click;
             showPasswordCheckBox.CheckedChanged += (_, _) =>
                 passwordTextBox.UseSystemPasswordChar = !showPasswordCheckBox.Checked;
+
+            // After log out this same form is shown again: start typing in the username box.
+            VisibleChanged += (_, _) =>
+            {
+                if (Visible)
+                {
+                    usernameTextBox.Focus();
+                }
+            };
+        }
+
+        /// <summary>
+        /// Empties the login boxes once someone has signed in, so the form is blank when it
+        /// reappears after log out and no credentials stay on the hidden form meanwhile.
+        /// </summary>
+        private void ClearCredentials()
+        {
+            usernameTextBox.Clear();
+            passwordTextBox.Clear();
+            showPasswordCheckBox.Checked = false;
         }
 
         private async void LoginButton_Click(object? sender, EventArgs e)
@@ -71,7 +91,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System
                     {
                         PatientSession.Current = patient;
                         UserSession.Current = new AuthenticatedUser(patient.PatientCode, patient.FullName, "Patient", patient.UserId);
-                        passwordTextBox.Clear();
+                        ClearCredentials();
                         await OnSignedInAsync();
                         Navigation.ShowPage<patientDashboard>();
                         return;
@@ -156,7 +176,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System
 
             PatientSession.Current = null;
             UserSession.Current = new AuthenticatedUser(staff.Username, staff.FullName, staff.Role, staff.UserId, staff.ProviderId);
-            passwordTextBox.Clear();
+            ClearCredentials();
             await OnSignedInAsync();
             switch (staff.Role)
             {

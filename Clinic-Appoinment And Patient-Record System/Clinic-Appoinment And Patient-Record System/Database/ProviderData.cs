@@ -32,6 +32,21 @@ public static class ProviderData
     public static Task<List<ReceptionData.AppointmentItem>> GetAppointmentsAsync(int providerId, DateTime from, DateTime to) =>
         ReceptionData.GetAppointmentsAsync(from, to, providerId);
 
+    /// <summary>
+    /// Whether the provider should see an appointment yet. Online requests appear once the front desk confirms them;
+    /// appointments the front desk booked (walk-in patients) appear once the patient is checked in.
+    /// </summary>
+    public static bool IsVisibleToProvider(ReceptionData.AppointmentItem appointment) => appointment.Status switch
+    {
+        "Requested" or "Awaiting Patient" => false,
+        "Confirmed" => !appointment.BookedByStaff,
+        _ => true
+    };
+
+    /// <summary>The provider's appointments in [from, to) that have been released to them (see <see cref="IsVisibleToProvider"/>).</summary>
+    public static async Task<List<ReceptionData.AppointmentItem>> GetVisibleAppointmentsAsync(int providerId, DateTime from, DateTime to) =>
+        (await ReceptionData.GetAppointmentsAsync(from, to, providerId)).Where(IsVisibleToProvider).ToList();
+
     /// <summary>Appointments that can have a visit note: checked in, in progress or completed, within the last N days.</summary>
     public static async Task<List<ReceptionData.AppointmentItem>> GetNoteableAppointmentsAsync(int providerId, int days = 30)
     {

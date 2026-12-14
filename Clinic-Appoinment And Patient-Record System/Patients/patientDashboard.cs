@@ -10,6 +10,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
     {
         private readonly IFormNavigation navigation;
         private bool isLoading;
+        private System.Drawing.Color? nextDefaultColor;
 
         public patientDashboard()
         {
@@ -53,13 +54,20 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
                 var upcoming = appointments.Where(PatientPortalData.IsUpcoming).OrderBy(a => a.Start).ToList();
 
                 upcomingCountLabel.Text = upcoming.Count.ToString(CultureInfo.CurrentCulture);
-                requestedCountLabel.Text = upcoming.Count(a => a.Status == "Requested").ToString(CultureInfo.CurrentCulture);
+                requestedCountLabel.Text = upcoming.Count(a => a.Status is "Requested" or "Awaiting Patient").ToString(CultureInfo.CurrentCulture);
                 completedCountLabel.Text = appointments.Count(a => a.Status == "Completed").ToString(CultureInfo.CurrentCulture);
 
-                var next = upcoming.FirstOrDefault();
+                // A new time proposed by the clinic needs the patient's answer, so it is shown first.
+                var proposal = upcoming.FirstOrDefault(PatientPortalData.IsAwaitingPatient);
+                var next = proposal ?? upcoming.FirstOrDefault();
                 nextAppointmentLabel.Text = next is null
                     ? "No upcoming appointments. Use \"Book appointment\" to request one."
-                    : $"{next.Start:dddd, MMMM d, yyyy} at {next.Start:h:mm tt}  -  {next.TypeName} with {next.ProviderName}  ({next.Status})";
+                    : proposal is not null
+                        ? $"The clinic proposed a new time: {proposal.Start:dddd, MMMM d} at {proposal.Start:h:mm tt} with {proposal.ProviderName}.  " +
+                          "Please review it in My Appointments."
+                        : $"{next.Start:dddd, MMMM d, yyyy} at {next.Start:h:mm tt}  -  {next.TypeName} with {next.ProviderName}  ({next.Status})";
+                nextDefaultColor ??= nextAppointmentLabel.ForeColor; // the designer colour, captured before it is ever changed
+                nextAppointmentLabel.ForeColor = proposal is not null ? StatusColors.AwaitingPatient : nextDefaultColor.Value;
 
                 upcomingGrid.Rows.Clear();
                 foreach (var appointment in upcoming)

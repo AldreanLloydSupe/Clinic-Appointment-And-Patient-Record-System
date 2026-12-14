@@ -33,15 +33,17 @@ namespace Clinic_Appoinment_And_Patient_Record_System
 
         private async void registerButton_Click(object sender, EventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(firstNameTextBox.Text) ||
-                string.IsNullOrWhiteSpace(lastNameTextBox.Text) ||
-                string.IsNullOrWhiteSpace(contactNumberTextBox.Text) ||
-                string.IsNullOrWhiteSpace(emergencyContactNameTextBox.Text) ||
-                string.IsNullOrWhiteSpace(emergencyContactPhoneTextBox.Text) ||
-                string.IsNullOrWhiteSpace(usernameTextBox.Text) ||
-                string.IsNullOrWhiteSpace(passwordTextBox.Text))
+            if (new RequiredFields()
+                .Check(string.IsNullOrWhiteSpace(firstNameTextBox.Text), "First name", firstNameTextBox)
+                .Check(string.IsNullOrWhiteSpace(lastNameTextBox.Text), "Last name", lastNameTextBox)
+                .Check(contactNumberTextBox.IsEmpty, "Contact number", contactNumberTextBox)
+                .Check(string.IsNullOrWhiteSpace(emergencyContactNameTextBox.Text), "Emergency contact", emergencyContactNameTextBox)
+                .Check(emergencyContactPhoneTextBox.IsEmpty, "Emergency phone", emergencyContactPhoneTextBox)
+                .Check(string.IsNullOrWhiteSpace(usernameTextBox.Text), "Email", usernameTextBox)
+                .Check(string.IsNullOrEmpty(passwordTextBox.Text), "Password", passwordTextBox)
+                .Check(string.IsNullOrEmpty(confirmPasswordTextBox.Text), "Confirm password", confirmPasswordTextBox)
+                .ShowIfMissing(this, "Registration required"))
             {
-                MessageBox.Show("Complete all fields marked with *.", "Registration required", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
@@ -61,10 +63,14 @@ namespace Clinic_Appoinment_And_Patient_Record_System
                 return;
             }
 
-            if (!IsPhone(contactNumberTextBox.Text) || !IsPhone(emergencyContactPhoneTextBox.Text))
+            foreach (var phoneInput in new[] { contactNumberTextBox, emergencyContactPhoneTextBox })
             {
-                MessageBox.Show("Phone numbers may only contain digits, spaces, +, - and parentheses (at least 7 digits).", "Check your details", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
+                if (!phoneInput.IsValid)
+                {
+                    MessageBox.Show(PhoneInput.InvalidMobileMessage, "Check your details", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    phoneInput.Focus();
+                    return;
+                }
             }
 
             int minimumLength = ClinicSettings.MinimumPasswordLength;
@@ -99,9 +105,9 @@ namespace Clinic_Appoinment_And_Patient_Record_System
                     lastNameTextBox.Text,
                     dateOfBirthPicker.Value.Date,
                     usernameTextBox.Text,
-                    contactNumberTextBox.Text,
+                    contactNumberTextBox.Value,
                     emergencyContactNameTextBox.Text,
-                    emergencyContactPhoneTextBox.Text,
+                    emergencyContactPhoneTextBox.Value,
                     passwordTextBox.Text);
                 MessageBox.Show("Patient account created. You can now log in.", "Registration complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 Close();
@@ -119,15 +125,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System
                 registerButton.Enabled = true;
                 Cursor = Cursors.Default;
             }
-        }
-
-        /// <summary>Digits plus common separators, with at least 7 digits.</summary>
-        internal static bool IsPhone(string value)
-        {
-            value = value.Trim();
-            return value.Length is > 0 and <= 20
-                && value.All(c => char.IsDigit(c) || c is ' ' or '+' or '-' or '(' or ')')
-                && value.Count(char.IsDigit) >= 7;
         }
     }
 }

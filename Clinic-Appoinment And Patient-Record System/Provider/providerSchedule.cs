@@ -217,7 +217,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Provider
         {
             var upcoming = await ProviderData.GetAppointmentsAsync(providerId, DateTime.Now, DateTime.Today.AddDays(90));
             var affected = upcoming
-                .Where(a => a.Start >= DateTime.Now && a.Status is "Requested" or "Confirmed")
+                .Where(a => a.Start >= DateTime.Now && a.Status is "Requested" or "Confirmed" or "Awaiting Patient")
                 .Where(conflicts)
                 .OrderBy(a => a.Start)
                 .ToList();
@@ -246,7 +246,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Provider
             UseWaitCursor = busy;
             editHoursButton.Enabled = !busy;
             blockTimeButton.Enabled = !busy;
-            removeBlockButton.Enabled = !busy && scheduleGrid.CurrentRow?.Tag is AdminTimeBlockRow;
+            removeBlockButton.Enabled = !busy && scheduleGrid.SelectedRows.Count > 0 && scheduleGrid.CurrentRow?.Tag is AdminTimeBlockRow;
         }
 
         private ReceptionData.AppointmentItem? SelectedAppointment =>
@@ -267,7 +267,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Provider
                 weeklyHours = await AdminData.GetAvailabilityAsync(providerId);
                 var hours = await ProviderData.GetWorkingHoursTextAsync(providerId, day);
                 var blocks = await ProviderData.GetTimeBlocksForDayAsync(providerId, day);
-                var appointments = (await ProviderData.GetAppointmentsAsync(providerId, day, day.AddDays(1)))
+                var appointments = (await ProviderData.GetVisibleAppointmentsAsync(providerId, day, day.AddDays(1)))
                     .OrderBy(a => a.Start)
                     .ToList();
                 if (version != loadVersion)

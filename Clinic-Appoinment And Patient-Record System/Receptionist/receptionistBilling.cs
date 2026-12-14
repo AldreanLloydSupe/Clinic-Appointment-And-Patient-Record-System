@@ -216,12 +216,25 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
         private ReceptionData.InvoiceLine? ReadCurrentLine(bool showErrors)
         {
             string description = descriptionTextBox.Text.Trim();
-            bool amountOk = decimal.TryParse(amountTextBox.Text.Replace("₱", string.Empty).Trim(), NumberStyles.Number, CultureInfo.CurrentCulture, out var price);
-            if (description.Length == 0 || !amountOk || price <= 0)
+            string amountText = amountTextBox.Text.Replace("₱", string.Empty).Trim();
+            var required = new RequiredFields()
+                .Check(description.Length == 0, "Description", descriptionTextBox)
+                .Check(amountText.Length == 0, "Amount", amountTextBox);
+            if (required.AnyMissing)
             {
                 if (showErrors)
                 {
-                    MessageBox.Show("Enter a description and an amount greater than zero for the item.", "Invoice item", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    required.ShowIfMissing(this, "Invoice item");
+                }
+                return null;
+            }
+
+            if (!decimal.TryParse(amountText, NumberStyles.Number, CultureInfo.CurrentCulture, out var price) || price <= 0)
+            {
+                if (showErrors)
+                {
+                    MessageBox.Show("Amount must be a number greater than zero.", "Invoice item", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    amountTextBox.Focus();
                 }
                 return null;
             }
@@ -451,10 +464,19 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 selectedInvoice = null;
                 selectedInvoiceSummaryLabel.Text = "Select an invoice to record a payment.";
                 paymentAmountTextBox.Clear();
-                voidInvoiceButton.Enabled = false;
+                UpdateInvoiceActions();
             }
 
             UpdateInvoiceTotals();
+        }
+
+        /// <summary>Payment, receipt and void only apply to a selected invoice in the right state.</summary>
+        private void UpdateInvoiceActions()
+        {
+            var invoice = selectedInvoice;
+            recordPaymentButton.Enabled = invoice is { IsVoided: false } && invoice.Balance > 0m;
+            voidInvoiceButton.Enabled = invoice is { IsVoided: false } && invoice.Paid == 0m;
+            receiptButton.Enabled = invoice != null;
         }
 
         private void LoadSelectedInvoice()
@@ -469,8 +491,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 ? $"{invoice.Number} - {invoice.PatientName}\nVOIDED {invoice.VoidedAt:MMM d, yyyy}{(invoice.VoidedBy.Length > 0 ? $" by {invoice.VoidedBy}" : "")}\nReason: {invoice.VoidReason}"
                 : $"{invoice.Number} - {invoice.PatientName}\n{invoice.Description}\nTotal ₱{invoice.Amount:N2}   Paid ₱{invoice.Paid:N2}   Balance ₱{invoice.Balance:N2}   [{invoice.Status}]";
             paymentAmountTextBox.Text = invoice.Balance.ToString("0.00", CultureInfo.CurrentCulture);
-            recordPaymentButton.Enabled = !invoice.IsVoided && invoice.Balance > 0m;
-            voidInvoiceButton.Enabled = !invoice.IsVoided && invoice.Paid == 0m;
+            UpdateInvoiceActions();
         }
 
         private async Task CreateInvoiceAsync()
@@ -556,13 +577,23 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 return;
             }
 
-            if (selectedInvoice == null ||
-                !decimal.TryParse(paymentAmountTextBox.Text.Replace("₱", string.Empty).Trim(), NumberStyles.Number, CultureInfo.CurrentCulture, out var paymentAmount) ||
-                paymentAmount <= 0 ||
-                paymentAmount > selectedInvoice.Balance ||
-                paymentMethodComboBox.SelectedItem == null)
+            string amountText = paymentAmountTextBox.Text.Replace("₱", string.Empty).Trim();
+            if (new RequiredFields()
+                .Check(selectedInvoice == null, "Invoice (select one from the list)", invoicesGrid)
+                .Check(amountText.Length == 0, "Amount paid", paymentAmountTextBox)
+                .Check(paymentMethodComboBox.SelectedItem == null, "Method", paymentMethodComboBox)
+                .ShowIfMissing(this, "Payment details required"))
             {
-                MessageBox.Show("Select an invoice, payment method, and an amount within the remaining balance.", "Invalid payment", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (!decimal.TryParse(amountText, NumberStyles.Number, CultureInfo.CurrentCulture, out var paymentAmount) ||
+                paymentAmount <= 0 ||
+                paymentAmount > selectedInvoice!.Balance)
+            {
+                MessageBox.Show($"Amount paid must be a number greater than zero and no more than the remaining balance (₱{selectedInvoice!.Balance:N2}).",
+                    "Invalid payment", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                paymentAmountTextBox.Focus();
                 return;
             }
 
@@ -575,7 +606,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             var invoice = selectedInvoice;
             var invoiceId = invoice.Id;
             paymentAmount = Math.Round(paymentAmount, 2);
-            string method = paymentMethodComboBox.SelectedItem.ToString() ?? "Cash";
+            string method = paymentMethodComboBox.SelectedItem?.ToString() ?? "Cash";
             string after = paymentAmount >= invoice.Balance ? "This pays the invoice in full." : $"₱{invoice.Balance - paymentAmount:N2} will still be due.";
             if (MessageBox.Show($"Confirm payment of ₱{paymentAmount:N2} ({method}) from {invoice.PatientName} for {invoice.Number}?\n\n{invoice.Description}\n{after}",
                     "Confirm payment", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
@@ -603,7 +634,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             }
             finally
             {
-                recordPaymentButton.Enabled = true;
+                UpdateInvoiceActions(); // not simply "true": the invoice may now be paid or voided
             }
 
             await LoadInvoicesAsync(invoiceId);

@@ -17,7 +17,18 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
         };
 
         private readonly IFormNavigation navigation;
-        private AdminProviderRow? selectedProvider;
+        private AdminProviderRow? selectedProviderValue;
+
+        /// <summary>The provider in the editor (null while adding one); setting it updates which buttons apply.</summary>
+        private AdminProviderRow? selectedProvider
+        {
+            get => selectedProviderValue;
+            set
+            {
+                selectedProviderValue = value;
+                UpdateProviderActions();
+            }
+        }
         private List<AdminAvailabilityRow> currentAvailability = new();
         private bool suppressSelectionChanged;
         private int scheduleLoadVersion;
@@ -50,6 +61,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             editHoursButton.Click += EditHoursButton_Click;
             addBlockButton.Click += AddBlockButton_Click;
             removeBlockButton.Click += RemoveBlockButton_Click;
+            blockedGrid.SelectionChanged += (_, _) => UpdateProviderActions();
+            UpdateProviderActions(); // nothing selected yet
 
             Load += async (_, _) =>
             {
@@ -141,7 +154,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             providerNameTextBox.Text = provider.Name;
             specialtyTextBox.Text = provider.Specialty;
             loginAccountTextBox.Text = provider.Username;
-            phoneTextBox.Text = provider.Phone;
+            phoneTextBox.Value = provider.Phone;
             providerActiveCheckBox.Checked = provider.IsActive;
             await LoadScheduleAsync(provider.ProviderId);
         }
@@ -180,6 +193,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
                     int index = blockedGrid.Rows.Add(FormatDateTime(block.Start), FormatDateTime(block.End), block.Reason);
                     blockedGrid.Rows[index].Tag = block.BlockId;
                 }
+                // No block selected until the admin picks one, so "Remove block" starts grey.
+                blockedGrid.ClearSelection();
+                blockedGrid.CurrentCell = null;
+                UpdateProviderActions();
             }
             catch (Exception ex)
             {
@@ -260,18 +277,27 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             string name = providerNameTextBox.Text.Trim();
             string specialty = specialtyTextBox.Text.Trim();
             string account = loginAccountTextBox.Text.Trim();
-            string phone = phoneTextBox.Text.Trim();
+            string phone = phoneTextBox.Value;
             var provider = selectedProvider;
 
-            if (specialty.Length == 0 || account.Length == 0)
+            if (new RequiredFields()
+                .Check(specialty.Length == 0, "Specialty", specialtyTextBox)
+                .Check(account.Length == 0, "Login account", loginAccountTextBox)
+                .ShowIfMissing(this, "Required information", MessageBoxIcon.Warning))
             {
-                ShowValidation("Enter a specialty and login account.");
                 return;
             }
 
-            if (specialty.Length > 80 || phone.Length > 20)
+            if (specialty.Length > 80)
             {
-                ShowValidation("The specialty can be at most 80 characters and the phone number 20.");
+                ShowValidation("The specialty can be at most 80 characters.");
+                return;
+            }
+
+            if (!phoneTextBox.IsEmpty && !phoneTextBox.IsValid)
+            {
+                ShowValidation(PhoneInput.InvalidMobileMessage + " Or leave it blank.");
+                phoneTextBox.Focus();
                 return;
             }
 
@@ -415,12 +441,26 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
         private void SetBusy(bool busy)
         {
             UseWaitCursor = busy;
+            isBusy = busy;
             addProviderButton.Enabled = !busy;
-            deactivateProviderButton.Enabled = !busy;
             saveProfileButton.Enabled = !busy;
-            editHoursButton.Enabled = !busy;
-            addBlockButton.Enabled = !busy;
-            removeBlockButton.Enabled = !busy;
+            UpdateProviderActions();
+        }
+
+        private bool isBusy;
+
+        /// <summary>
+        /// Deactivate needs an active saved provider; weekly hours and blocked time need a saved provider;
+        /// Remove block needs a selected blocked-time row.
+        /// </summary>
+        private void UpdateProviderActions()
+        {
+            var provider = selectedProvider;
+            deactivateProviderButton.Enabled = !isBusy && provider is { IsActive: true };
+            editHoursButton.Enabled = !isBusy && provider != null;
+            addBlockButton.Enabled = !isBusy && provider != null;
+            removeBlockButton.Enabled = !isBusy && provider != null &&
+                blockedGrid.SelectedRows.Count > 0 && blockedGrid.CurrentRow?.Tag is int;
         }
 
         private static string FormatTime(TimeSpan? time)

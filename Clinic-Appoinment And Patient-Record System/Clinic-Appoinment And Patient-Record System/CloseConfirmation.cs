@@ -24,8 +24,16 @@ namespace Clinic_Appoinment_And_Patient_Record_System
             form.HandleDestroyed += (_, _) => interceptor.ReleaseHandle();
         }
 
-        /// <summary>X on any window: confirm, sign out and exit the whole application.</summary>
-        public static void AttachExit(Form form) => Attach(form, () => ConfirmExit(form));
+        /// <summary>
+        /// X on any window: confirm, sign out and exit the whole application.
+        /// Every page calls this right after InitializeComponent, so it also gives the page's buttons the grey
+        /// disabled look (<see cref="ButtonStyles.GreyWhenDisabled"/>), including buttons added later in code.
+        /// </summary>
+        public static void AttachExit(Form form)
+        {
+            Attach(form, () => ConfirmExit(form));
+            ButtonStyles.GreyWhenDisabled(form);
+        }
 
         public static void ConfirmExit(Form owner)
         {

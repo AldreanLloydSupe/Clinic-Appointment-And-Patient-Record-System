@@ -73,10 +73,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
             lastNameTextBox.Text = profile.LastName;
             var dob = profile.DateOfBirth ?? DateTime.Today;
             dateOfBirthPicker.Value = dob < dateOfBirthPicker.MinDate ? dateOfBirthPicker.MinDate : dob > dateOfBirthPicker.MaxDate ? dateOfBirthPicker.MaxDate : dob;
-            phoneTextBox.Text = profile.Phone;
+            phoneTextBox.Value = profile.Phone;
             emailTextBox.Text = profile.Email.Length > 0 ? profile.Email : PatientSession.Current?.Email ?? string.Empty;
             emergencyContactTextBox.Text = profile.EmergencyContactName;
-            emergencyPhoneTextBox.Text = profile.EmergencyContactPhone;
+            emergencyPhoneTextBox.Value = profile.EmergencyContactPhone;
             consentCheckBox.Checked = profile.ConsentGiven;
             allergiesTextBox.Text = profile.Allergies.Length > 0 ? profile.Allergies : "None recorded";
             medicalHistoryTextBox.Text = profile.MedicalHistory.Length > 0 ? profile.MedicalHistory : "None recorded";
@@ -91,25 +91,30 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
 
             string firstName = firstNameTextBox.Text.Trim();
             string lastName = lastNameTextBox.Text.Trim();
-            string phone = phoneTextBox.Text.Trim();
+            string phone = phoneTextBox.Value;
             string emergencyName = emergencyContactTextBox.Text.Trim();
-            string emergencyPhone = emergencyPhoneTextBox.Text.Trim();
+            string emergencyPhone = emergencyPhoneTextBox.Value;
 
-            if (firstName.Length == 0 || lastName.Length == 0 || phone.Length == 0 || emergencyName.Length == 0 || emergencyPhone.Length == 0)
+            if (new RequiredFields()
+                .Check(firstName.Length == 0, "First name", firstNameTextBox)
+                .Check(lastName.Length == 0, "Last name", lastNameTextBox)
+                .Check(phoneTextBox.IsEmpty, "Phone", phoneTextBox)
+                .Check(emergencyName.Length == 0, "Emergency contact", emergencyContactTextBox)
+                .Check(emergencyPhoneTextBox.IsEmpty, "Emergency phone", emergencyPhoneTextBox)
+                .ShowIfMissing(this, "Check your details", MessageBoxIcon.Warning))
             {
-                Warn("Complete all fields marked with *.", firstName.Length == 0 ? firstNameTextBox : lastName.Length == 0 ? lastNameTextBox : phone.Length == 0 ? phoneTextBox : emergencyName.Length == 0 ? emergencyContactTextBox : emergencyPhoneTextBox);
                 return;
             }
 
-            if (!Signup.IsPhone(phone))
+            if (!phoneTextBox.IsValid)
             {
-                Warn("Enter a valid phone number (digits, spaces, +, - and parentheses; at least 7 digits).", phoneTextBox);
+                Warn(PhoneInput.InvalidMobileMessage, phoneTextBox);
                 return;
             }
 
-            if (!Signup.IsPhone(emergencyPhone))
+            if (!emergencyPhoneTextBox.IsValid)
             {
-                Warn("Enter a valid emergency phone number.", emergencyPhoneTextBox);
+                Warn("Emergency phone: " + PhoneInput.InvalidMobileMessage, emergencyPhoneTextBox);
                 return;
             }
 

@@ -52,10 +52,24 @@ public sealed class SqlServerPatientRepository : IPatientRepository
                  @emergency_contact_name, @emergency_contact_phone);
             """;
 
+        // Same numbering as PatientNumbers.NextAsync: P-{year}-{0001...}; UPDLOCK/HOLDLOCK serialises concurrent sign-ups.
+        var prefix = $"P-{DateTime.Today.Year}-";
+        string patientNumber;
+        await using (var numberCommand = new SqlCommand("""
+            SELECT COALESCE(MAX(CAST(SUBSTRING(PatientNumber, @start_pos, 20) AS INT)), 0)
+            FROM dbo.Patient WITH (UPDLOCK, HOLDLOCK)
+            WHERE PatientNumber LIKE @prefix_like;
+            """, connection, transaction))
+        {
+            numberCommand.Parameters.AddWithValue("@start_pos", prefix.Length + 1);
+            numberCommand.Parameters.AddWithValue("@prefix_like", prefix + "%");
+            patientNumber = $"{prefix}{Convert.ToInt32(await numberCommand.ExecuteScalarAsync(cancellationToken)) + 1:0000}";
+        }
+
         int patientId;
         await using (var patientCommand = new SqlCommand(patientSql, connection, transaction))
         {
-            patientCommand.Parameters.AddWithValue("@patient_number", patient.PatientCode);
+            patientCommand.Parameters.AddWithValue("@patient_number", patientNumber);
             patientCommand.Parameters.AddWithValue("@user_id", userId);
             patientCommand.Parameters.AddWithValue("@first_name", patient.FirstName);
             patientCommand.Parameters.AddWithValue("@last_name", patient.LastName);

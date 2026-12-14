@@ -26,19 +26,19 @@
         private Label patientNumberLabel;
         private TextBox patientNumberBox;
         private Label dateOfBirthLabel;
-        private TextBox dateOfBirthBox;
+        private DateTimePicker dateOfBirthPicker;
         private Label firstNameLabel;
         private TextBox firstNameBox;
         private Label lastNameLabel;
         private TextBox lastNameBox;
         private Label phoneLabel;
-        private TextBox phoneBox;
+        private PhoneInput phoneBox;
         private Label emailLabel;
         private TextBox emailBox;
         private Label emergencyContactLabel;
         private TextBox emergencyContactBox;
         private Label emergencyPhoneLabel;
-        private TextBox emergencyPhoneBox;
+        private PhoneInput emergencyPhoneBox;
         private Label allergiesLabel;
         private TextBox allergiesBox;
         private Label medicalHistoryLabel;
@@ -105,19 +105,19 @@
             medicalHistoryLabel = new Label();
             allergiesBox = new TextBox();
             allergiesLabel = new Label();
-            emergencyPhoneBox = new TextBox();
+            emergencyPhoneBox = new PhoneInput();
             emergencyPhoneLabel = new Label();
             emergencyContactBox = new TextBox();
             emergencyContactLabel = new Label();
             emailBox = new TextBox();
             emailLabel = new Label();
-            phoneBox = new TextBox();
+            phoneBox = new PhoneInput();
             phoneLabel = new Label();
             lastNameBox = new TextBox();
             lastNameLabel = new Label();
             firstNameBox = new TextBox();
             firstNameLabel = new Label();
-            dateOfBirthBox = new TextBox();
+            dateOfBirthPicker = new DateTimePicker();
             dateOfBirthLabel = new Label();
             patientNumberBox = new TextBox();
             patientNumberLabel = new Label();
@@ -434,7 +434,7 @@
             profilePanel.Controls.Add(lastNameLabel);
             profilePanel.Controls.Add(firstNameBox);
             profilePanel.Controls.Add(firstNameLabel);
-            profilePanel.Controls.Add(dateOfBirthBox);
+            profilePanel.Controls.Add(dateOfBirthPicker);
             profilePanel.Controls.Add(dateOfBirthLabel);
             profilePanel.Controls.Add(patientNumberBox);
             profilePanel.Controls.Add(patientNumberLabel);
@@ -669,13 +669,15 @@
             firstNameLabel.Text = "First name *";
             firstNameLabel.TextAlign = ContentAlignment.MiddleLeft;
             // 
-            // dateOfBirthBox
+            // dateOfBirthPicker
             // 
-            dateOfBirthBox.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-            dateOfBirthBox.Location = new Point(436, 48);
-            dateOfBirthBox.Name = "dateOfBirthBox";
-            dateOfBirthBox.Size = new Size(190, 27);
-            dateOfBirthBox.TabIndex = 23;
+            dateOfBirthPicker.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            dateOfBirthPicker.CustomFormat = "MMMM d, yyyy";
+            dateOfBirthPicker.Format = DateTimePickerFormat.Custom;
+            dateOfBirthPicker.Location = new Point(436, 48);
+            dateOfBirthPicker.Name = "dateOfBirthPicker";
+            dateOfBirthPicker.Size = new Size(190, 27);
+            dateOfBirthPicker.TabIndex = 23;
             // 
             // dateOfBirthLabel
             // 
@@ -690,11 +692,13 @@
             // 
             // patientNumberBox
             // 
+            patientNumberBox.BackColor = Color.FromArgb(241, 243, 246);
             patientNumberBox.Location = new Point(128, 48);
             patientNumberBox.Name = "patientNumberBox";
             patientNumberBox.ReadOnly = true;
             patientNumberBox.Size = new Size(182, 27);
             patientNumberBox.TabIndex = 25;
+            patientNumberBox.TabStop = false;
             // 
             // patientNumberLabel
             // 

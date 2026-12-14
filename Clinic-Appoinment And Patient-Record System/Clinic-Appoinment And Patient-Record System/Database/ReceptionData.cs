@@ -38,6 +38,22 @@ public static class ReceptionData
         public string Allergies { get; set; } = string.Empty;
         public string MedicalHistory { get; set; } = string.Empty;
         public string Notes { get; set; } = string.Empty;
+
+        /// <summary>Set by <see cref="SavePatientAsync"/>: what happened to the patient's portal login.</summary>
+        public PortalAccessResult PortalAccess { get; set; }
+    }
+
+    /// <summary>Outcome of giving a patient access to the patient portal when the receptionist saves them.</summary>
+    public enum PortalAccessResult
+    {
+        /// <summary>No email on the record, so no login (one is created once an email is added).</summary>
+        NoEmail,
+        /// <summary>A login was created: the patient signs in with their email and must create a password.</summary>
+        Created,
+        /// <summary>The patient already had a login (its email follows the record).</summary>
+        AlreadyLinked,
+        /// <summary>The email belongs to another account, so no login was created or changed.</summary>
+        EmailInUse
     }
 
     public sealed record ProviderItem(int Id, string Name, string Specialty)
@@ -65,7 +81,10 @@ public static class ReceptionData
         string Reason,
         string Status,
         DateTime? ArrivalTime,
-        string CancellationReason);
+        string CancellationReason,
+        bool BookedByStaff = false, // booked by a receptionist/admin (walk-in), not by the patient online
+        string ClinicMessage = "",  // front desk's note to the patient with a proposed new time
+        bool PatientHasPortal = false); // the patient can sign in and reply online
 
     public sealed record InvoiceSummary(
         int Id,
@@ -228,7 +247,7 @@ public static class ReceptionData
     }
 
     public static Task<int> SavePatientAsync(PatientDetails patient) =>
-        Db.InTransactionAsync(async (connection, transaction) =>
+        Db.InTransactionWithRetryAsync(async (connection, transaction) =>
         {
             (string, object?)[] fields =
             {
@@ -246,18 +265,7 @@ public static class ReceptionData
             int patientId;
             if (patient.Id == 0)
             {
-                var prefix = $"P-{DateTime.Today.Year}-";
-                int next;
-                await using (var numberCommand = Db.Command(connection, """
-                    SELECT COALESCE(MAX(CAST(SUBSTRING(PatientNumber, @start_pos) AS UNSIGNED)), 0)
-                    FROM patient
-                    WHERE PatientNumber LIKE @prefix_like
-                    FOR UPDATE;
-                    """, transaction, ("@start_pos", prefix.Length + 1), ("@prefix_like", prefix + "%")))
-                {
-                    next = Convert.ToInt32(await numberCommand.ExecuteScalarAsync() ?? 0) + 1;
-                }
-                patient.Number = $"{prefix}{next:0000}";
+                patient.Number = await PatientNumbers.NextAsync(connection, transaction);
 
                 await using (var insert = Db.Command(connection, """
                     INSERT INTO patient
@@ -293,21 +301,24 @@ public static class ReceptionData
                 if (await update.ExecuteNonQueryAsync() == 0)
                     throw new InvalidOperationException("The patient record no longer exists.");
 
-                // Keep the linked portal login's name and contact email in step with the patient record.
+                // Keep the linked portal login's name and phone in step with the patient record
+                // (its email is handled by EnsurePortalLoginAsync below).
                 await using var syncLogin = Db.Command(connection, """
                     UPDATE useraccount AS ua
                     INNER JOIN patient AS p ON p.UserId = ua.UserId
                     SET ua.FirstName = @first_name,
                         ua.LastName = @last_name,
-                        ua.Email = COALESCE(@email, ua.Email)
+                        ua.Phone = @phone
                     WHERE p.PatientId = @patient_id;
                     """, transaction,
                     ("@first_name", patient.FirstName),
                     ("@last_name", patient.LastName),
-                    ("@email", NullIfEmpty(patient.Email)),
+                    ("@phone", patient.Phone),
                     ("@patient_id", patientId));
                 await syncLogin.ExecuteNonQueryAsync();
             }
+
+            patient.PortalAccess = await EnsurePortalLoginAsync(connection, transaction, patientId, patient);
 
             await using (var profile = Db.Command(connection, """
                 INSERT INTO patientmedicalprofile (PatientId, Allergies, MedicalHistory, Notes)
@@ -328,6 +339,117 @@ public static class ReceptionData
             return patientId;
         });
 
+    /// <summary>
+    /// Gives the patient access to the patient portal through their email. A patient without a login gets one
+    /// with no password (Username = email): on the login screen they enter the email and are made to create a
+    /// password (Form1 / PatientService.NeedsPassword). A patient who already has a login keeps it, and its email
+    /// follows the record. An email that belongs to another account is never taken over.
+    /// </summary>
+    private static async Task<PortalAccessResult> EnsurePortalLoginAsync(
+        MySqlConnection connection, MySqlTransaction transaction, int patientId, PatientDetails patient)
+    {
+        var email = patient.Email.Trim();
+
+        int? userId = null;
+        string currentEmail = string.Empty;
+        await using (var link = Db.Command(connection, """
+            SELECT p.UserId, ua.Email
+            FROM patient AS p
+            LEFT JOIN useraccount AS ua ON ua.UserId = p.UserId
+            WHERE p.PatientId = @patient_id
+            FOR UPDATE;
+            """, transaction, ("@patient_id", patientId)))
+        await using (var reader = await link.ExecuteReaderAsync())
+        {
+            if (await reader.ReadAsync())
+            {
+                userId = reader.NullableInt("UserId");
+                currentEmail = reader.Str("Email");
+            }
+        }
+
+        if (email.Length == 0)
+        {
+            return userId is null ? PortalAccessResult.NoEmail : PortalAccessResult.AlreadyLinked;
+        }
+
+        if (userId is not null && string.Equals(email, currentEmail, StringComparison.OrdinalIgnoreCase))
+        {
+            return PortalAccessResult.AlreadyLinked;
+        }
+
+        await using (var inUse = Db.Command(connection,
+            "SELECT COUNT(*) FROM useraccount WHERE (Email = @email OR Username = @email) AND UserId <> @except_user_id;",
+            transaction, ("@email", email), ("@except_user_id", userId ?? 0)))
+        {
+            if (Convert.ToInt32(await inUse.ExecuteScalarAsync()) > 0)
+            {
+                return PortalAccessResult.EmailInUse;
+            }
+        }
+
+        // The username column holds at most 50 characters; a longer email still signs in through the Email column.
+        var username = email.Length <= 50 ? email : patient.Number;
+
+        if (userId is int existingUserId)
+        {
+            // The email changed: the login follows it, and a username that was the old email becomes the new one.
+            await using var update = Db.Command(connection, """
+                UPDATE useraccount
+                SET Email = @email,
+                    Username = CASE WHEN Username = @old_email THEN @username ELSE Username END
+                WHERE UserId = @user_id;
+                """, transaction, ("@email", email), ("@old_email", currentEmail), ("@username", username), ("@user_id", existingUserId));
+            try
+            {
+                await update.ExecuteNonQueryAsync();
+            }
+            catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
+            {
+                return PortalAccessResult.EmailInUse; // taken by another login saved at the same moment
+            }
+
+            return PortalAccessResult.AlreadyLinked;
+        }
+
+        int newUserId;
+        await using (var insert = Db.Command(connection, """
+            INSERT INTO useraccount (RoleId, Username, PasswordHash, FirstName, LastName, Email, Phone, IsActive, CreatedAt)
+            SELECT RoleId, @username, '', @first_name, @last_name, @email, @phone, 1, NOW()
+            FROM role
+            WHERE RoleName = 'Patient';
+            """, transaction,
+            ("@username", username),
+            ("@first_name", patient.FirstName),
+            ("@last_name", patient.LastName),
+            ("@email", email),
+            ("@phone", NullIfEmpty(patient.Phone))))
+        {
+            try
+            {
+                if (await insert.ExecuteNonQueryAsync() != 1)
+                {
+                    throw new InvalidOperationException("The Patient role is missing from ClinicDB.");
+                }
+            }
+            catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
+            {
+                return PortalAccessResult.EmailInUse; // taken by another login saved at the same moment
+            }
+
+            newUserId = checked((int)insert.LastInsertedId);
+        }
+
+        await using (var linkLogin = Db.Command(connection,
+            "UPDATE patient SET UserId = @user_id WHERE PatientId = @patient_id;",
+            transaction, ("@user_id", newUserId), ("@patient_id", patientId)))
+        {
+            await linkLogin.ExecuteNonQueryAsync();
+        }
+
+        return PortalAccessResult.Created;
+    }
+
     public static Task<int> DeactivatePatientAsync(int patientId) =>
         Db.ExecuteAsync("UPDATE patient SET IsActive = 0 WHERE PatientId = @patient_id;", ("@patient_id", patientId));
 
@@ -340,13 +462,17 @@ public static class ReceptionData
                    a.ProviderId, COALESCE(ua.FullName, ua.Username) AS ProviderName,
                    a.AppointmentTypeId, t.TypeName, COALESCE(t.DurationMinutes, 30) AS DurationMinutes,
                    a.StartDateTime, a.EndDateTime, a.ReasonForVisit, a.CancellationReason,
-                   s.StatusName, a.ArrivalTime
+                   s.StatusName, a.ArrivalTime,
+                   (br.RoleName IS NOT NULL AND br.RoleName <> 'Patient') AS BookedByStaff,
+                   a.ClinicMessage, (p.UserId IS NOT NULL) AS PatientHasPortal
             FROM appointment AS a
             INNER JOIN patient AS p ON p.PatientId = a.PatientId
             INNER JOIN provider AS pr ON pr.ProviderId = a.ProviderId
             INNER JOIN useraccount AS ua ON ua.UserId = pr.UserId
             INNER JOIN appointmenttype AS t ON t.AppointmentTypeId = a.AppointmentTypeId
             INNER JOIN appointmentstatus AS s ON s.StatusId = a.StatusId
+            LEFT JOIN useraccount AS bu ON bu.UserId = a.BookedByUserId
+            LEFT JOIN role AS br ON br.RoleId = bu.RoleId
             WHERE (@from_date IS NULL OR a.StartDateTime >= @from_date)
               AND (@to_date IS NULL OR a.StartDateTime < @to_date)
               AND (@provider_id IS NULL OR a.ProviderId = @provider_id)
@@ -372,7 +498,10 @@ public static class ReceptionData
                     r.Str("ReasonForVisit"),
                     r.Str("StatusName"),
                     r.Date("ArrivalTime"),
-                    r.Str("CancellationReason"));
+                    r.Str("CancellationReason"),
+                    r.Bool("BookedByStaff"),
+                    r.Str("ClinicMessage"),
+                    r.Bool("PatientHasPortal"));
             },
             ("@from_date", from),
             ("@to_date", to),
@@ -488,7 +617,8 @@ public static class ReceptionData
                 SET a.StartDateTime = @start_date_time,
                     a.EndDateTime = DATE_ADD(@start_date_time, INTERVAL COALESCE(t.DurationMinutes, 30) MINUTE),
                     a.StatusId = s.StatusId,
-                    a.ArrivalTime = NULL
+                    a.ArrivalTime = NULL,
+                    a.ClinicMessage = NULL
                 WHERE a.AppointmentId = @appointment_id;
                 """, transaction, ("@start_date_time", newStart), ("@appointment_id", appointmentId)))
             {
@@ -502,8 +632,98 @@ public static class ReceptionData
             return true;
         });
 
+    /// <summary>Statuses the front desk may move to a new time with the reschedule pop-up.</summary>
+    public static bool CanProposeReschedule(string status) => status is "Requested" or "Confirmed" or "Awaiting Patient";
+
     /// <summary>
-    /// Books a "Requested" appointment and its history row in one transaction.
+    /// The front desk moves an appointment to a new time. When the patient can sign in, the appointment waits
+    /// for them to accept it ("Awaiting Patient", with <paramref name="message"/> shown to them); otherwise
+    /// (walk-in patient without a portal account) the new time is confirmed at once.
+    /// Returns the status the appointment now has.
+    /// </summary>
+    public static Task<string> ProposeRescheduleAsync(int appointmentId, DateTime newStart, string message) =>
+        Db.InTransactionAsync(async (connection, transaction) =>
+        {
+            DateTime? oldStart;
+            string oldStatus;
+            int providerId, duration;
+            bool hasPortal;
+            await using (var read = Db.Command(connection, """
+                SELECT a.StartDateTime, a.ProviderId, s.StatusName, COALESCE(t.DurationMinutes, 30) AS DurationMinutes,
+                       (p.UserId IS NOT NULL) AS HasPortal
+                FROM appointment AS a
+                INNER JOIN appointmentstatus AS s ON s.StatusId = a.StatusId
+                INNER JOIN appointmenttype AS t ON t.AppointmentTypeId = a.AppointmentTypeId
+                INNER JOIN patient AS p ON p.PatientId = a.PatientId
+                WHERE a.AppointmentId = @appointment_id
+                FOR UPDATE;
+                """, transaction, ("@appointment_id", appointmentId)))
+            await using (var reader = await read.ExecuteReaderAsync())
+            {
+                if (!await reader.ReadAsync())
+                    throw new InvalidOperationException("The appointment no longer exists.");
+                oldStart = reader.Date("StartDateTime");
+                oldStatus = reader.Str("StatusName");
+                providerId = reader.Int("ProviderId");
+                duration = reader.Int("DurationMinutes");
+                hasPortal = reader.Bool("HasPortal");
+            }
+
+            if (!CanProposeReschedule(oldStatus))
+                throw new InvalidOperationException($"This appointment is {oldStatus.ToLowerInvariant()} and can no longer be rescheduled. The list has been refreshed.");
+
+            if (!await IsSlotFreeAsync(providerId, newStart, duration, appointmentId))
+                throw new SlotTakenException($"{newStart:MMM d, h:mm tt} is no longer free. Please pick another time.");
+
+            string newStatus = hasPortal ? "Awaiting Patient" : "Confirmed";
+            string? note = hasPortal ? Truncate(NullIfEmpty(message), 300) : null;
+            await using (var update = Db.Command(connection, """
+                UPDATE appointment AS a
+                INNER JOIN appointmenttype AS t ON t.AppointmentTypeId = a.AppointmentTypeId
+                INNER JOIN appointmentstatus AS s ON s.StatusName = @status
+                SET a.StartDateTime = @start_date_time,
+                    a.EndDateTime = DATE_ADD(@start_date_time, INTERVAL COALESCE(t.DurationMinutes, 30) MINUTE),
+                    a.StatusId = s.StatusId,
+                    a.ArrivalTime = NULL,
+                    a.ClinicMessage = @message
+                WHERE a.AppointmentId = @appointment_id;
+                """, transaction,
+                ("@status", newStatus),
+                ("@start_date_time", newStart),
+                ("@message", note),
+                ("@appointment_id", appointmentId)))
+            {
+                if (await update.ExecuteNonQueryAsync() == 0)
+                    throw new InvalidOperationException($"The appointment could not be moved (is the '{newStatus}' status missing? Run ClinicDB_upgrade.sql).");
+            }
+
+            await InsertHistoryAsync(connection, transaction, appointmentId,
+                hasPortal ? "New time proposed" : "Rescheduled",
+                $"{oldStart:yyyy-MM-dd HH:mm} ({oldStatus})",
+                $"{newStart:yyyy-MM-dd HH:mm} ({newStatus})");
+            return newStatus;
+        });
+
+    /// <summary>
+    /// The patient accepts the time the front desk proposed: the appointment goes back to "Requested"
+    /// so the front desk can confirm it.
+    /// </summary>
+    public static Task AcceptProposedTimeAsync(int appointmentId) =>
+        Db.InTransactionAsync(async (connection, transaction) =>
+        {
+            await ChangeStatusAsync(connection, transaction, appointmentId, "Requested");
+            await using (var clear = Db.Command(connection,
+                "UPDATE appointment SET ClinicMessage = NULL WHERE AppointmentId = @appointment_id;",
+                transaction, ("@appointment_id", appointmentId)))
+            {
+                await clear.ExecuteNonQueryAsync();
+            }
+            return true;
+        });
+
+    /// <summary>
+    /// Books an appointment and its history row in one transaction: "Requested" when a patient books
+    /// online, "Confirmed" when staff book it.
     /// The provider row is locked first, so two people booking the same provider are handled one at a time;
     /// the time is then re-checked against working hours, time blocks and the provider's and patient's
     /// other active appointments. Throws <see cref="SlotTakenException"/> when the time is no longer free.
@@ -539,6 +759,22 @@ public static class ReceptionData
                     throw new SlotTakenException("This patient already has an appointment that overlaps that time.");
             }
 
+            // A patient booking online makes a request the front desk must confirm; staff (e.g. a receptionist
+            // booking a walk-in patient) are the ones who confirm, so their bookings are confirmed at once.
+            string status;
+            await using (var role = Db.Command(connection, """
+                SELECT r.RoleName
+                FROM useraccount AS u
+                INNER JOIN role AS r ON r.RoleId = u.RoleId
+                WHERE u.UserId = @booked_by_user_id;
+                """, transaction, ("@booked_by_user_id", appointment.BookedByUserId)))
+            {
+                var roleName = Convert.ToString(await role.ExecuteScalarAsync());
+                status = string.IsNullOrEmpty(roleName) || roleName.Equals("Patient", StringComparison.OrdinalIgnoreCase)
+                    ? "Requested"
+                    : "Confirmed";
+            }
+
             long id;
             await using (var insert = Db.Command(connection, """
                 INSERT INTO appointment
@@ -551,8 +787,9 @@ public static class ReceptionData
                 CROSS JOIN appointmentstatus AS s
                 WHERE t.AppointmentTypeId = @appointment_type_id
                   AND t.IsActive = 1
-                  AND s.StatusName = 'Requested';
+                  AND s.StatusName = @status;
                 """, transaction,
+                ("@status", status),
                 ("@patient_id", appointment.PatientId),
                 ("@provider_id", appointment.ProviderId),
                 ("@appointment_type_id", appointment.AppointmentTypeId),
@@ -565,10 +802,10 @@ public static class ReceptionData
             }
 
             if (id <= 0)
-                throw new InvalidOperationException("The appointment type or Requested status is missing or inactive.");
+                throw new InvalidOperationException($"The appointment type or {status} status is missing or inactive.");
 
             var appointmentId = checked((int)id);
-            await InsertHistoryAsync(connection, transaction, appointmentId, "Booked", null, $"Requested for {appointment.StartDateTime:yyyy-MM-dd HH:mm}");
+            await InsertHistoryAsync(connection, transaction, appointmentId, "Booked", null, $"{status} for {appointment.StartDateTime:yyyy-MM-dd HH:mm}");
             return appointmentId;
         });
 

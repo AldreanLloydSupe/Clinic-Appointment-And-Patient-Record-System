@@ -33,8 +33,8 @@ public sealed class PatientService
         int minimumLength = ClinicSettings.MinimumPasswordLength;
         if (password.Length < minimumLength) throw new ArgumentException($"Password must contain at least {minimumLength} characters.");
 
+        // The patient number is assigned by the repository inside the insert transaction (see PatientNumbers).
         var patient = new NewPatient(
-            $"PAT-{Guid.NewGuid():N}"[..16].ToUpperInvariant(),
             firstName.Trim(),
             lastName.Trim(),
             dateOfBirth.Date,

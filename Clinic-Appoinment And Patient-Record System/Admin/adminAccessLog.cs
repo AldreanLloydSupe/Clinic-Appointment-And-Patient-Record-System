@@ -48,6 +48,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
                 await SearchAsync();
             };
             exportButton.Click += ExportButton_Click;
+            exportButton.Enabled = false; // until a search returns entries
             logGrid.CellFormatting += LogGrid_CellFormatting;
 
             ResetFilters();
@@ -255,7 +256,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             UseWaitCursor = busy;
             searchButton.Enabled = !busy;
             resetButton.Enabled = !busy;
-            exportButton.Enabled = !busy;
+            exportButton.Enabled = !busy && currentRows.Count > 0; // nothing to export without entries
         }
     }
 }

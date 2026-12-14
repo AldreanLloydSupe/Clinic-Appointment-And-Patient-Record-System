@@ -1,4 +1,15 @@
+-- ClinicDB schema (MySQL) - FRESH INSTALL ONLY.
+-- WARNING: this script DROPS the ClinicDB database and recreates it empty.
+--          All patients, appointments, invoices and accounts in it are lost.
+--          To update an existing database without losing data, run ClinicDB_upgrade.sql instead.
+--
+-- New PC:     ClinicDB.sql  ->  ClinicDB_seed.sql
+-- Existing:   ClinicDB_upgrade.sql   (safe to run any number of times)
+-- Reset data: ClinicDB_cleanup.sql   (back up first)
+
 DROP DATABASE IF EXISTS ClinicDB;
+
+SET NAMES utf8mb4;
 
 CREATE DATABASE ClinicDB;
 
@@ -111,6 +122,8 @@ CREATE TABLE Appointment (
     CancellationReason VARCHAR(300),
     ArrivalTime DATETIME,
     CreatedAt DATETIME,
+    -- Note from the front desk to the patient when it proposes a new time (status 'Awaiting Patient').
+    ClinicMessage VARCHAR(300) NULL,
 
     FOREIGN KEY (PatientId) REFERENCES Patient(PatientId),
     FOREIGN KEY (ProviderId) REFERENCES Provider(ProviderId),
@@ -180,7 +193,7 @@ CREATE TABLE Invoice (
     FOREIGN KEY (PatientId) REFERENCES Patient(PatientId),
     FOREIGN KEY (AppointmentId) REFERENCES Appointment(AppointmentId),
     FOREIGN KEY (CreatedByUserId) REFERENCES UserAccount(UserId),
-    FOREIGN KEY (VoidedByUserId) REFERENCES UserAccount(UserId)
+    CONSTRAINT invoice_voided_by_fk FOREIGN KEY (VoidedByUserId) REFERENCES UserAccount(UserId)
 ) ENGINE=InnoDB;
 
 CREATE TABLE InvoiceItem (
@@ -223,6 +236,19 @@ CREATE TABLE ClinicSetting (
     SettingValue VARCHAR(200)
 ) ENGINE=InnoDB;
 
+-- Patient numbers (P-YYYY-NNNN) are assigned by the application when a patient is created and are
+-- permanent: they are printed on prescriptions, certificates and receipts.
+DELIMITER $$
+CREATE TRIGGER patient_number_locked BEFORE UPDATE ON Patient
+FOR EACH ROW
+BEGIN
+    -- Binary comparison: even a change of letter case counts as editing the number.
+    IF NOT (CAST(NEW.PatientNumber AS BINARY) <=> CAST(OLD.PatientNumber AS BINARY)) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Patient numbers cannot be changed.';
+    END IF;
+END$$
+DELIMITER ;
+
 INSERT INTO Role (RoleName) VALUES
 ('Admin'),
 ('Patient'),
@@ -236,10 +262,5 @@ INSERT INTO AppointmentStatus (StatusName) VALUES
 ('In Progress'),
 ('Completed'),
 ('Cancelled'),
-('No Show');
-
-SHOW TABLES;
-
-SELECT * FROM Role;
-
-SELECT * FROM AppointmentStatus;
+('No Show'),
+('Awaiting Patient');

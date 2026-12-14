@@ -60,7 +60,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
         private TextBox providerNameTextBox;
         private TextBox loginAccountTextBox;
         private TextBox specialtyTextBox;
-        private TextBox phoneTextBox;
+        private PhoneInput phoneTextBox;
         private CheckBox providerActiveCheckBox;
 
         protected override void Dispose(bool disposing)
@@ -120,7 +120,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             loginAccountLabel = new Label();
             loginAccountTextBox = new TextBox();
             phoneLabel = new Label();
-            phoneTextBox = new TextBox();
+            phoneTextBox = new PhoneInput();
             statusLabel = new Label();
             providerActiveCheckBox = new CheckBox();
             saveProfileButton = new Button();
@@ -730,7 +730,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             phoneTextBox.Font = new Font("Segoe UI", 9F);
             phoneTextBox.Location = new Point(462, 97);
             phoneTextBox.Margin = new Padding(9, 4, 0, 4);
-            phoneTextBox.MaxLength = 20;
             phoneTextBox.Name = "phoneTextBox";
             phoneTextBox.Size = new Size(188, 27);
             phoneTextBox.TabIndex = 8;

@@ -15,7 +15,27 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
         private const string ProviderRole = "Provider";
 
         private readonly IFormNavigation navigation;
-        private AdminUserRow? editingAccount;
+        private AdminUserRow? editingAccountValue;
+        private bool isBusy;
+
+        /// <summary>The account in the editor (null while adding a new one); setting it updates which buttons apply.</summary>
+        private AdminUserRow? editingAccount
+        {
+            get => editingAccountValue;
+            set
+            {
+                editingAccountValue = value;
+                UpdateAccountActions();
+            }
+        }
+
+        /// <summary>Reset password and Delete need an existing account; nobody can delete the account they are signed in with.</summary>
+        private void UpdateAccountActions()
+        {
+            var account = editingAccountValue;
+            resetPasswordButton.Enabled = !isBusy && account != null;
+            deactivateButton.Enabled = !isBusy && account != null && !IsSignedInAccount(account);
+        }
         private bool suppressSelectionChanged;
 
         public adminUsers()
@@ -45,6 +65,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             cancelButton.Click += CancelButton_Click;
 
             Load += AdminUsers_Load;
+            UpdateAccountActions(); // nothing selected yet
         }
 
         private async void AdminUsers_Load(object? sender, EventArgs e)
@@ -221,7 +242,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             }
             userRoleComboBox.SelectedItem = account.Role;
             emailTextBox.Text = account.Email;
-            phoneTextBox.Text = account.Phone;
+            phoneTextBox.Value = account.Phone;
             accountActiveCheckBox.Checked = account.IsActive;
             passwordTextBox.Clear();
             passwordTextBox.PlaceholderText = "Leave blank to keep current";
@@ -406,14 +427,18 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             string lastName = lastNameTextBox.Text.Trim();
             string? role = userRoleComboBox.SelectedItem?.ToString();
             string email = emailTextBox.Text.Trim();
-            string phone = phoneTextBox.Text.Trim();
+            string phone = phoneTextBox.Value;
             string password = passwordTextBox.Text;
             bool isActive = accountActiveCheckBox.Checked;
             var account = editingAccount;
 
-            if (username.Length == 0 || firstName.Length == 0 || lastName.Length == 0 || string.IsNullOrEmpty(role))
+            if (new RequiredFields()
+                .Check(username.Length == 0, "Username", usernameTextBox)
+                .Check(firstName.Length == 0, "First name", firstNameTextBox)
+                .Check(lastName.Length == 0, "Last name", lastNameTextBox)
+                .Check(string.IsNullOrEmpty(role), "Role", userRoleComboBox)
+                .ShowIfMissing(this, "Required information", MessageBoxIcon.Warning))
             {
-                ShowValidation("Enter a username, first name, last name, and role.");
                 return;
             }
 
@@ -435,9 +460,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
                 return;
             }
 
-            if (phone.Length > 20)
+            if (!phoneTextBox.IsEmpty && !phoneTextBox.IsValid)
             {
-                ShowValidation("The phone number must be at most 20 characters.");
+                ShowValidation(PhoneInput.InvalidMobileMessage + " Or leave it blank.");
+                phoneTextBox.Focus();
                 return;
             }
 
@@ -466,7 +492,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             }
 
             // Leave the Password box empty to let the new user create their own password at first login.
-            var input = new AdminUserInput(username, firstName, lastName, role, email, phone, isActive, password.Length > 0 ? password : null);
+            var input = new AdminUserInput(username, firstName, lastName, role!, email, phone, isActive, password.Length > 0 ? password : null);
 
             SetBusy(true);
             try
@@ -544,11 +570,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
         private void SetBusy(bool busy)
         {
             UseWaitCursor = busy;
+            isBusy = busy;
             addUserButton.Enabled = !busy;
-            resetPasswordButton.Enabled = !busy;
-            deactivateButton.Enabled = !busy;
             saveChangesButton.Enabled = !busy;
             cancelButton.Enabled = !busy;
+            UpdateAccountActions();
         }
 
         private static void ShowValidation(string message, string title = "Required information")

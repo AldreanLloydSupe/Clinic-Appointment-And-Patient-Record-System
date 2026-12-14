@@ -69,7 +69,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Provider
             try
             {
                 var today = DateTime.Today;
-                var appointments = (await ProviderData.GetAppointmentsAsync(providerId, today, today.AddDays(1)))
+                var appointments = (await ProviderData.GetVisibleAppointmentsAsync(providerId, today, today.AddDays(1)))
                     .Where(a => a.Status is not "Cancelled")
                     .OrderBy(a => a.Start)
                     .ToList();

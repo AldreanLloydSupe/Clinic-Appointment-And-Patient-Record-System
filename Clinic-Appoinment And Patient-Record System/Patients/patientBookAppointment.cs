@@ -69,8 +69,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
                 }
 
                 optionsLoaded = true;
-                if (providerComboBox.Items.Count > 0) providerComboBox.SelectedIndex = 0;
-                if (appointmentTypeComboBox.Items.Count > 0) appointmentTypeComboBox.SelectedIndex = 0;
+                // Provider and type start unselected; the patient picks them before free times are shown.
                 await LoadSlotsAsync();
             }
             catch (Exception ex)
@@ -221,10 +220,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
         {
             reasonTextBox.Clear();
             ResetDateRange();
-            if (providerComboBox.Items.Count > 0) providerComboBox.SelectedIndex = 0;
-            if (appointmentTypeComboBox.Items.Count > 0) appointmentTypeComboBox.SelectedIndex = 0;
+            // Back to the blank state the page opens with (nothing pre-selected).
+            providerComboBox.SelectedIndex = -1;
+            appointmentTypeComboBox.SelectedIndex = -1;
             statusLabel.Text = "Choose a provider, type and date, then pick a free time on the right.";
-            await LoadProviderHoursAsync(); // also moves the date to the doctor's next working day
+            await LoadSlotsAsync(); // shows "Choose a provider and an appointment type." and no times
         }
 
         private async void RequestAppointmentButton_Click(object? sender, EventArgs e)
@@ -234,18 +234,18 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
                 return;
             }
 
-            if (providerComboBox.SelectedItem is not ReceptionData.ProviderItem provider ||
-                appointmentTypeComboBox.SelectedItem is not ReceptionData.TypeItem type)
+            if (new RequiredFields()
+                .Check(providerComboBox.SelectedItem is not ReceptionData.ProviderItem, "Provider", providerComboBox)
+                .Check(appointmentTypeComboBox.SelectedItem is not ReceptionData.TypeItem, "Appointment type", appointmentTypeComboBox)
+                .Check(selectedSlot is null, "Time (pick one of the free times on the right)", slotsFlowPanel)
+                .ShowIfMissing(this, "Appointment details required"))
             {
-                MessageBox.Show(this, "Select a provider and an appointment type.", "Appointment details required", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
-            if (selectedSlot is not DateTime start)
-            {
-                MessageBox.Show(this, "Select one of the free times on the right.", "Appointment time required", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
+            var provider = (ReceptionData.ProviderItem)providerComboBox.SelectedItem!;
+            var type = (ReceptionData.TypeItem)appointmentTypeComboBox.SelectedItem!;
+            DateTime start = selectedSlot!.Value;
 
             if (MessageBox.Show(
                     this,

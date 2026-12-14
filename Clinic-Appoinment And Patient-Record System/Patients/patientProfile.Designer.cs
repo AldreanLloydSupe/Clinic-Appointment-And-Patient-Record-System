@@ -24,13 +24,13 @@
         private Label dateOfBirthLabel;
         private DateTimePicker dateOfBirthPicker;
         private Label phoneLabel;
-        private TextBox phoneTextBox;
+        private PhoneInput phoneTextBox;
         private Label emailLabel;
         private TextBox emailTextBox;
         private Label emergencyContactLabel;
         private TextBox emergencyContactTextBox;
         private Label emergencyPhoneLabel;
-        private TextBox emergencyPhoneTextBox;
+        private PhoneInput emergencyPhoneTextBox;
         private CheckBox consentCheckBox;
         private Label medicalTitleLabel;
         private Label allergiesLabel;
@@ -76,13 +76,13 @@
             dateOfBirthLabel = new Label();
             dateOfBirthPicker = new DateTimePicker();
             phoneLabel = new Label();
-            phoneTextBox = new TextBox();
+            phoneTextBox = new PhoneInput();
             emailLabel = new Label();
             emailTextBox = new TextBox();
             emergencyContactLabel = new Label();
             emergencyContactTextBox = new TextBox();
             emergencyPhoneLabel = new Label();
-            emergencyPhoneTextBox = new TextBox();
+            emergencyPhoneTextBox = new PhoneInput();
             consentCheckBox = new CheckBox();
             medicalTitleLabel = new Label();
             allergiesLabel = new Label();
@@ -381,7 +381,6 @@
             // phoneTextBox
             //
             phoneTextBox.Location = new Point(185, 220);
-            phoneTextBox.MaxLength = 20;
             phoneTextBox.Name = "phoneTextBox";
             phoneTextBox.Size = new Size(260, 27);
             phoneTextBox.TabIndex = 10;
@@ -437,7 +436,6 @@
             // emergencyPhoneTextBox
             //
             emergencyPhoneTextBox.Location = new Point(185, 346);
-            emergencyPhoneTextBox.MaxLength = 20;
             emergencyPhoneTextBox.Name = "emergencyPhoneTextBox";
             emergencyPhoneTextBox.Size = new Size(260, 27);
             emergencyPhoneTextBox.TabIndex = 16;

@@ -40,7 +40,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
         private Label addressLabel;
         private TextBox addressTextBox;
         private Label clinicPhoneLabel;
-        private TextBox clinicPhoneTextBox;
+        private PhoneInput clinicPhoneTextBox;
         private Label clinicEmailLabel;
         private TextBox clinicEmailTextBox;
         private Label openingTimeLabel;
@@ -115,7 +115,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             addressLabel = new Label();
             addressTextBox = new TextBox();
             clinicPhoneLabel = new Label();
-            clinicPhoneTextBox = new TextBox();
+            clinicPhoneTextBox = new PhoneInput();
             clinicEmailLabel = new Label();
             clinicEmailTextBox = new TextBox();
             openingTimeLabel = new Label();
@@ -507,7 +507,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             //
             clinicPhoneTextBox.Font = new Font("Segoe UI", 9F);
             clinicPhoneTextBox.Location = new Point(300, 140);
-            clinicPhoneTextBox.MaxLength = 20;
+            clinicPhoneTextBox.AllowLandline = true;
             clinicPhoneTextBox.Name = "clinicPhoneTextBox";
             clinicPhoneTextBox.Size = new Size(220, 27);
             clinicPhoneTextBox.TabIndex = 5;

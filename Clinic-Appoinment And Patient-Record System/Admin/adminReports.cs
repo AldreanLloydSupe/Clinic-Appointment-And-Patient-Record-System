@@ -51,6 +51,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             runButton.Click += RunButton_Click;
             exportCsvButton.Click += ExportCsvButton_Click;
             exportPdfButton.Click += ExportPdfButton_Click;
+            exportCsvButton.Enabled = false; // until a report has been run
+            exportPdfButton.Enabled = false;
             Load += AdminReports_Load;
         }
 
@@ -297,8 +299,9 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
         {
             UseWaitCursor = busy;
             runButton.Enabled = !busy;
-            exportCsvButton.Enabled = !busy;
-            exportPdfButton.Enabled = !busy;
+            // Nothing to export until a report has been run.
+            exportCsvButton.Enabled = !busy && reportLoaded;
+            exportPdfButton.Enabled = !busy && reportLoaded;
         }
 
         private static void ShowLoadError(Exception ex)

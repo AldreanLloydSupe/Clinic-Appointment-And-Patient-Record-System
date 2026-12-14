@@ -16,6 +16,22 @@ public sealed class MySqlPatientRepository : IPatientRepository
 
     public async Task<int> CreateAsync(NewPatient patient, CancellationToken cancellationToken = default)
     {
+        // Retried when it collides with another registration at the same moment (see PatientNumbers).
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await CreateOnceAsync(patient, cancellationToken);
+            }
+            catch (MySqlException ex) when (attempt < PatientNumbers.MaxAttempts && PatientNumbers.IsRetryable(ex))
+            {
+                await Task.Delay(50 * attempt, cancellationToken);
+            }
+        }
+    }
+
+    private async Task<int> CreateOnceAsync(NewPatient patient, CancellationToken cancellationToken)
+    {
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
@@ -50,10 +66,11 @@ public sealed class MySqlPatientRepository : IPatientRepository
                  @emergency_contact_name, @emergency_contact_phone, 1);
             """;
 
+        var patientNumber = await PatientNumbers.NextAsync(connection, transaction, cancellationToken);
         int patientId;
         await using (var patientCommand = new MySqlCommand(patientSql, connection, (MySqlTransaction)transaction))
         {
-            patientCommand.Parameters.AddWithValue("@patient_number", patient.PatientCode);
+            patientCommand.Parameters.AddWithValue("@patient_number", patientNumber);
             patientCommand.Parameters.AddWithValue("@user_id", userId);
             patientCommand.Parameters.AddWithValue("@first_name", patient.FirstName);
             patientCommand.Parameters.AddWithValue("@last_name", patient.LastName);

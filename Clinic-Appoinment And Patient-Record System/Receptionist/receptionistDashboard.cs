@@ -56,6 +56,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             checkInButton.Click += async (_, _) => await SetSelectedAppointmentStatusAsync("Checked In");
             noShowButton.Click += async (_, _) => await SetSelectedAppointmentStatusAsync("No Show");
             refreshButton.Click += async (_, _) => await LoadDashboardAsync();
+            alertPanel.Click += (_, _) => OpenPendingRequests();
+            alertLabel.Click += (_, _) => OpenPendingRequests();
 
             Load += async (_, _) => await LoadDashboardAsync();
             // Refresh whenever the dashboard is shown again after visiting another receptionist page.
@@ -109,6 +111,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 }
             };
             checkoutGrid.CellDoubleClick += (_, e) => { if (e.RowIndex >= 0) OpenCheckout(); };
+            checkoutGrid.SelectionChanged += (_, _) => UpdateCheckoutAction();
+            scheduleGrid.SelectionChanged += (_, _) => UpdateScheduleActions();
 
             checkoutButton.FlatAppearance.BorderSize = 0;
             checkoutButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
@@ -135,7 +139,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
 
         private void FillCheckout(List<ReceptionData.CheckoutItem> visits)
         {
-            int? selectedId = (checkoutGrid.CurrentRow?.Tag as ReceptionData.CheckoutItem)?.AppointmentId;
+            int? selectedId = checkoutGrid.SelectedRows.Count > 0 ? (checkoutGrid.CurrentRow?.Tag as ReceptionData.CheckoutItem)?.AppointmentId : null;
             checkoutGrid.Rows.Clear();
             foreach (var visit in visits)
             {
@@ -153,10 +157,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             if (selectedId is null || checkoutGrid.CurrentRow?.Tag is not ReceptionData.CheckoutItem)
             {
                 checkoutGrid.ClearSelection();
+                checkoutGrid.CurrentCell = null;
             }
 
             checkoutTitleLabel.Text = visits.Count == 0 ? "Ready for checkout" : $"Ready for checkout ({visits.Count})";
-            checkoutButton.Enabled = visits.Count > 0;
+            UpdateCheckoutAction();
         }
 
         /// <summary>
@@ -259,7 +264,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             {
                 dateLabel.Text = DateTime.Now.ToString("dddd, MMMM d, yyyy\nh:mm tt");
                 var today = DateTime.Today;
-                var selectedId = scheduleGrid.CurrentRow?.Tag as int?;
+                var selectedId = scheduleGrid.SelectedRows.Count > 0 ? scheduleGrid.CurrentRow?.Tag as int? : null;
 
                 var appointments = await ReceptionData.GetAppointmentsAsync(today, today.AddDays(1));
                 var providers = await ReceptionData.GetActiveProvidersAsync();
@@ -297,6 +302,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
         private void FillSchedule(List<ReceptionData.AppointmentItem> appointments, int? selectedId)
         {
             scheduleGrid.Rows.Clear();
+            bool reselected = false;
             foreach (var appointment in appointments)
             {
                 var index = scheduleGrid.Rows.Add(
@@ -309,11 +315,38 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 if (appointment.Id == selectedId)
                 {
                     scheduleGrid.CurrentCell = scheduleGrid.Rows[index].Cells[0];
+                    reselected = true;
                 }
             }
 
+            // Nothing selected unless the user picked a row, so Check In / No-Show start grey.
+            if (!reselected)
+            {
+                scheduleGrid.ClearSelection();
+                scheduleGrid.CurrentCell = null;
+            }
+
             ApplyStatusColors(scheduleGrid);
+            UpdateScheduleActions();
         }
+
+        private bool statusBusy;
+
+        /// <summary>Status text of the schedule row the user selected, or null.</summary>
+        private string? SelectedScheduleStatus =>
+            scheduleGrid.SelectedRows.Count > 0 && scheduleGrid.CurrentRow?.Tag is int
+                ? scheduleGrid.CurrentRow.Cells[4].Value?.ToString()
+                : null;
+
+        private void UpdateScheduleActions()
+        {
+            string status = SelectedScheduleStatus ?? string.Empty;
+            checkInButton.Enabled = !statusBusy && status == "Confirmed";
+            noShowButton.Enabled = !statusBusy && status is "Requested" or "Confirmed" or "Awaiting Patient";
+        }
+
+        private void UpdateCheckoutAction() =>
+            checkoutButton.Enabled = checkoutGrid.SelectedRows.Count > 0 && checkoutGrid.CurrentRow?.Tag is ReceptionData.CheckoutItem;
 
         private void FillProviderQueue(List<ReceptionData.AppointmentItem> appointments, List<ReceptionData.ProviderItem> providers)
         {
@@ -356,7 +389,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             var messages = new List<string>();
             if (requested > 0)
             {
-                messages.Add($"{requested} requested appointment(s) need confirmation.");
+                messages.Add($"{requested} requested appointment(s) need confirmation - click here to review.");
             }
             if (late > 0)
             {
@@ -368,26 +401,55 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             alertLabel.Text = messages.Count > 0
                 ? "▲ " + string.Join("   ", messages)
                 : "No appointments need attention right now.";
+
+            // Clicking the alert opens the Appointments page on the list of requests to confirm.
+            hasPendingRequests = requested > 0;
+            alertPanel.Cursor = alertLabel.Cursor = hasPendingRequests ? Cursors.Hand : Cursors.Default;
+        }
+
+        private bool hasPendingRequests;
+
+        private void OpenPendingRequests()
+        {
+            if (!hasPendingRequests)
+            {
+                return;
+            }
+
+            receptionistAppointments.OpenWithPendingRequests = true;
+            navigation.ShowPage<receptionistAppointments>();
         }
 
         private async Task SetSelectedAppointmentStatusAsync(string status)
         {
-            if (scheduleGrid.CurrentRow?.Tag is not int appointmentId)
+            if (SelectedScheduleStatus is null || scheduleGrid.CurrentRow?.Tag is not int appointmentId)
             {
                 MessageBox.Show("Select an appointment in today's schedule first.", "No appointment selected", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
-            var currentStatus = scheduleGrid.CurrentRow.Cells[4].Value?.ToString() ?? string.Empty;
-            if (currentStatus is not ("Requested" or "Confirmed"))
+            var currentStatus = SelectedScheduleStatus;
+            if (status == "Checked In" && currentStatus != "Confirmed")
+            {
+                string why = currentStatus switch
+                {
+                    "Requested" => "Confirm the appointment on the Appointments page before checking the patient in.",
+                    "Awaiting Patient" => "The patient has not accepted the new time yet. Once they accept it, confirm it on the Appointments page, then check them in.",
+                    _ => $"Only Confirmed appointments can be checked in. This appointment is {currentStatus}."
+                };
+                MessageBox.Show(why, "Check in", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (currentStatus is not ("Requested" or "Confirmed" or "Awaiting Patient"))
             {
                 MessageBox.Show($"Only Requested or Confirmed appointments can be marked as {status}. This appointment is {currentStatus}.", "Status not changed", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
             // Prevent double submission while the status change is being saved.
-            checkInButton.Enabled = false;
-            noShowButton.Enabled = false;
+            statusBusy = true;
+            UpdateScheduleActions();
             try
             {
                 await ReceptionData.ChangeStatusAsync(appointmentId, status);
@@ -403,8 +465,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             }
             finally
             {
-                checkInButton.Enabled = true;
-                noShowButton.Enabled = true;
+                statusBusy = false;
+                UpdateScheduleActions();
             }
 
             await LoadDashboardAsync();
@@ -421,6 +483,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                         "Completed" => Color.FromArgb(48, 125, 62),
                         "In Progress" => Color.FromArgb(112, 47, 145),
                         "Requested" => Color.FromArgb(218, 145, 0),
+                        "Awaiting Patient" => StatusColors.AwaitingPatient,
                         "Confirmed" or "Checked In" => Color.FromArgb(0, 130, 120),
                         "Cancelled" or "No Show" => Color.FromArgb(190, 43, 43),
                         _ => Color.Empty

@@ -60,7 +60,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
         private TextBox lastNameTextBox;
         private ComboBox userRoleComboBox;
         private TextBox emailTextBox;
-        private TextBox phoneTextBox;
+        private PhoneInput phoneTextBox;
         private TextBox passwordTextBox;
         private CheckBox accountActiveCheckBox;
 
@@ -129,7 +129,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             emailLabel = new Label();
             emailTextBox = new TextBox();
             phoneLabel = new Label();
-            phoneTextBox = new TextBox();
+            phoneTextBox = new PhoneInput();
             passwordLabel = new Label();
             passwordTextBox = new TextBox();
             accountActiveCheckBox = new CheckBox();
@@ -861,7 +861,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             phoneTextBox.Font = new Font("Segoe UI", 9F);
             phoneTextBox.Location = new Point(137, 241);
             phoneTextBox.Margin = new Padding(9, 4, 0, 4);
-            phoneTextBox.MaxLength = 20;
             phoneTextBox.Name = "phoneTextBox";
             phoneTextBox.Size = new Size(244, 27);
             phoneTextBox.TabIndex = 12;

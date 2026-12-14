@@ -19,10 +19,28 @@ public static class PatientPortalData
 {
     /// <summary>Statuses a patient may still cancel or reschedule.</summary>
     public static bool IsChangeable(ReceptionData.AppointmentItem appointment) =>
-        appointment.Status is "Requested" or "Confirmed" && appointment.Start > DateTime.Now;
+        appointment.Status is "Requested" or "Confirmed" or "Awaiting Patient" && appointment.Start > DateTime.Now;
 
     public static bool IsUpcoming(ReceptionData.AppointmentItem appointment) =>
-        appointment.Start >= DateTime.Now && appointment.Status is "Requested" or "Confirmed" or "Checked In" or "In Progress";
+        appointment.Start >= DateTime.Now && appointment.Status is "Requested" or "Confirmed" or "Awaiting Patient" or "Checked In" or "In Progress";
+
+    /// <summary>The clinic proposed a new time for this appointment and is waiting for the patient's answer.</summary>
+    public static bool IsAwaitingPatient(ReceptionData.AppointmentItem appointment) =>
+        appointment.Status == "Awaiting Patient" && appointment.Start > DateTime.Now;
+
+    /// <summary>Accepts the new time the clinic proposed; the clinic then confirms the appointment.</summary>
+    public static async Task AcceptProposedTimeAsync(int patientId, int appointmentId)
+    {
+        var appointment = (await GetAppointmentsAsync(patientId)).FirstOrDefault(a => a.Id == appointmentId)
+            ?? throw new InvalidOperationException("This appointment was not found in your account.");
+
+        if (!IsAwaitingPatient(appointment))
+        {
+            throw new InvalidOperationException($"This appointment is {appointment.Status.ToLowerInvariant()}, so there is no new time to accept.");
+        }
+
+        await ReceptionData.AcceptProposedTimeAsync(appointmentId);
+    }
 
     public static Task<List<ReceptionData.AppointmentItem>> GetAppointmentsAsync(int patientId) =>
         ReceptionData.GetAppointmentsAsync(patientId: patientId);

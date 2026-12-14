@@ -157,6 +157,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
                 Controls.AddRange(new Control[] { header, dateLabel, datePicker, slotsLabel, slotsList, infoLabel, saveButton, cancelButton });
                 AcceptButton = saveButton;
                 CancelButton = cancelButton;
+                ButtonStyles.GreyWhenDisabled(this);
             }
 
             private async Task LoadSlotsAsync()
