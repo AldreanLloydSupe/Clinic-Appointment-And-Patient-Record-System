@@ -1,5 +1,7 @@
-using System.Windows.Forms;
+using System;
 using System.Collections.Generic;
+using System.Drawing;
+using System.Windows.Forms;
 
 namespace Clinic_Appoinment_And_Patient_Record_System
 {
@@ -22,6 +24,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System
 
         public void ShowPage<TForm>() where TForm : Form, new()
         {
+            // Remember where the current page is so the next page opens in the same place and size
+            // (pages of the same area share one window position instead of jumping around).
+            var placement = CapturePlacement(owner);
+
             if (owner != root && !owner.IsDisposed)
             {
                 activePages.Remove(GetAreaKey(owner));
@@ -36,10 +42,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System
             }
 
             root.Hide();
-            var destination = new TForm
-            {
-                StartPosition = FormStartPosition.CenterScreen
-            };
+            var destination = new TForm();
+            ApplyPlacement(destination, placement, sameArea: GetAreaKey(owner) == GetAreaKey(destination));
             activePages[areaKey] = destination;
             destination.FormClosed += (_, _) =>
             {
@@ -59,6 +63,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System
 
         public void ReturnToRoot()
         {
+            if (owner != root && !owner.IsDisposed && root != owner)
+            {
+                ApplyPlacement(root, CapturePlacement(owner), sameArea: true);
+            }
+
             if (owner != root && !owner.IsDisposed)
             {
                 activePages.Remove(GetAreaKey(owner));
@@ -67,6 +76,64 @@ namespace Clinic_Appoinment_And_Patient_Record_System
 
             root.Show();
             root.Activate();
+        }
+
+        private sealed record Placement(Rectangle Bounds, FormWindowState State, bool Visible);
+
+        private static Placement CapturePlacement(Form form) =>
+            new(form.WindowState == FormWindowState.Normal ? form.Bounds : form.RestoreBounds,
+                form.WindowState,
+                form.Visible && !form.IsDisposed);
+
+        /// <summary>
+        /// Opens <paramref name="form"/> where the previous page was. Pages of another area (e.g. login to a
+        /// dashboard) keep their own size and are centred on the previous window instead.
+        /// </summary>
+        private static void ApplyPlacement(Form form, Placement placement, bool sameArea)
+        {
+            if (!placement.Visible || placement.State == FormWindowState.Minimized)
+            {
+                form.StartPosition = FormStartPosition.CenterScreen;
+                return;
+            }
+
+            form.StartPosition = FormStartPosition.Manual;
+            var screen = Screen.FromRectangle(placement.Bounds).WorkingArea;
+
+            if (sameArea)
+            {
+                if (form.WindowState != FormWindowState.Normal)
+                {
+                    form.WindowState = FormWindowState.Normal;
+                }
+
+                var size = new Size(
+                    Math.Max(placement.Bounds.Width, form.MinimumSize.Width),
+                    Math.Max(placement.Bounds.Height, form.MinimumSize.Height));
+                form.Bounds = Fit(new Rectangle(placement.Bounds.Location, size), screen);
+                if (placement.State == FormWindowState.Maximized)
+                {
+                    form.WindowState = FormWindowState.Maximized;
+                }
+                return;
+            }
+
+            var centred = new Rectangle(
+                placement.Bounds.Left + (placement.Bounds.Width - form.Width) / 2,
+                placement.Bounds.Top + (placement.Bounds.Height - form.Height) / 2,
+                form.Width,
+                form.Height);
+            form.Bounds = Fit(centred, screen);
+        }
+
+        /// <summary>Keeps a window inside the screen's working area (above the taskbar).</summary>
+        private static Rectangle Fit(Rectangle bounds, Rectangle screen)
+        {
+            int width = Math.Min(bounds.Width, screen.Width);
+            int height = Math.Min(bounds.Height, screen.Height);
+            int left = Math.Clamp(bounds.Left, screen.Left, screen.Right - width);
+            int top = Math.Clamp(bounds.Top, screen.Top, screen.Bottom - height);
+            return new Rectangle(left, top, width, height);
         }
 
         private static Form ResolveRoot(Form form)

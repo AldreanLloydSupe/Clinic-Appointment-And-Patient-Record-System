@@ -1,4 +1,4 @@
-namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
+﻿namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
 {
     partial class receptionistPatients
     {
@@ -26,19 +26,19 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
         private Label patientNumberLabel;
         private TextBox patientNumberBox;
         private Label dateOfBirthLabel;
-        private TextBox dateOfBirthBox;
+        private DateTimePicker dateOfBirthPicker;
         private Label firstNameLabel;
         private TextBox firstNameBox;
         private Label lastNameLabel;
         private TextBox lastNameBox;
         private Label phoneLabel;
-        private TextBox phoneBox;
+        private PhoneInput phoneBox;
         private Label emailLabel;
         private TextBox emailBox;
         private Label emergencyContactLabel;
         private TextBox emergencyContactBox;
         private Label emergencyPhoneLabel;
-        private TextBox emergencyPhoneBox;
+        private PhoneInput emergencyPhoneBox;
         private Label allergiesLabel;
         private TextBox allergiesBox;
         private Label medicalHistoryLabel;
@@ -76,7 +76,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
             sidebarPanel = new Panel();
             clinicNameLabel = new Label();
-            flowLayoutPanel1 = new FlowLayoutPanel();
+            navigationPanel = new FlowLayoutPanel();
             dashboardButton = new Button();
             patientsButton = new Button();
             appointmentsButton = new Button();
@@ -105,19 +105,19 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             medicalHistoryLabel = new Label();
             allergiesBox = new TextBox();
             allergiesLabel = new Label();
-            emergencyPhoneBox = new TextBox();
+            emergencyPhoneBox = new PhoneInput();
             emergencyPhoneLabel = new Label();
             emergencyContactBox = new TextBox();
             emergencyContactLabel = new Label();
             emailBox = new TextBox();
             emailLabel = new Label();
-            phoneBox = new TextBox();
+            phoneBox = new PhoneInput();
             phoneLabel = new Label();
             lastNameBox = new TextBox();
             lastNameLabel = new Label();
             firstNameBox = new TextBox();
             firstNameLabel = new Label();
-            dateOfBirthBox = new TextBox();
+            dateOfBirthPicker = new DateTimePicker();
             dateOfBirthLabel = new Label();
             patientNumberBox = new TextBox();
             patientNumberLabel = new Label();
@@ -136,7 +136,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             dateLabel = new Label();
             titleLabel = new Label();
             sidebarPanel.SuspendLayout();
-            flowLayoutPanel1.SuspendLayout();
+            navigationPanel.SuspendLayout();
             mainPanel.SuspendLayout();
             contentPanel.SuspendLayout();
             historyPanel.SuspendLayout();
@@ -151,7 +151,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             // 
             sidebarPanel.BackColor = Color.FromArgb(25, 63, 96);
             sidebarPanel.Controls.Add(clinicNameLabel);
-            sidebarPanel.Controls.Add(flowLayoutPanel1);
+            sidebarPanel.Controls.Add(navigationPanel);
             sidebarPanel.Controls.Add(logoutButton);
             sidebarPanel.Controls.Add(userLabel);
             sidebarPanel.Dock = DockStyle.Left;
@@ -173,18 +173,18 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             clinicNameLabel.TabIndex = 9;
             clinicNameLabel.Text = "Front Desk";
             // 
-            // flowLayoutPanel1
+            // navigationPanel
             // 
-            flowLayoutPanel1.Controls.Add(dashboardButton);
-            flowLayoutPanel1.Controls.Add(patientsButton);
-            flowLayoutPanel1.Controls.Add(appointmentsButton);
-            flowLayoutPanel1.Controls.Add(billingButton);
-            flowLayoutPanel1.FlowDirection = FlowDirection.TopDown;
-            flowLayoutPanel1.Location = new Point(0, 81);
-            flowLayoutPanel1.Name = "flowLayoutPanel1";
-            flowLayoutPanel1.Size = new Size(216, 342);
-            flowLayoutPanel1.TabIndex = 8;
-            flowLayoutPanel1.WrapContents = false;
+            navigationPanel.Controls.Add(dashboardButton);
+            navigationPanel.Controls.Add(patientsButton);
+            navigationPanel.Controls.Add(appointmentsButton);
+            navigationPanel.Controls.Add(billingButton);
+            navigationPanel.FlowDirection = FlowDirection.TopDown;
+            navigationPanel.Location = new Point(0, 81);
+            navigationPanel.Name = "navigationPanel";
+            navigationPanel.Size = new Size(216, 342);
+            navigationPanel.TabIndex = 8;
+            navigationPanel.WrapContents = false;
             // 
             // dashboardButton
             // 
@@ -193,7 +193,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             dashboardButton.FlatStyle = FlatStyle.Flat;
             dashboardButton.Font = new Font("Segoe UI", 10F);
             dashboardButton.ForeColor = Color.White;
-            dashboardButton.Location = new Point(3, 3);
+            dashboardButton.Location = new Point(0, 3);
+            dashboardButton.Margin = new Padding(0, 3, 0, 3);
             dashboardButton.Name = "dashboardButton";
             dashboardButton.Padding = new Padding(21, 0, 0, 0);
             dashboardButton.Size = new Size(216, 48);
@@ -209,10 +210,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             patientsButton.FlatStyle = FlatStyle.Flat;
             patientsButton.Font = new Font("Segoe UI", 10F);
             patientsButton.ForeColor = Color.White;
-            patientsButton.Location = new Point(3, 57);
+            patientsButton.Location = new Point(0, 57);
+            patientsButton.Margin = new Padding(0, 3, 0, 3);
             patientsButton.Name = "patientsButton";
             patientsButton.Padding = new Padding(21, 0, 0, 0);
-            patientsButton.Size = new Size(216, 50);
+            patientsButton.Size = new Size(216, 48);
             patientsButton.TabIndex = 4;
             patientsButton.Text = "Patients";
             patientsButton.TextAlign = ContentAlignment.MiddleLeft;
@@ -225,7 +227,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             appointmentsButton.FlatStyle = FlatStyle.Flat;
             appointmentsButton.Font = new Font("Segoe UI", 10F);
             appointmentsButton.ForeColor = Color.White;
-            appointmentsButton.Location = new Point(3, 113);
+            appointmentsButton.Location = new Point(0, 113);
+            appointmentsButton.Margin = new Padding(0, 3, 0, 3);
             appointmentsButton.Name = "appointmentsButton";
             appointmentsButton.Padding = new Padding(21, 0, 0, 0);
             appointmentsButton.Size = new Size(216, 48);
@@ -241,7 +244,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             billingButton.FlatStyle = FlatStyle.Flat;
             billingButton.Font = new Font("Segoe UI", 10F);
             billingButton.ForeColor = Color.White;
-            billingButton.Location = new Point(3, 167);
+            billingButton.Location = new Point(0, 167);
+            billingButton.Margin = new Padding(0, 3, 0, 3);
             billingButton.Name = "billingButton";
             billingButton.Padding = new Padding(21, 0, 0, 0);
             billingButton.Size = new Size(216, 48);
@@ -274,7 +278,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             userLabel.Name = "userLabel";
             userLabel.Size = new Size(176, 40);
             userLabel.TabIndex = 5;
-            userLabel.Text = "Maria Santos\nReceptionist";
+            userLabel.Text = "Receptionist";
             // 
             // mainPanel
             // 
@@ -301,7 +305,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             // 
             // historyPanel
             // 
-            historyPanel.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            historyPanel.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             historyPanel.BackColor = Color.White;
             historyPanel.BorderStyle = BorderStyle.FixedSingle;
             historyPanel.Controls.Add(historyGrid);
@@ -399,7 +403,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             historyTitleLabel.Name = "historyTitleLabel";
             historyTitleLabel.Size = new Size(580, 30);
             historyTitleLabel.TabIndex = 0;
-            historyTitleLabel.Text = "Appointment history (clinical notes are hidden for the Receptionist role)";
+            historyTitleLabel.Text = "Appointment history";
             historyTitleLabel.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // profilePanel
@@ -430,7 +434,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             profilePanel.Controls.Add(lastNameLabel);
             profilePanel.Controls.Add(firstNameBox);
             profilePanel.Controls.Add(firstNameLabel);
-            profilePanel.Controls.Add(dateOfBirthBox);
+            profilePanel.Controls.Add(dateOfBirthPicker);
             profilePanel.Controls.Add(dateOfBirthLabel);
             profilePanel.Controls.Add(patientNumberBox);
             profilePanel.Controls.Add(patientNumberLabel);
@@ -445,6 +449,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             markInactiveButton.FlatStyle = FlatStyle.Flat;
             markInactiveButton.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             markInactiveButton.Location = new Point(262, 376);
+            markInactiveButton.BackColor = Color.White;
+            markInactiveButton.FlatAppearance.BorderColor = Color.FromArgb(190, 43, 43);
+            markInactiveButton.ForeColor = Color.FromArgb(190, 43, 43);
+            markInactiveButton.UseVisualStyleBackColor = false;
             markInactiveButton.Name = "markInactiveButton";
             markInactiveButton.Size = new Size(120, 34);
             markInactiveButton.TabIndex = 0;
@@ -455,6 +463,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             newPatientButton.FlatStyle = FlatStyle.Flat;
             newPatientButton.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             newPatientButton.Location = new Point(142, 376);
+            newPatientButton.BackColor = Color.White;
+            newPatientButton.FlatAppearance.BorderColor = Color.FromArgb(200, 210, 222);
+            newPatientButton.ForeColor = Color.FromArgb(0, 95, 90);
+            newPatientButton.UseVisualStyleBackColor = false;
             newPatientButton.Name = "newPatientButton";
             newPatientButton.Size = new Size(112, 34);
             newPatientButton.TabIndex = 1;
@@ -551,7 +563,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             // 
             // emergencyPhoneBox
             // 
-            emergencyPhoneBox.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            emergencyPhoneBox.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             emergencyPhoneBox.Location = new Point(444, 149);
             emergencyPhoneBox.Name = "emergencyPhoneBox";
             emergencyPhoneBox.Size = new Size(182, 27);
@@ -559,7 +571,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             // 
             // emergencyPhoneLabel
             // 
-            emergencyPhoneLabel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            emergencyPhoneLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             emergencyPhoneLabel.ForeColor = Color.FromArgb(113, 122, 129);
             emergencyPhoneLabel.Location = new Point(340, 142);
             emergencyPhoneLabel.Name = "emergencyPhoneLabel";
@@ -587,7 +599,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             // 
             // emailBox
             // 
-            emailBox.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            emailBox.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             emailBox.Location = new Point(436, 115);
             emailBox.Name = "emailBox";
             emailBox.Size = new Size(190, 27);
@@ -595,7 +607,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             // 
             // emailLabel
             // 
-            emailLabel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            emailLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             emailLabel.ForeColor = Color.FromArgb(113, 122, 129);
             emailLabel.Location = new Point(340, 115);
             emailLabel.Name = "emailLabel";
@@ -623,7 +635,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             // 
             // lastNameBox
             // 
-            lastNameBox.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            lastNameBox.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             lastNameBox.Location = new Point(436, 81);
             lastNameBox.Name = "lastNameBox";
             lastNameBox.Size = new Size(190, 27);
@@ -631,7 +643,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             // 
             // lastNameLabel
             // 
-            lastNameLabel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            lastNameLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             lastNameLabel.ForeColor = Color.FromArgb(113, 122, 129);
             lastNameLabel.Location = new Point(339, 81);
             lastNameLabel.Name = "lastNameLabel";
@@ -657,17 +669,19 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             firstNameLabel.Text = "First name *";
             firstNameLabel.TextAlign = ContentAlignment.MiddleLeft;
             // 
-            // dateOfBirthBox
+            // dateOfBirthPicker
             // 
-            dateOfBirthBox.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            dateOfBirthBox.Location = new Point(436, 48);
-            dateOfBirthBox.Name = "dateOfBirthBox";
-            dateOfBirthBox.Size = new Size(190, 27);
-            dateOfBirthBox.TabIndex = 23;
+            dateOfBirthPicker.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+            dateOfBirthPicker.CustomFormat = "MMMM d, yyyy";
+            dateOfBirthPicker.Format = DateTimePickerFormat.Custom;
+            dateOfBirthPicker.Location = new Point(436, 48);
+            dateOfBirthPicker.Name = "dateOfBirthPicker";
+            dateOfBirthPicker.Size = new Size(190, 27);
+            dateOfBirthPicker.TabIndex = 23;
             // 
             // dateOfBirthLabel
             // 
-            dateOfBirthLabel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            dateOfBirthLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left;
             dateOfBirthLabel.ForeColor = Color.FromArgb(113, 122, 129);
             dateOfBirthLabel.Location = new Point(339, 48);
             dateOfBirthLabel.Name = "dateOfBirthLabel";
@@ -678,11 +692,13 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             // 
             // patientNumberBox
             // 
+            patientNumberBox.BackColor = Color.FromArgb(241, 243, 246);
             patientNumberBox.Location = new Point(128, 48);
             patientNumberBox.Name = "patientNumberBox";
             patientNumberBox.ReadOnly = true;
             patientNumberBox.Size = new Size(182, 27);
             patientNumberBox.TabIndex = 25;
+            patientNumberBox.TabStop = false;
             // 
             // patientNumberLabel
             // 
@@ -804,6 +820,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             // searchBox
             // 
             searchBox.Location = new Point(70, 47);
+            searchBox.PlaceholderText = "Name, number or phone";
             searchBox.Name = "searchBox";
             searchBox.Size = new Size(215, 27);
             searchBox.TabIndex = 2;
@@ -826,7 +843,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             searchTitleLabel.Name = "searchTitleLabel";
             searchTitleLabel.Size = new Size(374, 32);
             searchTitleLabel.TabIndex = 0;
-            searchTitleLabel.Text = "Find a patient (name, number or phone)";
+            searchTitleLabel.Text = "Find a patient";
             searchTitleLabel.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // headerPanel
@@ -872,9 +889,9 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             MinimumSize = new Size(1200, 700);
             Name = "receptionistPatients";
             StartPosition = FormStartPosition.CenterScreen;
-            Text = "Receptionist Patients";
+            Text = "Family Care Clinic | Patients";
             sidebarPanel.ResumeLayout(false);
-            flowLayoutPanel1.ResumeLayout(false);
+            navigationPanel.ResumeLayout(false);
             mainPanel.ResumeLayout(false);
             contentPanel.ResumeLayout(false);
             historyPanel.ResumeLayout(false);
@@ -888,7 +905,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             ResumeLayout(false);
         }
 
-        private FlowLayoutPanel flowLayoutPanel1;
+        private FlowLayoutPanel navigationPanel;
         private Button dashboardButton;
         private Button patientsButton;
         private Button appointmentsButton;

@@ -3,21 +3,31 @@
     partial class Signup
     {
         private System.Windows.Forms.Label titleBar;
+        private System.Windows.Forms.Panel bodyPanel;
         private System.Windows.Forms.Panel registrationPanel;
         private System.Windows.Forms.Label headingLabel;
+        private System.Windows.Forms.Label personalSectionLabel;
+        private System.Windows.Forms.Label accountSectionLabel;
         private System.Windows.Forms.Label firstNameLabel;
         private System.Windows.Forms.Label lastNameLabel;
+        private System.Windows.Forms.Label dateOfBirthLabel;
         private System.Windows.Forms.Label contactNumberLabel;
+        private System.Windows.Forms.Label emergencyContactNameLabel;
+        private System.Windows.Forms.Label emergencyContactPhoneLabel;
         private System.Windows.Forms.Label usernameLabel;
         private System.Windows.Forms.Label passwordLabel;
         private System.Windows.Forms.Label confirmPasswordLabel;
         private System.Windows.Forms.Label profileNoteLabel;
         private System.Windows.Forms.TextBox firstNameTextBox;
         private System.Windows.Forms.TextBox lastNameTextBox;
-        private System.Windows.Forms.TextBox contactNumberTextBox;
+        private System.Windows.Forms.DateTimePicker dateOfBirthPicker;
+        private PhoneInput contactNumberTextBox;
+        private System.Windows.Forms.TextBox emergencyContactNameTextBox;
+        private PhoneInput emergencyContactPhoneTextBox;
         private System.Windows.Forms.TextBox usernameTextBox;
         private System.Windows.Forms.TextBox passwordTextBox;
         private System.Windows.Forms.TextBox confirmPasswordTextBox;
+        private System.Windows.Forms.CheckBox showPasswordCheckBox;
         private System.Windows.Forms.Button registerButton;
         private System.Windows.Forms.Button backToLoginButton;
 
@@ -48,218 +58,352 @@
         private void InitializeComponent()
         {
             titleBar = new Label();
+            bodyPanel = new Panel();
             registrationPanel = new Panel();
-            backToLoginButton = new Button();
-            registerButton = new Button();
-            profileNoteLabel = new Label();
-            confirmPasswordTextBox = new TextBox();
-            passwordTextBox = new TextBox();
-            usernameTextBox = new TextBox();
-            contactNumberTextBox = new TextBox();
-            firstNameTextBox = new TextBox();
-            lastNameTextBox = new TextBox();
-            confirmPasswordLabel = new Label();
-            passwordLabel = new Label();
-            usernameLabel = new Label();
-            contactNumberLabel = new Label();
-            firstNameLabel = new Label();
-            lastNameLabel = new Label();
             headingLabel = new Label();
+            personalSectionLabel = new Label();
+            firstNameLabel = new Label();
+            firstNameTextBox = new TextBox();
+            lastNameLabel = new Label();
+            lastNameTextBox = new TextBox();
+            dateOfBirthLabel = new Label();
+            dateOfBirthPicker = new DateTimePicker();
+            contactNumberLabel = new Label();
+            contactNumberTextBox = new PhoneInput();
+            emergencyContactNameLabel = new Label();
+            emergencyContactNameTextBox = new TextBox();
+            emergencyContactPhoneLabel = new Label();
+            emergencyContactPhoneTextBox = new PhoneInput();
+            accountSectionLabel = new Label();
+            usernameLabel = new Label();
+            usernameTextBox = new TextBox();
+            passwordLabel = new Label();
+            passwordTextBox = new TextBox();
+            confirmPasswordLabel = new Label();
+            confirmPasswordTextBox = new TextBox();
+            showPasswordCheckBox = new CheckBox();
+            profileNoteLabel = new Label();
+            registerButton = new Button();
+            backToLoginButton = new Button();
+            bodyPanel.SuspendLayout();
             registrationPanel.SuspendLayout();
             SuspendLayout();
-            // 
+            //
             // titleBar
-            // 
+            //
             titleBar.BackColor = Color.FromArgb(35, 83, 125);
             titleBar.Dock = DockStyle.Top;
-            titleBar.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            titleBar.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
             titleBar.ForeColor = Color.White;
             titleBar.Location = new Point(0, 0);
             titleBar.Name = "titleBar";
-            titleBar.Padding = new Padding(14, 0, 0, 0);
-            titleBar.Size = new Size(1093, 47);
-            titleBar.TabIndex = 0;
-            titleBar.Text = "Clinic System - Create Patient Account";
+            titleBar.Padding = new Padding(20, 0, 0, 0);
+            titleBar.Size = new Size(900, 56);
+            titleBar.TabIndex = 1;
+            titleBar.Text = "Family Care Clinic";
             titleBar.TextAlign = ContentAlignment.MiddleLeft;
-            // 
+            //
+            // bodyPanel
+            //
+            bodyPanel.AutoScroll = true;
+            bodyPanel.BackColor = Color.FromArgb(241, 243, 246);
+            bodyPanel.Controls.Add(registrationPanel);
+            bodyPanel.Dock = DockStyle.Fill;
+            bodyPanel.Location = new Point(0, 56);
+            bodyPanel.Name = "bodyPanel";
+            bodyPanel.Size = new Size(900, 544);
+            bodyPanel.TabIndex = 0;
+            //
             // registrationPanel
-            // 
+            //
+            registrationPanel.Anchor = AnchorStyles.Top;
             registrationPanel.BackColor = Color.White;
             registrationPanel.BorderStyle = BorderStyle.FixedSingle;
-            registrationPanel.Controls.Add(backToLoginButton);
-            registrationPanel.Controls.Add(registerButton);
-            registrationPanel.Controls.Add(profileNoteLabel);
-            registrationPanel.Controls.Add(confirmPasswordTextBox);
-            registrationPanel.Controls.Add(passwordTextBox);
-            registrationPanel.Controls.Add(usernameTextBox);
-            registrationPanel.Controls.Add(contactNumberTextBox);
-            registrationPanel.Controls.Add(lastNameTextBox);
-            registrationPanel.Controls.Add(firstNameTextBox);
-            registrationPanel.Controls.Add(confirmPasswordLabel);
-            registrationPanel.Controls.Add(passwordLabel);
-            registrationPanel.Controls.Add(usernameLabel);
-            registrationPanel.Controls.Add(contactNumberLabel);
-            registrationPanel.Controls.Add(lastNameLabel);
-            registrationPanel.Controls.Add(firstNameLabel);
             registrationPanel.Controls.Add(headingLabel);
-            registrationPanel.Location = new Point(311, 203);
-            registrationPanel.Margin = new Padding(3, 4, 3, 4);
+            registrationPanel.Controls.Add(personalSectionLabel);
+            registrationPanel.Controls.Add(firstNameLabel);
+            registrationPanel.Controls.Add(firstNameTextBox);
+            registrationPanel.Controls.Add(lastNameLabel);
+            registrationPanel.Controls.Add(lastNameTextBox);
+            registrationPanel.Controls.Add(dateOfBirthLabel);
+            registrationPanel.Controls.Add(dateOfBirthPicker);
+            registrationPanel.Controls.Add(contactNumberLabel);
+            registrationPanel.Controls.Add(contactNumberTextBox);
+            registrationPanel.Controls.Add(emergencyContactNameLabel);
+            registrationPanel.Controls.Add(emergencyContactNameTextBox);
+            registrationPanel.Controls.Add(emergencyContactPhoneLabel);
+            registrationPanel.Controls.Add(emergencyContactPhoneTextBox);
+            registrationPanel.Controls.Add(accountSectionLabel);
+            registrationPanel.Controls.Add(usernameLabel);
+            registrationPanel.Controls.Add(usernameTextBox);
+            registrationPanel.Controls.Add(passwordLabel);
+            registrationPanel.Controls.Add(passwordTextBox);
+            registrationPanel.Controls.Add(confirmPasswordLabel);
+            registrationPanel.Controls.Add(confirmPasswordTextBox);
+            registrationPanel.Controls.Add(showPasswordCheckBox);
+            registrationPanel.Controls.Add(profileNoteLabel);
+            registrationPanel.Controls.Add(registerButton);
+            registrationPanel.Controls.Add(backToLoginButton);
+            registrationPanel.Location = new Point(40, 14);
             registrationPanel.Name = "registrationPanel";
-            registrationPanel.Size = new Size(473, 442);
-            registrationPanel.TabIndex = 1;
-            // 
-            // backToLoginButton
-            // 
-            backToLoginButton.FlatStyle = FlatStyle.Flat;
-            backToLoginButton.ForeColor = Color.FromArgb(0, 55, 105);
-            backToLoginButton.Location = new Point(119, 374);
-            backToLoginButton.Margin = new Padding(3, 4, 3, 4);
-            backToLoginButton.Name = "backToLoginButton";
-            backToLoginButton.Size = new Size(125, 40);
-            backToLoginButton.TabIndex = 10;
-            backToLoginButton.Text = "Back to login";
-            backToLoginButton.UseVisualStyleBackColor = true;
-            // 
+            registrationPanel.Size = new Size(820, 516);
+            registrationPanel.TabIndex = 0;
+            //
+            // headingLabel
+            //
+            headingLabel.AutoSize = true;
+            headingLabel.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
+            headingLabel.ForeColor = Color.FromArgb(0, 55, 105);
+            headingLabel.Location = new Point(22, 12);
+            headingLabel.Name = "headingLabel";
+            headingLabel.Size = new Size(313, 37);
+            headingLabel.TabIndex = 0;
+            headingLabel.Text = "Create a patient account";
+            //
+            // personalSectionLabel
+            //
+            personalSectionLabel.AutoSize = true;
+            personalSectionLabel.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            personalSectionLabel.ForeColor = Color.FromArgb(96, 108, 122);
+            personalSectionLabel.Location = new Point(24, 62);
+            personalSectionLabel.Name = "personalSectionLabel";
+            personalSectionLabel.Size = new Size(152, 20);
+            personalSectionLabel.TabIndex = 1;
+            personalSectionLabel.Text = "PERSONAL DETAILS";
+            //
+            // firstNameLabel
+            //
+            firstNameLabel.AutoSize = true;
+            firstNameLabel.ForeColor = Color.FromArgb(0, 55, 105);
+            firstNameLabel.Location = new Point(24, 92);
+            firstNameLabel.Name = "firstNameLabel";
+            firstNameLabel.Size = new Size(87, 20);
+            firstNameLabel.TabIndex = 2;
+            firstNameLabel.Text = "First name *";
+            //
+            // firstNameTextBox
+            //
+            firstNameTextBox.Location = new Point(24, 114);
+            firstNameTextBox.MaxLength = 60;
+            firstNameTextBox.Name = "firstNameTextBox";
+            firstNameTextBox.Size = new Size(364, 27);
+            firstNameTextBox.TabIndex = 3;
+            //
+            // lastNameLabel
+            //
+            lastNameLabel.AutoSize = true;
+            lastNameLabel.ForeColor = Color.FromArgb(0, 55, 105);
+            lastNameLabel.Location = new Point(24, 150);
+            lastNameLabel.Name = "lastNameLabel";
+            lastNameLabel.Size = new Size(86, 20);
+            lastNameLabel.TabIndex = 4;
+            lastNameLabel.Text = "Last name *";
+            //
+            // lastNameTextBox
+            //
+            lastNameTextBox.Location = new Point(24, 172);
+            lastNameTextBox.MaxLength = 60;
+            lastNameTextBox.Name = "lastNameTextBox";
+            lastNameTextBox.Size = new Size(364, 27);
+            lastNameTextBox.TabIndex = 5;
+            //
+            // dateOfBirthLabel
+            //
+            dateOfBirthLabel.AutoSize = true;
+            dateOfBirthLabel.ForeColor = Color.FromArgb(0, 55, 105);
+            dateOfBirthLabel.Location = new Point(24, 208);
+            dateOfBirthLabel.Name = "dateOfBirthLabel";
+            dateOfBirthLabel.Size = new Size(102, 20);
+            dateOfBirthLabel.TabIndex = 6;
+            dateOfBirthLabel.Text = "Date of birth *";
+            //
+            // dateOfBirthPicker
+            //
+            dateOfBirthPicker.CustomFormat = "MMMM d, yyyy";
+            dateOfBirthPicker.Format = DateTimePickerFormat.Custom;
+            dateOfBirthPicker.Location = new Point(24, 230);
+            dateOfBirthPicker.Name = "dateOfBirthPicker";
+            dateOfBirthPicker.Size = new Size(364, 27);
+            dateOfBirthPicker.TabIndex = 7;
+            //
+            // contactNumberLabel
+            //
+            contactNumberLabel.AutoSize = true;
+            contactNumberLabel.ForeColor = Color.FromArgb(0, 55, 105);
+            contactNumberLabel.Location = new Point(24, 266);
+            contactNumberLabel.Name = "contactNumberLabel";
+            contactNumberLabel.Size = new Size(126, 20);
+            contactNumberLabel.TabIndex = 8;
+            contactNumberLabel.Text = "Contact number *";
+            //
+            // contactNumberTextBox
+            //
+            contactNumberTextBox.Location = new Point(24, 288);
+            contactNumberTextBox.Name = "contactNumberTextBox";
+            contactNumberTextBox.Size = new Size(364, 27);
+            contactNumberTextBox.TabIndex = 9;
+            //
+            // emergencyContactNameLabel
+            //
+            emergencyContactNameLabel.AutoSize = true;
+            emergencyContactNameLabel.ForeColor = Color.FromArgb(0, 55, 105);
+            emergencyContactNameLabel.Location = new Point(24, 324);
+            emergencyContactNameLabel.Name = "emergencyContactNameLabel";
+            emergencyContactNameLabel.Size = new Size(145, 20);
+            emergencyContactNameLabel.TabIndex = 10;
+            emergencyContactNameLabel.Text = "Emergency contact *";
+            //
+            // emergencyContactNameTextBox
+            //
+            emergencyContactNameTextBox.Location = new Point(24, 346);
+            emergencyContactNameTextBox.MaxLength = 100;
+            emergencyContactNameTextBox.Name = "emergencyContactNameTextBox";
+            emergencyContactNameTextBox.PlaceholderText = "Full name";
+            emergencyContactNameTextBox.Size = new Size(364, 27);
+            emergencyContactNameTextBox.TabIndex = 11;
+            //
+            // emergencyContactPhoneLabel
+            //
+            emergencyContactPhoneLabel.AutoSize = true;
+            emergencyContactPhoneLabel.ForeColor = Color.FromArgb(0, 55, 105);
+            emergencyContactPhoneLabel.Location = new Point(24, 382);
+            emergencyContactPhoneLabel.Name = "emergencyContactPhoneLabel";
+            emergencyContactPhoneLabel.Size = new Size(138, 20);
+            emergencyContactPhoneLabel.TabIndex = 12;
+            emergencyContactPhoneLabel.Text = "Emergency phone *";
+            //
+            // emergencyContactPhoneTextBox
+            //
+            emergencyContactPhoneTextBox.Location = new Point(24, 404);
+            emergencyContactPhoneTextBox.Name = "emergencyContactPhoneTextBox";
+            emergencyContactPhoneTextBox.Size = new Size(364, 27);
+            emergencyContactPhoneTextBox.TabIndex = 13;
+            //
+            // accountSectionLabel
+            //
+            accountSectionLabel.AutoSize = true;
+            accountSectionLabel.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            accountSectionLabel.ForeColor = Color.FromArgb(96, 108, 122);
+            accountSectionLabel.Location = new Point(428, 62);
+            accountSectionLabel.Name = "accountSectionLabel";
+            accountSectionLabel.Size = new Size(81, 20);
+            accountSectionLabel.TabIndex = 14;
+            accountSectionLabel.Text = "ACCOUNT";
+            //
+            // usernameLabel
+            //
+            usernameLabel.AutoSize = true;
+            usernameLabel.ForeColor = Color.FromArgb(0, 55, 105);
+            usernameLabel.Location = new Point(428, 92);
+            usernameLabel.Name = "usernameLabel";
+            usernameLabel.Size = new Size(56, 20);
+            usernameLabel.TabIndex = 15;
+            usernameLabel.Text = "Email *";
+            //
+            // usernameTextBox
+            //
+            usernameTextBox.Location = new Point(428, 114);
+            usernameTextBox.MaxLength = 100;
+            usernameTextBox.Name = "usernameTextBox";
+            usernameTextBox.PlaceholderText = "name@example.com";
+            usernameTextBox.Size = new Size(364, 27);
+            usernameTextBox.TabIndex = 16;
+            //
+            // passwordLabel
+            //
+            passwordLabel.AutoSize = true;
+            passwordLabel.ForeColor = Color.FromArgb(0, 55, 105);
+            passwordLabel.Location = new Point(428, 150);
+            passwordLabel.Name = "passwordLabel";
+            passwordLabel.Size = new Size(81, 20);
+            passwordLabel.TabIndex = 17;
+            passwordLabel.Text = "Password *";
+            //
+            // passwordTextBox
+            //
+            passwordTextBox.Location = new Point(428, 172);
+            passwordTextBox.MaxLength = 128;
+            passwordTextBox.Name = "passwordTextBox";
+            passwordTextBox.Size = new Size(364, 27);
+            passwordTextBox.TabIndex = 18;
+            passwordTextBox.UseSystemPasswordChar = true;
+            //
+            // confirmPasswordLabel
+            //
+            confirmPasswordLabel.AutoSize = true;
+            confirmPasswordLabel.ForeColor = Color.FromArgb(0, 55, 105);
+            confirmPasswordLabel.Location = new Point(428, 208);
+            confirmPasswordLabel.Name = "confirmPasswordLabel";
+            confirmPasswordLabel.Size = new Size(140, 20);
+            confirmPasswordLabel.TabIndex = 19;
+            confirmPasswordLabel.Text = "Confirm password *";
+            //
+            // confirmPasswordTextBox
+            //
+            confirmPasswordTextBox.Location = new Point(428, 230);
+            confirmPasswordTextBox.MaxLength = 128;
+            confirmPasswordTextBox.Name = "confirmPasswordTextBox";
+            confirmPasswordTextBox.Size = new Size(364, 27);
+            confirmPasswordTextBox.TabIndex = 20;
+            confirmPasswordTextBox.UseSystemPasswordChar = true;
+            //
+            // showPasswordCheckBox
+            //
+            showPasswordCheckBox.AutoSize = true;
+            showPasswordCheckBox.ForeColor = Color.FromArgb(53, 65, 77);
+            showPasswordCheckBox.Location = new Point(428, 266);
+            showPasswordCheckBox.Name = "showPasswordCheckBox";
+            showPasswordCheckBox.Size = new Size(141, 24);
+            showPasswordCheckBox.TabIndex = 21;
+            showPasswordCheckBox.Text = "Show passwords";
+            showPasswordCheckBox.UseVisualStyleBackColor = true;
+            //
+            // profileNoteLabel
+            //
+            profileNoteLabel.ForeColor = Color.FromArgb(96, 108, 122);
+            profileNoteLabel.Location = new Point(428, 306);
+            profileNoteLabel.Name = "profileNoteLabel";
+            profileNoteLabel.Size = new Size(364, 66);
+            profileNoteLabel.TabIndex = 22;
+            profileNoteLabel.Text = "Fields marked * are required. You sign in with your email address and the password you choose here.";
+            //
             // registerButton
-            // 
+            //
             registerButton.BackColor = Color.FromArgb(21, 78, 121);
+            registerButton.FlatAppearance.BorderSize = 0;
             registerButton.FlatStyle = FlatStyle.Flat;
+            registerButton.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
             registerButton.ForeColor = Color.White;
-            registerButton.Location = new Point(18, 374);
-            registerButton.Margin = new Padding(3, 4, 3, 4);
+            registerButton.Location = new Point(428, 452);
             registerButton.Name = "registerButton";
-            registerButton.Size = new Size(91, 40);
-            registerButton.TabIndex = 9;
-            registerButton.Text = "Register";
+            registerButton.Size = new Size(200, 44);
+            registerButton.TabIndex = 23;
+            registerButton.Text = "Create account";
             registerButton.UseVisualStyleBackColor = false;
             registerButton.Click += registerButton_Click;
-            // 
-            // profileNoteLabel
-            // 
-            profileNoteLabel.AutoSize = true;
-            profileNoteLabel.ForeColor = Color.FromArgb(0, 55, 105);
-            profileNoteLabel.Location = new Point(18, 344);
-            profileNoteLabel.Name = "profileNoteLabel";
-            profileNoteLabel.Size = new Size(334, 20);
-            profileNoteLabel.TabIndex = 8;
-            profileNoteLabel.Text = "You can add your other details later in My Profile.";
-            // 
-            // confirmPasswordTextBox
-            // 
-            confirmPasswordTextBox.Location = new Point(167, 289);
-            confirmPasswordTextBox.Margin = new Padding(3, 4, 3, 4);
-            confirmPasswordTextBox.Name = "confirmPasswordTextBox";
-            confirmPasswordTextBox.Size = new Size(285, 27);
-            confirmPasswordTextBox.TabIndex = 11;
-            confirmPasswordTextBox.UseSystemPasswordChar = true;
-            // 
-            // passwordTextBox
-            // 
-            passwordTextBox.Location = new Point(167, 244);
-            passwordTextBox.Margin = new Padding(3, 4, 3, 4);
-            passwordTextBox.Name = "passwordTextBox";
-            passwordTextBox.Size = new Size(285, 27);
-            passwordTextBox.TabIndex = 12;
-            passwordTextBox.UseSystemPasswordChar = true;
-            // 
-            // usernameTextBox
-            // 
-            usernameTextBox.Location = new Point(167, 198);
-            usernameTextBox.Margin = new Padding(3, 4, 3, 4);
-            usernameTextBox.Name = "usernameTextBox";
-            usernameTextBox.Size = new Size(285, 27);
-            usernameTextBox.TabIndex = 13;
-            // 
-            // contactNumberTextBox
-            // 
-            contactNumberTextBox.Location = new Point(167, 153);
-            contactNumberTextBox.Margin = new Padding(3, 4, 3, 4);
-            contactNumberTextBox.Name = "contactNumberTextBox";
-            contactNumberTextBox.Size = new Size(285, 27);
-            contactNumberTextBox.TabIndex = 14;
-            // 
-            // fullNameTextBox
-            // 
-            firstNameTextBox.Location = new Point(167, 63);
-            firstNameTextBox.Margin = new Padding(3, 4, 3, 4);
-            firstNameTextBox.Name = "firstNameTextBox";
-            firstNameTextBox.Size = new Size(285, 27);
-            firstNameTextBox.TabIndex = 15;
-            lastNameTextBox.Location = new Point(167, 108);
-            lastNameTextBox.Margin = new Padding(3, 4, 3, 4);
-            lastNameTextBox.Name = "lastNameTextBox";
-            lastNameTextBox.Size = new Size(285, 27);
-            lastNameTextBox.TabIndex = 16;
-            // 
-            // confirmPasswordLabel
-            // 
-            confirmPasswordLabel.AutoSize = true;
-            confirmPasswordLabel.Location = new Point(18, 298);
-            confirmPasswordLabel.Name = "confirmPasswordLabel";
-            confirmPasswordLabel.Size = new Size(129, 20);
-            confirmPasswordLabel.TabIndex = 16;
-            confirmPasswordLabel.Text = "Confirm password";
-            // 
-            // passwordLabel
-            // 
-            passwordLabel.AutoSize = true;
-            passwordLabel.Location = new Point(18, 253);
-            passwordLabel.Name = "passwordLabel";
-            passwordLabel.Size = new Size(70, 20);
-            passwordLabel.TabIndex = 17;
-            passwordLabel.Text = "Password";
-            // 
-            // usernameLabel
-            // 
-            usernameLabel.AutoSize = true;
-            usernameLabel.Location = new Point(18, 208);
-            usernameLabel.Name = "usernameLabel";
-            usernameLabel.Size = new Size(75, 20);
-            usernameLabel.TabIndex = 18;
-            usernameLabel.Text = "Username";
-            // 
-            // contactNumberLabel
-            // 
-            contactNumberLabel.AutoSize = true;
-            contactNumberLabel.Location = new Point(18, 163);
-            contactNumberLabel.Name = "contactNumberLabel";
-            contactNumberLabel.Size = new Size(115, 20);
-            contactNumberLabel.TabIndex = 19;
-            contactNumberLabel.Text = "Contact number";
-            // 
-            // fullNameLabel
-            // 
-            firstNameLabel.AutoSize = true;
-            firstNameLabel.Location = new Point(18, 72);
-            firstNameLabel.Name = "firstNameLabel";
-            firstNameLabel.Size = new Size(75, 20);
-            firstNameLabel.TabIndex = 20;
-            firstNameLabel.Text = "First name";
-            lastNameLabel.AutoSize = true;
-            lastNameLabel.Location = new Point(18, 117);
-            lastNameLabel.Name = "lastNameLabel";
-            lastNameLabel.Size = new Size(74, 20);
-            lastNameLabel.TabIndex = 21;
-            lastNameLabel.Text = "Last name";
-            // 
-            // headingLabel
-            // 
-            headingLabel.AutoSize = true;
-            headingLabel.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            headingLabel.ForeColor = Color.FromArgb(0, 55, 105);
-            headingLabel.Location = new Point(18, 24);
-            headingLabel.Name = "headingLabel";
-            headingLabel.Size = new Size(173, 20);
-            headingLabel.TabIndex = 0;
-            headingLabel.Text = "Register as new patient";
-            // 
+            //
+            // backToLoginButton
+            //
+            backToLoginButton.BackColor = Color.White;
+            backToLoginButton.FlatAppearance.BorderColor = Color.FromArgb(218, 225, 232);
+            backToLoginButton.FlatStyle = FlatStyle.Flat;
+            backToLoginButton.ForeColor = Color.FromArgb(0, 55, 105);
+            backToLoginButton.Location = new Point(636, 452);
+            backToLoginButton.Name = "backToLoginButton";
+            backToLoginButton.Size = new Size(156, 44);
+            backToLoginButton.TabIndex = 24;
+            backToLoginButton.Text = "Back to login";
+            backToLoginButton.UseVisualStyleBackColor = false;
+            //
             // Signup
-            // 
+            //
+            AcceptButton = registerButton;
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.FromArgb(241, 243, 246);
-            ClientSize = new Size(1093, 800);
-            Controls.Add(registrationPanel);
+            CancelButton = backToLoginButton;
+            ClientSize = new Size(900, 600);
+            Controls.Add(bodyPanel);
             Controls.Add(titleBar);
             Font = new Font("Segoe UI", 9F);
             FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -267,7 +411,8 @@
             MaximizeBox = false;
             Name = "Signup";
             StartPosition = FormStartPosition.CenterScreen;
-            Text = "Clinic System - Create Patient Account";
+            Text = "Family Care Clinic - Create Patient Account";
+            bodyPanel.ResumeLayout(false);
             registrationPanel.ResumeLayout(false);
             registrationPanel.PerformLayout();
             ResumeLayout(false);

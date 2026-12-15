@@ -1,9 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Text;
 using System.Windows.Forms;
 using Clinic_Appoinment_And_Patient_Record_System;
 
@@ -12,44 +7,122 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
     public partial class adminDashboard : Form
     {
         private readonly IFormNavigation navigation;
+        private bool isLoading;
 
         public adminDashboard()
         {
             InitializeComponent();
-            roleLabel.Text = UserSession.RoleDisplay("Administrator", "Administrator");
+            CloseConfirmation.AttachExit(this);
+            AdminUi.InitializePage(this, adminNameLabel, roleLabel, dateLabel);
             navigation = new FormNavigationService(this);
+
             dashboardButton.Click += DashboardButton_Click;
-            patientsButton.Click += PatientsButton_Click;
-            appointmentsButton.Click += AppointmentsButton_Click;
-            visitsButton.Click += VisitsButton_Click;
-            billingButton.Click += BillingButton_Click;
+            usersButton.Click += UsersButton_Click;
+            providersButton.Click += ProvidersButton_Click;
+            settingsButton.Click += SettingsButton_Click;
             reportsButton.Click += ReportsButton_Click;
+            accessLogButton.Click += AccessLogButton_Click;
             logoutButton.Click += LogoutButton_Click;
+            viewReportButton.Click += ReportsButton_Click;
+
+            // The dashboard is hidden while other admin pages are open and shown again afterwards,
+            // so refresh every time it becomes visible (this also covers the first Load).
+            VisibleChanged += async (_, _) =>
+            {
+                if (Visible)
+                {
+                    await LoadDashboardAsync();
+                }
+            };
         }
 
-        private void DashboardButton_Click(object? sender, EventArgs e)
+        private async System.Threading.Tasks.Task LoadDashboardAsync()
+        {
+            if (isLoading)
+            {
+                return;
+            }
+
+            isLoading = true;
+            UseWaitCursor = true;
+            try
+            {
+                DateTime today = DateTime.Today;
+                dateLabel.Text = DateTime.Now.ToString("dddd, MMMM d, yyyy\r\nh:mm tt");
+
+                var summary = await AdminData.GetDashboardSummaryAsync(today);
+                activeUsersCountLabel.Text = summary.ActiveUsers.ToString();
+                activeProvidersCountLabel.Text = summary.ActiveProviders.ToString();
+                registeredPatientsCountLabel.Text = summary.RegisteredPatients.ToString();
+                todaysAppointmentsCountLabel.Text = summary.TodaysAppointments.ToString();
+                alertLabel.Text = summary.PendingRequests switch
+                {
+                    0 => "ℹ No appointment requests are waiting for confirmation.",
+                    1 => "ℹ 1 appointment request is waiting for confirmation.",
+                    _ => $"ℹ {summary.PendingRequests} appointment requests are waiting for confirmation."
+                };
+
+                var providerRows = await AdminData.GetProviderStatusForDayAsync(today);
+                providerStatusGrid.Rows.Clear();
+                foreach (var row in providerRows)
+                {
+                    providerStatusGrid.Rows.Add(row.Provider, row.Confirmed, row.CheckedIn, row.InProgress, row.Completed, row.Cancelled, row.NoShow);
+                }
+
+                var activity = await AdminData.GetRecentActivityAsync(20);
+                recentActivityGrid.Rows.Clear();
+                foreach (var item in activity)
+                {
+                    recentActivityGrid.Rows.Add(FormatWhen(item.When), item.User, item.Action);
+                }
+            }
+            catch (Exception ex)
+            {
+                alertLabel.Text = "ℹ Dashboard data could not be loaded from the database.";
+                MessageBox.Show(
+                    $"The dashboard data could not be loaded.\n\n{ex.Message}",
+                    "Database unavailable",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+            }
+            finally
+            {
+                UseWaitCursor = false;
+                isLoading = false;
+            }
+        }
+
+        private static string FormatWhen(DateTime when)
+        {
+            if (when.Date == DateTime.Today)
+            {
+                return when.ToString("h:mm tt");
+            }
+
+            return when.Date == DateTime.Today.AddDays(-1)
+                ? $"Yesterday {when:h:mm tt}"
+                : when.ToString("MMM d, h:mm tt");
+        }
+
+        private async void DashboardButton_Click(object? sender, EventArgs e)
         {
             Activate();
+            await LoadDashboardAsync();
         }
 
-        private void PatientsButton_Click(object? sender, EventArgs e)
+        private void UsersButton_Click(object? sender, EventArgs e)
         {
-            navigation.ShowPage<patiendRecords>();
+            navigation.ShowPage<adminUsers>();
         }
 
-        private void AppointmentsButton_Click(object? sender, EventArgs e)
+        private void ProvidersButton_Click(object? sender, EventArgs e)
         {
-            navigation.ShowPage<adminAppointment>();
+            navigation.ShowPage<adminProviders>();
         }
 
-        private void VisitsButton_Click(object? sender, EventArgs e)
+        private void SettingsButton_Click(object? sender, EventArgs e)
         {
-            navigation.ShowPage<adminVisits>();
-        }
-
-        private void BillingButton_Click(object? sender, EventArgs e)
-        {
-            navigation.ShowPage<adminBilling>();
+            navigation.ShowPage<adminSettings>();
         }
 
         private void ReportsButton_Click(object? sender, EventArgs e)
@@ -57,18 +130,14 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             navigation.ShowPage<adminReports>();
         }
 
-        private void LogoutButton_Click(object? sender, EventArgs e)
+        private void AccessLogButton_Click(object? sender, EventArgs e)
         {
-            Close();
+            navigation.ShowPage<adminAccessLog>();
         }
 
-        private static void ShowUnavailableSection(string sectionName)
+        private void LogoutButton_Click(object? sender, EventArgs e)
         {
-            MessageBox.Show(
-                $"The {sectionName} section is not available yet.",
-                "Coming soon",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
+            AdminUi.LogOut(this);
         }
     }
 }

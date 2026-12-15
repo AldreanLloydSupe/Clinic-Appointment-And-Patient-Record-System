@@ -77,7 +77,7 @@
             DataGridViewCellStyle dataGridViewCellStyle14 = new DataGridViewCellStyle();
             DataGridViewCellStyle dataGridViewCellStyle15 = new DataGridViewCellStyle();
             sidebarPanel = new Panel();
-            flowLayoutPanel1 = new FlowLayoutPanel();
+            navigationPanel = new FlowLayoutPanel();
             dashboardButton = new Button();
             patientsButton = new Button();
             appointmentsButton = new Button();
@@ -130,10 +130,8 @@
             headerPanel = new Panel();
             titleLabel = new Label();
             dateLabel = new Label();
-            label1 = new Label();
-            button1 = new Button();
             sidebarPanel.SuspendLayout();
-            flowLayoutPanel1.SuspendLayout();
+            navigationPanel.SuspendLayout();
             mainPanel.SuspendLayout();
             contentPanel.SuspendLayout();
             bookingPanel.SuspendLayout();
@@ -146,9 +144,7 @@
             // sidebarPanel
             // 
             sidebarPanel.BackColor = Color.FromArgb(25, 63, 96);
-            sidebarPanel.Controls.Add(label1);
-            sidebarPanel.Controls.Add(button1);
-            sidebarPanel.Controls.Add(flowLayoutPanel1);
+            sidebarPanel.Controls.Add(navigationPanel);
             sidebarPanel.Controls.Add(clinicNameLabel);
             sidebarPanel.Controls.Add(userLabel);
             sidebarPanel.Controls.Add(logoutButton);
@@ -157,20 +153,19 @@
             sidebarPanel.Name = "sidebarPanel";
             sidebarPanel.Size = new Size(216, 731);
             sidebarPanel.TabIndex = 1;
-            sidebarPanel.Paint += sidebarPanel_Paint;
             // 
-            // flowLayoutPanel1
+            // navigationPanel
             // 
-            flowLayoutPanel1.Controls.Add(dashboardButton);
-            flowLayoutPanel1.Controls.Add(patientsButton);
-            flowLayoutPanel1.Controls.Add(appointmentsButton);
-            flowLayoutPanel1.Controls.Add(billingButton);
-            flowLayoutPanel1.FlowDirection = FlowDirection.TopDown;
-            flowLayoutPanel1.Location = new Point(0, 81);
-            flowLayoutPanel1.Name = "flowLayoutPanel1";
-            flowLayoutPanel1.Size = new Size(216, 342);
-            flowLayoutPanel1.TabIndex = 9;
-            flowLayoutPanel1.WrapContents = false;
+            navigationPanel.Controls.Add(dashboardButton);
+            navigationPanel.Controls.Add(patientsButton);
+            navigationPanel.Controls.Add(appointmentsButton);
+            navigationPanel.Controls.Add(billingButton);
+            navigationPanel.FlowDirection = FlowDirection.TopDown;
+            navigationPanel.Location = new Point(0, 81);
+            navigationPanel.Name = "navigationPanel";
+            navigationPanel.Size = new Size(216, 342);
+            navigationPanel.TabIndex = 9;
+            navigationPanel.WrapContents = false;
             // 
             // dashboardButton
             // 
@@ -179,7 +174,8 @@
             dashboardButton.FlatStyle = FlatStyle.Flat;
             dashboardButton.Font = new Font("Segoe UI", 10F);
             dashboardButton.ForeColor = Color.White;
-            dashboardButton.Location = new Point(3, 3);
+            dashboardButton.Location = new Point(0, 3);
+            dashboardButton.Margin = new Padding(0, 3, 0, 3);
             dashboardButton.Name = "dashboardButton";
             dashboardButton.Padding = new Padding(21, 0, 0, 0);
             dashboardButton.Size = new Size(216, 48);
@@ -195,10 +191,11 @@
             patientsButton.FlatStyle = FlatStyle.Flat;
             patientsButton.Font = new Font("Segoe UI", 10F);
             patientsButton.ForeColor = Color.White;
-            patientsButton.Location = new Point(3, 57);
+            patientsButton.Location = new Point(0, 57);
+            patientsButton.Margin = new Padding(0, 3, 0, 3);
             patientsButton.Name = "patientsButton";
             patientsButton.Padding = new Padding(21, 0, 0, 0);
-            patientsButton.Size = new Size(216, 50);
+            patientsButton.Size = new Size(216, 48);
             patientsButton.TabIndex = 4;
             patientsButton.Text = "Patients";
             patientsButton.TextAlign = ContentAlignment.MiddleLeft;
@@ -211,7 +208,8 @@
             appointmentsButton.FlatStyle = FlatStyle.Flat;
             appointmentsButton.Font = new Font("Segoe UI", 10F);
             appointmentsButton.ForeColor = Color.White;
-            appointmentsButton.Location = new Point(3, 113);
+            appointmentsButton.Location = new Point(0, 113);
+            appointmentsButton.Margin = new Padding(0, 3, 0, 3);
             appointmentsButton.Name = "appointmentsButton";
             appointmentsButton.Padding = new Padding(21, 0, 0, 0);
             appointmentsButton.Size = new Size(216, 48);
@@ -227,7 +225,8 @@
             billingButton.FlatStyle = FlatStyle.Flat;
             billingButton.Font = new Font("Segoe UI", 10F);
             billingButton.ForeColor = Color.White;
-            billingButton.Location = new Point(3, 167);
+            billingButton.Location = new Point(0, 167);
+            billingButton.Margin = new Padding(0, 3, 0, 3);
             billingButton.Name = "billingButton";
             billingButton.Padding = new Padding(21, 0, 0, 0);
             billingButton.Size = new Size(216, 48);
@@ -254,11 +253,11 @@
             userLabel.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             userLabel.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             userLabel.ForeColor = Color.White;
-            userLabel.Location = new Point(18, 1270);
+            userLabel.Location = new Point(18, 634);
             userLabel.Name = "userLabel";
             userLabel.Size = new Size(156, 38);
             userLabel.TabIndex = 5;
-            userLabel.Text = "Maria Santos\nReceptionist";
+            userLabel.Text = "Receptionist";
             // 
             // logoutButton
             // 
@@ -268,7 +267,7 @@
             logoutButton.FlatStyle = FlatStyle.Flat;
             logoutButton.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             logoutButton.ForeColor = Color.White;
-            logoutButton.Location = new Point(18, 1317);
+            logoutButton.Location = new Point(18, 681);
             logoutButton.Name = "logoutButton";
             logoutButton.Size = new Size(156, 32);
             logoutButton.TabIndex = 6;
@@ -401,7 +400,7 @@
             // 
             // appointmentDatePicker
             // 
-            appointmentDatePicker.CustomFormat = "dddd, MMMM d, yyyy";
+            appointmentDatePicker.CustomFormat = "ddd, MMM d, yyyy";
             appointmentDatePicker.Format = DateTimePickerFormat.Custom;
             appointmentDatePicker.Location = new Point(96, 143);
             appointmentDatePicker.Name = "appointmentDatePicker";
@@ -413,6 +412,10 @@
             findSlotsButton.FlatStyle = FlatStyle.Flat;
             findSlotsButton.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             findSlotsButton.Location = new Point(96, 176);
+            findSlotsButton.BackColor = Color.White;
+            findSlotsButton.FlatAppearance.BorderColor = Color.FromArgb(200, 210, 222);
+            findSlotsButton.ForeColor = Color.FromArgb(0, 95, 90);
+            findSlotsButton.UseVisualStyleBackColor = false;
             findSlotsButton.Name = "findSlotsButton";
             findSlotsButton.Size = new Size(137, 32);
             findSlotsButton.TabIndex = 9;
@@ -421,9 +424,9 @@
             // availableSlotsLabel
             // 
             availableSlotsLabel.ForeColor = Color.FromArgb(113, 122, 129);
-            availableSlotsLabel.Location = new Point(96, 225);
+            availableSlotsLabel.Location = new Point(14, 211);
             availableSlotsLabel.Name = "availableSlotsLabel";
-            availableSlotsLabel.Size = new Size(244, 22);
+            availableSlotsLabel.Size = new Size(326, 36);
             availableSlotsLabel.TabIndex = 10;
             availableSlotsLabel.Text = "26 free slot(s) for Dr. Ana Reyes - pick one:";
             availableSlotsLabel.TextAlign = ContentAlignment.MiddleLeft;
@@ -431,7 +434,7 @@
             // timeSlotLabel
             // 
             timeSlotLabel.ForeColor = Color.FromArgb(113, 122, 129);
-            timeSlotLabel.Location = new Point(14, 269);
+            timeSlotLabel.Location = new Point(14, 250);
             timeSlotLabel.Name = "timeSlotLabel";
             timeSlotLabel.Size = new Size(76, 38);
             timeSlotLabel.TabIndex = 11;
@@ -465,7 +468,7 @@
             timeSlotsGrid.RowTemplate.Height = 26;
             timeSlotsGrid.ScrollBars = ScrollBars.None;
             timeSlotsGrid.SelectionMode = DataGridViewSelectionMode.CellSelect;
-            timeSlotsGrid.Size = new Size(244, 110);
+            timeSlotsGrid.Size = new Size(244, 180);
             timeSlotsGrid.TabIndex = 12;
             // 
             // timeSlotColumn1
@@ -489,7 +492,7 @@
             // reasonLabel
             // 
             reasonLabel.ForeColor = Color.FromArgb(113, 122, 129);
-            reasonLabel.Location = new Point(14, 379);
+            reasonLabel.Location = new Point(14, 440);
             reasonLabel.Name = "reasonLabel";
             reasonLabel.Size = new Size(76, 25);
             reasonLabel.TabIndex = 13;
@@ -498,10 +501,10 @@
             // 
             // reasonTextBox
             // 
-            reasonTextBox.Location = new Point(96, 365);
+            reasonTextBox.Location = new Point(96, 437);
             reasonTextBox.Multiline = true;
             reasonTextBox.Name = "reasonTextBox";
-            reasonTextBox.Size = new Size(244, 57);
+            reasonTextBox.Size = new Size(244, 100);
             reasonTextBox.TabIndex = 14;
             // 
             // bookAppointmentButton
@@ -525,6 +528,10 @@
             clearButton.FlatStyle = FlatStyle.Flat;
             clearButton.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             clearButton.Location = new Point(162, 567);
+            clearButton.BackColor = Color.White;
+            clearButton.FlatAppearance.BorderColor = Color.FromArgb(200, 210, 222);
+            clearButton.ForeColor = Color.FromArgb(0, 95, 90);
+            clearButton.UseVisualStyleBackColor = false;
             clearButton.Name = "clearButton";
             clearButton.Size = new Size(69, 32);
             clearButton.TabIndex = 16;
@@ -566,7 +573,7 @@
             // 
             showLabel.Location = new Point(14, 42);
             showLabel.Name = "showLabel";
-            showLabel.Size = new Size(41, 25);
+            showLabel.Size = new Size(52, 25);
             showLabel.TabIndex = 1;
             showLabel.Text = "Show:";
             showLabel.TextAlign = ContentAlignment.MiddleLeft;
@@ -574,23 +581,23 @@
             // filterDatePicker
             // 
             filterDatePicker.Format = DateTimePickerFormat.Short;
-            filterDatePicker.Location = new Point(55, 42);
+            filterDatePicker.Location = new Point(68, 42);
             filterDatePicker.Name = "filterDatePicker";
-            filterDatePicker.Size = new Size(107, 27);
+            filterDatePicker.Size = new Size(130, 27);
             filterDatePicker.TabIndex = 2;
             // 
             // allDatesCheckBox
             // 
-            allDatesCheckBox.Location = new Point(170, 42);
+            allDatesCheckBox.Location = new Point(208, 42);
             allDatesCheckBox.Name = "allDatesCheckBox";
-            allDatesCheckBox.Size = new Size(75, 25);
+            allDatesCheckBox.Size = new Size(90, 25);
             allDatesCheckBox.TabIndex = 3;
             allDatesCheckBox.Text = "All dates";
             // 
             // providerFilterComboBox
             // 
             providerFilterComboBox.DropDownStyle = ComboBoxStyle.DropDownList;
-            providerFilterComboBox.Location = new Point(245, 42);
+            providerFilterComboBox.Location = new Point(306, 42);
             providerFilterComboBox.Name = "providerFilterComboBox";
             providerFilterComboBox.Size = new Size(166, 28);
             providerFilterComboBox.TabIndex = 4;
@@ -624,6 +631,7 @@
             dataGridViewCellStyle15.WrapMode = DataGridViewTriState.True;
             appointmentsGrid.DefaultCellStyle = dataGridViewCellStyle15;
             appointmentsGrid.EnableHeadersVisualStyles = false;
+            appointmentsGrid.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             appointmentsGrid.Location = new Point(14, 74);
             appointmentsGrid.MultiSelect = false;
             appointmentsGrid.Name = "appointmentsGrid";
@@ -631,7 +639,7 @@
             appointmentsGrid.RowHeadersWidth = 51;
             appointmentsGrid.RowTemplate.Height = 32;
             appointmentsGrid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            appointmentsGrid.Size = new Size(585, 295);
+            appointmentsGrid.Size = new Size(574, 483);
             appointmentsGrid.TabIndex = 5;
             // 
             // appointmentDateColumn
@@ -689,6 +697,10 @@
             confirmButton.FlatStyle = FlatStyle.Flat;
             confirmButton.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             confirmButton.Location = new Point(14, 567);
+            confirmButton.BackColor = Color.FromArgb(0, 145, 137);
+            confirmButton.FlatAppearance.BorderSize = 0;
+            confirmButton.ForeColor = Color.White;
+            confirmButton.UseVisualStyleBackColor = false;
             confirmButton.Name = "confirmButton";
             confirmButton.Size = new Size(76, 32);
             confirmButton.TabIndex = 6;
@@ -700,6 +712,10 @@
             rescheduleButton.FlatStyle = FlatStyle.Flat;
             rescheduleButton.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             rescheduleButton.Location = new Point(98, 567);
+            rescheduleButton.BackColor = Color.White;
+            rescheduleButton.FlatAppearance.BorderColor = Color.FromArgb(200, 210, 222);
+            rescheduleButton.ForeColor = Color.FromArgb(0, 95, 90);
+            rescheduleButton.UseVisualStyleBackColor = false;
             rescheduleButton.Name = "rescheduleButton";
             rescheduleButton.Size = new Size(98, 32);
             rescheduleButton.TabIndex = 7;
@@ -741,6 +757,10 @@
             viewHistoryButton.FlatStyle = FlatStyle.Flat;
             viewHistoryButton.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             viewHistoryButton.Location = new Point(402, 567);
+            viewHistoryButton.BackColor = Color.White;
+            viewHistoryButton.FlatAppearance.BorderColor = Color.FromArgb(200, 210, 222);
+            viewHistoryButton.ForeColor = Color.FromArgb(0, 95, 90);
+            viewHistoryButton.UseVisualStyleBackColor = false;
             viewHistoryButton.Name = "viewHistoryButton";
             viewHistoryButton.Size = new Size(103, 32);
             viewHistoryButton.TabIndex = 10;
@@ -770,40 +790,16 @@
             // 
             // dateLabel
             // 
-            dateLabel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            dateLabel.Dock = DockStyle.Right;
             dateLabel.Font = new Font("Segoe UI", 9F);
             dateLabel.ForeColor = Color.Gray;
             dateLabel.Location = new Point(1544, 0);
             dateLabel.Name = "dateLabel";
-            dateLabel.Size = new Size(231, 63);
+            dateLabel.Size = new Size(260, 63);
             dateLabel.TabIndex = 1;
             dateLabel.TextAlign = ContentAlignment.MiddleRight;
             // 
-            // label1
             // 
-            label1.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            label1.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            label1.ForeColor = Color.White;
-            label1.Location = new Point(18, 634);
-            label1.Name = "label1";
-            label1.Size = new Size(156, 38);
-            label1.TabIndex = 10;
-            label1.Text = "Maria Santos\nReceptionist";
-            // 
-            // button1
-            // 
-            button1.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            button1.BackColor = Color.FromArgb(47, 84, 121);
-            button1.FlatAppearance.BorderSize = 0;
-            button1.FlatStyle = FlatStyle.Flat;
-            button1.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            button1.ForeColor = Color.White;
-            button1.Location = new Point(18, 681);
-            button1.Name = "button1";
-            button1.Size = new Size(156, 32);
-            button1.TabIndex = 11;
-            button1.Text = "Log out";
-            button1.UseVisualStyleBackColor = false;
             // 
             // receptionistAppointments
             // 
@@ -816,9 +812,9 @@
             MinimumSize = new Size(1069, 669);
             Name = "receptionistAppointments";
             StartPosition = FormStartPosition.CenterScreen;
-            Text = "Appointments - Family Care Clinic";
+            Text = "Family Care Clinic | Appointments";
             sidebarPanel.ResumeLayout(false);
-            flowLayoutPanel1.ResumeLayout(false);
+            navigationPanel.ResumeLayout(false);
             mainPanel.ResumeLayout(false);
             contentPanel.ResumeLayout(false);
             bookingPanel.ResumeLayout(false);
@@ -832,13 +828,11 @@
 
         #endregion
 
-        private FlowLayoutPanel flowLayoutPanel1;
+        private FlowLayoutPanel navigationPanel;
         private Button dashboardButton;
         private Button patientsButton;
         private Button appointmentsButton;
         private Button billingButton;
         private Label clinicNameLabel;
-        private Label label1;
-        private Button button1;
     }
 }

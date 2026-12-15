@@ -1,7 +1,14 @@
+using System.Configuration;
+
 namespace Clinic_Appoinment_And_Patient_Record_System;
 
 public static class DatabaseSettings
 {
+    public static string MySqlConnectionString =>
+        ConfigurationManager.ConnectionStrings["ClinicDB"]?.ConnectionString
+        ?? throw new InvalidOperationException("The ClinicDB MySQL connection entry is missing from App.config.");
+
     public static string ConnectionString =>
-        "Server=127.0.0.1;Port=3306;Database=clinic_app;User ID=root;Password=;";
+        ConfigurationManager.ConnectionStrings["SQLServerConnection"]?.ConnectionString
+        ?? throw new InvalidOperationException("The SQLServerConnection entry is missing from App.config.");
 }
