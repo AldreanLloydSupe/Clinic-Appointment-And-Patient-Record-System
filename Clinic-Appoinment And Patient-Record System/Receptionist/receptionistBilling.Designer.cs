@@ -610,7 +610,7 @@
             paymentAmountLabel.Name = "paymentAmountLabel";
             paymentAmountLabel.Size = new Size(96, 25);
             paymentAmountLabel.TabIndex = 2;
-            paymentAmountLabel.Text = "Amount paid *";
+            paymentAmountLabel.Text = "Amount received *";
             paymentAmountLabel.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // paymentAmountTextBox

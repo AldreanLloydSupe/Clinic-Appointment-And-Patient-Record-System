@@ -125,7 +125,32 @@ public static class ReceptionData
     public const int InvoiceDescriptionMax = 200;
     public const int VoidReasonMax = 200;
 
-    public sealed record PaymentRow(DateTime? Date, decimal Amount, string Method, string ReceivedBy);
+    public sealed record PaymentRow(DateTime? Date, decimal Amount, string Method, string ReceivedBy, int PaymentId = 0)
+    {
+        public string Reference => PaymentReference(PaymentId);
+    }
+
+    /// <summary>Official receipt / reference number of a payment, e.g. "OR-000042" (derived from PaymentId).</summary>
+    public static string PaymentReference(int paymentId) => paymentId > 0 ? $"OR-{paymentId:D6}" : "-";
+
+    /// <summary>
+    /// Outcome of a payment: the bill before and after it, and the change to hand back when the patient gave
+    /// more than the balance (<see cref="AmountTendered"/> - <see cref="AmountPaid"/>; never stored as credit).
+    /// </summary>
+    public sealed record PaymentResult(
+        int PaymentId,
+        string InvoiceNumber,
+        DateTime PaymentDate,
+        string Method,
+        decimal OriginalTotal,
+        decimal PreviousBalance,
+        decimal AmountPaid,
+        decimal AmountTendered,
+        decimal NewBalance)
+    {
+        public decimal Change => Math.Max(0m, AmountTendered - AmountPaid);
+        public string Reference => PaymentReference(PaymentId);
+    }
 
     // ------------------------------------------------------------------ lookups
 
@@ -513,7 +538,7 @@ public static class ReceptionData
             SELECT COUNT(*)
             FROM appointment AS a
             INNER JOIN appointmentstatus AS s ON s.StatusId = a.StatusId
-            WHERE s.StatusName = 'Requested' AND a.StartDateTime >= @from_date;
+            WHERE s.StatusName IN ('Requested', 'Awaiting Patient') AND a.StartDateTime >= @from_date;
             """, ("@from_date", from)) ?? 0);
 
     /// <summary>Statuses that end an appointment; nothing can change them afterwards.</summary>
@@ -636,10 +661,11 @@ public static class ReceptionData
     public static bool CanProposeReschedule(string status) => status is "Requested" or "Confirmed" or "Awaiting Patient";
 
     /// <summary>
-    /// The front desk moves an appointment to a new time. When the patient can sign in, the appointment waits
-    /// for them to accept it ("Awaiting Patient", with <paramref name="message"/> shown to them); otherwise
-    /// (walk-in patient without a portal account) the new time is confirmed at once.
-    /// Returns the status the appointment now has.
+    /// The front desk moves an appointment to a new time. The new time is confirmed at once: the patient does not
+    /// have to accept it. For patients with an online account, <paramref name="message"/> is kept as an
+    /// information-only note from the clinic that they see in My Appointments.
+    /// Returns the status the appointment now has ("Confirmed").
+    /// (Older appointments may still be "Awaiting Patient"; the front desk can simply confirm them.)
     /// </summary>
     public static Task<string> ProposeRescheduleAsync(int appointmentId, DateTime newStart, string message) =>
         Db.InTransactionAsync(async (connection, transaction) =>
@@ -675,7 +701,7 @@ public static class ReceptionData
             if (!await IsSlotFreeAsync(providerId, newStart, duration, appointmentId))
                 throw new SlotTakenException($"{newStart:MMM d, h:mm tt} is no longer free. Please pick another time.");
 
-            string newStatus = hasPortal ? "Awaiting Patient" : "Confirmed";
+            const string newStatus = "Confirmed";
             string? note = hasPortal ? Truncate(NullIfEmpty(message), 300) : null;
             await using (var update = Db.Command(connection, """
                 UPDATE appointment AS a
@@ -698,27 +724,10 @@ public static class ReceptionData
             }
 
             await InsertHistoryAsync(connection, transaction, appointmentId,
-                hasPortal ? "New time proposed" : "Rescheduled",
+                "Rescheduled",
                 $"{oldStart:yyyy-MM-dd HH:mm} ({oldStatus})",
                 $"{newStart:yyyy-MM-dd HH:mm} ({newStatus})");
             return newStatus;
-        });
-
-    /// <summary>
-    /// The patient accepts the time the front desk proposed: the appointment goes back to "Requested"
-    /// so the front desk can confirm it.
-    /// </summary>
-    public static Task AcceptProposedTimeAsync(int appointmentId) =>
-        Db.InTransactionAsync(async (connection, transaction) =>
-        {
-            await ChangeStatusAsync(connection, transaction, appointmentId, "Requested");
-            await using (var clear = Db.Command(connection,
-                "UPDATE appointment SET ClinicMessage = NULL WHERE AppointmentId = @appointment_id;",
-                transaction, ("@appointment_id", appointmentId)))
-            {
-                await clear.ExecuteNonQueryAsync();
-            }
-            return true;
         });
 
     /// <summary>
@@ -775,6 +784,10 @@ public static class ReceptionData
                     : "Confirmed";
             }
 
+            // Patients may not book today or in the past (enforced here too, not only in the date picker).
+            if (status == "Requested")
+                EnsurePatientBookingDate(appointment.StartDateTime);
+
             long id;
             await using (var insert = Db.Command(connection, """
                 INSERT INTO appointment
@@ -809,8 +822,279 @@ public static class ReceptionData
             return appointmentId;
         });
 
+    /// <summary>
+    /// Patients book online from tomorrow onwards: today and past dates are never offered to them and are
+    /// refused when saving. (Staff can still book same-day walk-ins.)
+    /// </summary>
+    public static DateTime EarliestPatientBookingDate => DateTime.Today.AddDays(1);
+
+    /// <summary>Throws when a patient picks a time before <see cref="EarliestPatientBookingDate"/>.</summary>
+    public static void EnsurePatientBookingDate(DateTime start)
+    {
+        if (start.Date < EarliestPatientBookingDate)
+            throw new ArgumentException(
+                $"Appointments can only be booked from tomorrow ({EarliestPatientBookingDate:dddd, MMMM d, yyyy}) onwards. Please choose a later date.");
+    }
+
     /// <summary>The requested appointment time is no longer free.</summary>
     public sealed class SlotTakenException(string message) : Exception(message);
+
+    // ------------------------------------------------------------------ walk-ins
+
+    /// <summary>
+    /// Booking for a patient who is already at the front desk (today only). <see cref="IsNow"/>: the provider is free
+    /// right now and nobody is queued. Otherwise the patient waits behind <see cref="QueueCount"/> patients
+    /// (Checked In / In Progress) and is expected to start around <see cref="EstimatedStart"/>.
+    /// </summary>
+    public sealed record WalkInOption(bool IsNow, int QueueCount, DateTime EstimatedStart)
+    {
+        public string ButtonText => IsNow ? "Now" : $"Wait ({QueueCount} in queue)";
+    }
+
+    /// <summary>
+    /// The walk-in option for a provider right now, or null when walk-ins are not possible: outside working hours,
+    /// during the break or a time block, or when the queue already reaches the end of the current working period.
+    /// Walk-ins simply join the queue: the appointment type's length is not a limit, the patient only needs a start
+    /// time inside the working period.
+    /// </summary>
+    /// <param name="excludeAppointmentId">An appointment being moved into the queue (early check-in) that must not block itself.</param>
+    public static async Task<WalkInOption?> GetWalkInOptionAsync(int providerId, int excludeAppointmentId = 0)
+    {
+        var exact = DateTime.Now;
+        var now = new DateTime(exact.Year, exact.Month, exact.Day, exact.Hour, exact.Minute, 0);
+        if (now < exact)
+            now = now.AddMinutes(1); // rounded up to the minute
+
+        var (windows, busy) = await LoadProviderDayAsync(providerId, exact.Date, excludeAppointmentId);
+        var window = windows.FirstOrDefault(w => now >= w.Start && now < w.End);
+        if (window is null)
+            return null; // not working right now
+        if (window.HasBreak && now >= window.BreakStart && now < window.BreakEnd)
+            return null; // on break
+
+        var blocked = await Db.ScalarAsync("""
+            SELECT COUNT(*)
+            FROM providertimeblock
+            WHERE ProviderId = @provider_id AND StartDateTime <= @now AND EndDateTime > @now;
+            """, ("@provider_id", providerId), ("@now", now));
+        if (Convert.ToInt32(blocked) > 0)
+            return null; // blocked time (meeting, leave...)
+
+        var queue = (await Db.QueryAsync("""
+            SELECT COUNT(*) AS QueueCount,
+                   MAX(COALESCE(a.EndDateTime, DATE_ADD(a.StartDateTime, INTERVAL COALESCE(t.DurationMinutes, 30) MINUTE))) AS QueueEnd
+            FROM appointment AS a
+            INNER JOIN appointmentstatus AS s ON s.StatusId = a.StatusId
+            INNER JOIN appointmenttype AS t ON t.AppointmentTypeId = a.AppointmentTypeId
+            WHERE a.ProviderId = @provider_id
+              AND s.StatusName IN ('Checked In', 'In Progress')
+              AND a.StartDateTime >= @day_start AND a.StartDateTime < @day_end;
+            """,
+            r => (Count: r.Int("QueueCount"), End: r.Date("QueueEnd")),
+            ("@provider_id", providerId), ("@day_start", exact.Date), ("@day_end", exact.Date.AddDays(1)))).First();
+
+        int queueCount = queue.Count;
+        var start = queue.End is DateTime queueEnd && queueEnd > now ? queueEnd : now;
+
+        // Only the start time matters: if it falls in the break, a time block or another appointment, the
+        // patient goes right after it. The visit length does not have to fit before the next booking.
+        while (true)
+        {
+            if (start >= window.End)
+                return null; // the queue already fills this working period
+
+            if (window.HasBreak && start >= window.BreakStart && start < window.BreakEnd)
+            {
+                start = window.BreakEnd;
+                continue;
+            }
+
+            var covering = busy.Where(b => start >= b.Start && start < b.End).ToList();
+            if (covering.Count == 0)
+                break;
+            start = covering.Max(b => b.End);
+        }
+
+        return new WalkInOption(queueCount == 0 && start == now, queueCount, start);
+    }
+
+    /// <summary>A patient who is already waiting or being seen today cannot be queued a second time.</summary>
+    private static async Task EnsureNotQueuedTodayAsync(MySqlConnection connection, MySqlTransaction transaction, int patientId)
+    {
+        await using var alreadyQueued = Db.Command(connection, """
+            SELECT COALESCE(ua.FullName, ua.Username, 'a provider')
+            FROM appointment AS a
+            INNER JOIN appointmentstatus AS s ON s.StatusId = a.StatusId
+            LEFT JOIN provider AS pr ON pr.ProviderId = a.ProviderId
+            LEFT JOIN useraccount AS ua ON ua.UserId = pr.UserId
+            WHERE a.PatientId = @patient_id
+              AND s.StatusName IN ('Checked In', 'In Progress')
+              AND a.StartDateTime >= CURDATE() AND a.StartDateTime < CURDATE() + INTERVAL 1 DAY
+            LIMIT 1;
+            """, transaction, ("@patient_id", patientId));
+        if (await alreadyQueued.ExecuteScalarAsync() is string withProvider)
+            throw new SlotTakenException($"This patient is already checked in today (with {withProvider}), so they cannot be added to a queue again.");
+    }
+
+    /// <summary>
+    /// Early check-in of an appointment the front desk booked for a LATER day, when the patient is already here:
+    /// the appointment is moved to today at the provider's next free place in the queue (same rule as a walk-in)
+    /// and saved as Checked In, so it shows in the provider's queue at once. Patients' own online bookings keep the
+    /// same-day rule. Refused (nothing changes) when the provider is not taking patients right now or the patient is
+    /// already checked in today. Returns the place in the queue that was used.
+    /// </summary>
+    public static Task<WalkInOption> CheckInNowAsync(int appointmentId) =>
+        Db.InTransactionAsync(async (connection, transaction) =>
+        {
+            int providerId, patientId;
+            string status, providerName;
+            DateTime start;
+            bool bookedByStaff;
+            await using (var read = Db.Command(connection, """
+                SELECT a.ProviderId, a.PatientId, a.StartDateTime, s.StatusName,
+                       COALESCE(pu.FullName, pu.Username, 'The provider') AS ProviderName,
+                       (br.RoleName IS NOT NULL AND br.RoleName <> 'Patient') AS BookedByStaff
+                FROM appointment AS a
+                INNER JOIN appointmentstatus AS s ON s.StatusId = a.StatusId
+                INNER JOIN appointmenttype AS t ON t.AppointmentTypeId = a.AppointmentTypeId
+                LEFT JOIN provider AS pr ON pr.ProviderId = a.ProviderId
+                LEFT JOIN useraccount AS pu ON pu.UserId = pr.UserId
+                LEFT JOIN useraccount AS bu ON bu.UserId = a.BookedByUserId
+                LEFT JOIN role AS br ON br.RoleId = bu.RoleId
+                WHERE a.AppointmentId = @appointment_id
+                FOR UPDATE;
+                """, transaction, ("@appointment_id", appointmentId)))
+            await using (var reader = await read.ExecuteReaderAsync())
+            {
+                if (!await reader.ReadAsync())
+                    throw new InvalidOperationException("The appointment no longer exists.");
+                providerId = reader.Int("ProviderId");
+                patientId = reader.Int("PatientId");
+                start = reader.Date("StartDateTime") ?? DateTime.MinValue;
+                status = reader.Str("StatusName");
+                providerName = reader.Str("ProviderName");
+                bookedByStaff = reader.Bool("BookedByStaff");
+            }
+
+            if (status != "Confirmed")
+                throw new InvalidOperationException($"Only Confirmed appointments can be checked in. This appointment is {status.ToLowerInvariant()}.");
+            if (!bookedByStaff)
+                throw new InvalidOperationException("Appointments the patient booked online can only be checked in on the day of the appointment.");
+            if (start.Date <= DateTime.Today)
+                throw new InvalidOperationException("This appointment is today; check the patient in as usual.");
+
+            await using (var lockProvider = Db.Command(connection,
+                "SELECT ProviderId FROM provider WHERE ProviderId = @provider_id FOR UPDATE;", transaction,
+                ("@provider_id", providerId)))
+            {
+                await lockProvider.ExecuteScalarAsync();
+            }
+
+            await EnsureNotQueuedTodayAsync(connection, transaction, patientId);
+
+            var option = await GetWalkInOptionAsync(providerId, appointmentId)
+                ?? throw new InvalidOperationException(
+                    $"{providerName} is not taking patients right now (outside working hours, on a break or a blocked time). " +
+                    $"Check the patient in on {start:dddd, MMMM d} instead.");
+
+            await using (var update = Db.Command(connection, """
+                UPDATE appointment AS a
+                INNER JOIN appointmenttype AS t ON t.AppointmentTypeId = a.AppointmentTypeId
+                INNER JOIN appointmentstatus AS s ON s.StatusName = 'Checked In'
+                SET a.StartDateTime = @start_date_time,
+                    a.EndDateTime = DATE_ADD(@start_date_time, INTERVAL COALESCE(t.DurationMinutes, 30) MINUTE),
+                    a.StatusId = s.StatusId,
+                    a.ArrivalTime = NOW(),
+                    a.ClinicMessage = NULL
+                WHERE a.AppointmentId = @appointment_id;
+                """, transaction,
+                ("@start_date_time", option.EstimatedStart),
+                ("@appointment_id", appointmentId)))
+            {
+                if (await update.ExecuteNonQueryAsync() == 0)
+                    throw new InvalidOperationException("The appointment could not be checked in.");
+            }
+
+            await InsertHistoryAsync(connection, transaction, appointmentId, "Checked in early",
+                $"{start:yyyy-MM-dd HH:mm} (Confirmed)",
+                $"{option.EstimatedStart:yyyy-MM-dd HH:mm} (Checked In)");
+            return option;
+        });
+
+    /// <summary>
+    /// Books a walk-in: the appointment is saved directly as "Checked In" (ArrivalTime = now) so the patient joins the
+    /// provider's waiting queue at once and nothing needs confirming by the patient. The provider row is locked and the
+    /// walk-in time is recomputed inside the lock (the time shown on screen is ignored), so two receptionists can never
+    /// give out the same place in the queue. Throws <see cref="SlotTakenException"/> when walk-ins are no longer possible
+    /// or the patient already has an overlapping appointment.
+    /// </summary>
+    public static Task<(int AppointmentId, WalkInOption Option)> BookWalkInAsync(NewAppointment appointment, int durationMinutes) =>
+        Db.InTransactionAsync(async (connection, transaction) =>
+        {
+            await using (var lockProvider = Db.Command(connection,
+                "SELECT ProviderId FROM provider WHERE ProviderId = @provider_id AND IsActive = 1 FOR UPDATE;", transaction,
+                ("@provider_id", appointment.ProviderId)))
+            {
+                if (await lockProvider.ExecuteScalarAsync() is null)
+                    throw new InvalidOperationException("The selected provider is no longer available.");
+            }
+
+            await EnsureNotQueuedTodayAsync(connection, transaction, appointment.PatientId);
+
+            var option = await GetWalkInOptionAsync(appointment.ProviderId)
+                ?? throw new SlotTakenException("The provider can no longer take walk-ins right now. Pick a time slot instead.");
+
+            var start = option.EstimatedStart;
+            var end = start.AddMinutes(durationMinutes > 0 ? durationMinutes : 15);
+            await using (var patientBusy = Db.Command(connection, """
+                SELECT COUNT(*)
+                FROM appointment AS a
+                INNER JOIN appointmentstatus AS s ON s.StatusId = a.StatusId
+                WHERE a.PatientId = @patient_id
+                  AND s.StatusName NOT IN ('Cancelled', 'No Show')
+                  AND a.StartDateTime < @end_date_time AND a.EndDateTime > @start_date_time;
+                """, transaction,
+                ("@patient_id", appointment.PatientId),
+                ("@start_date_time", start),
+                ("@end_date_time", end)))
+            {
+                if (Convert.ToInt32(await patientBusy.ExecuteScalarAsync()) > 0)
+                    throw new SlotTakenException("This patient already has an appointment that overlaps that time.");
+            }
+
+            long id;
+            await using (var insert = Db.Command(connection, """
+                INSERT INTO appointment
+                    (PatientId, ProviderId, AppointmentTypeId, StatusId, BookedByUserId,
+                     StartDateTime, EndDateTime, ReasonForVisit, ArrivalTime, CreatedAt)
+                SELECT @patient_id, @provider_id, t.AppointmentTypeId, s.StatusId, @booked_by_user_id,
+                       @start_date_time, DATE_ADD(@start_date_time, INTERVAL COALESCE(t.DurationMinutes, 30) MINUTE),
+                       @reason, NOW(), NOW()
+                FROM appointmenttype AS t
+                CROSS JOIN appointmentstatus AS s
+                WHERE t.AppointmentTypeId = @appointment_type_id
+                  AND t.IsActive = 1
+                  AND s.StatusName = 'Checked In';
+                """, transaction,
+                ("@patient_id", appointment.PatientId),
+                ("@provider_id", appointment.ProviderId),
+                ("@appointment_type_id", appointment.AppointmentTypeId),
+                ("@booked_by_user_id", appointment.BookedByUserId),
+                ("@start_date_time", start),
+                ("@reason", Truncate(NullIfEmpty(appointment.Reason?.Trim() ?? string.Empty), 300))))
+            {
+                await insert.ExecuteNonQueryAsync();
+                id = insert.LastInsertedId;
+            }
+
+            if (id <= 0)
+                throw new InvalidOperationException("The appointment type or the Checked In status is missing or inactive.");
+
+            var appointmentId = checked((int)id);
+            await InsertHistoryAsync(connection, transaction, appointmentId, "Booked walk-in", null,
+                $"Checked In (walk-in) for {start:yyyy-MM-dd HH:mm}");
+            return (appointmentId, option);
+        });
 
     private static async Task InsertHistoryAsync(MySqlConnection connection, MySqlTransaction transaction, int appointmentId, string changeType, string? oldValue, string? newValue)
     {
@@ -1022,7 +1306,7 @@ public static class ReceptionData
             LEFT JOIN visitrecord AS v ON v.AppointmentId = a.AppointmentId
             LEFT JOIN (
                 SELECT i.InvoiceId, i.AppointmentId,
-                       (SELECT COALESCE(SUM(ii.Quantity * ii.UnitPrice), 0) FROM invoiceitem AS ii WHERE ii.InvoiceId = i.InvoiceId) AS Total,
+                       (SELECT COALESCE(SUM(COALESCE(ii.Quantity, 1) * COALESCE(ii.UnitPrice, 0)), 0) FROM invoiceitem AS ii WHERE ii.InvoiceId = i.InvoiceId) AS Total,
                        (SELECT COALESCE(SUM(pm.Amount), 0) FROM payment AS pm WHERE pm.InvoiceId = i.InvoiceId) AS Paid
                 FROM invoice AS i
                 WHERE i.AppointmentId IS NOT NULL AND i.VoidedAt IS NULL
@@ -1234,21 +1518,33 @@ public static class ReceptionData
         });
     }
 
+    /// <summary>Message shown when less than the full balance is offered (partial payments are not accepted).</summary>
+    public static string PartialPaymentMessage(decimal balance) =>
+        $"Partial payments are not allowed. Please pay the full amount of ₱{balance:N2}.";
+
     /// <summary>
-    /// Records a payment after re-checking the balance inside the transaction, and notes it in the visit's
-    /// appointment history. Returns the balance still due after this payment (0 = paid in full).
+    /// Records a FULL payment of an invoice. Partial payments are not accepted: the bill is settled in one payment.
+    /// Inside one transaction (the invoice row is locked, so two payments can never be recorded at the same time)
+    /// the balance is re-read from the database and:
+    /// <list type="bullet">
+    /// <item>a voided or already paid invoice is refused;</item>
+    /// <item><paramref name="amountTendered"/> below the balance is refused with <see cref="PartialPaymentMessage"/>;</item>
+    /// <item>otherwise exactly the balance is recorded (never more: the excess is change to hand back,
+    /// not a credit or an extra charge), so the balance becomes ₱0.00 and the invoice is Paid.</item>
+    /// </list>
+    /// Invoices that already have older partial payments are settled the same way: one payment of what is left.
     /// </summary>
-    public static Task<decimal> RecordPaymentAsync(int invoiceId, decimal amount, string method, int receivedByUserId) =>
+    public static Task<PaymentResult> RecordPaymentAsync(int invoiceId, decimal amountTendered, string method, int receivedByUserId) =>
         Db.InTransactionAsync(async (connection, transaction) =>
         {
-            decimal balance;
+            decimal total, alreadyPaid;
             int? appointmentId;
             string number;
             await using (var check = Db.Command(connection, """
                 SELECT (SELECT COALESCE(SUM(COALESCE(ii.Quantity, 1) * COALESCE(ii.UnitPrice, 0)), 0)
-                        FROM invoiceitem AS ii WHERE ii.InvoiceId = i.InvoiceId)
-                     - (SELECT COALESCE(SUM(py.Amount), 0)
-                        FROM payment AS py WHERE py.InvoiceId = i.InvoiceId) AS Balance,
+                        FROM invoiceitem AS ii WHERE ii.InvoiceId = i.InvoiceId) AS Total,
+                       (SELECT COALESCE(SUM(py.Amount), 0)
+                        FROM payment AS py WHERE py.InvoiceId = i.InvoiceId) AS Paid,
                        i.VoidedAt, i.AppointmentId, i.InvoiceNumber
                 FROM invoice AS i
                 WHERE i.InvoiceId = @invoice_id
@@ -1260,33 +1556,48 @@ public static class ReceptionData
                     throw new InvalidOperationException("The invoice no longer exists.");
                 if (reader.Date("VoidedAt") is not null)
                     throw new InvalidOperationException("This invoice has been voided, so no payment can be recorded on it.");
-                balance = reader.Dec("Balance");
+                total = reader.Dec("Total");
+                alreadyPaid = reader.Dec("Paid");
                 appointmentId = reader.NullableInt("AppointmentId");
                 number = reader.Str("InvoiceNumber");
             }
 
-            if (amount > balance)
-                throw new InvalidOperationException($"The payment is more than the remaining balance (₱{Math.Max(0m, balance):N2}).");
+            decimal balance = Math.Max(0m, total - alreadyPaid);
+            if (balance <= 0m)
+                throw new InvalidOperationException($"{number} is already Paid. No further payment can be recorded on it.");
 
-            await using var insert = Db.Command(connection, """
+            decimal tendered = Math.Round(amountTendered, 2, MidpointRounding.AwayFromZero);
+            if (tendered < balance)
+                throw new InvalidOperationException(PartialPaymentMessage(balance));
+
+            // Only the balance due is recorded; anything above it is change, never stored.
+            var paidAt = DateTime.Now;
+            paidAt = paidAt.AddTicks(-(paidAt.Ticks % TimeSpan.TicksPerSecond));
+            long paymentId;
+            await using (var insert = Db.Command(connection, """
                 INSERT INTO payment (InvoiceId, ReceivedByUserId, PaymentDate, Amount, Method)
-                VALUES (@invoice_id, @received_by_user_id, NOW(), @amount, @method);
+                VALUES (@invoice_id, @received_by_user_id, @paid_at, @amount, @method);
                 """, transaction,
                 ("@invoice_id", invoiceId),
                 ("@received_by_user_id", receivedByUserId),
-                ("@amount", amount),
-                ("@method", Truncate(method, 20)));
-            await insert.ExecuteNonQueryAsync();
-
-            decimal remaining = Math.Max(0m, balance - amount);
-            if (appointmentId is int visitId)
+                ("@paid_at", paidAt),
+                ("@amount", balance),
+                ("@method", Truncate(method, 20))))
             {
-                string outcome = remaining == 0m ? "paid in full" : $"₱{remaining:N2} still due";
-                await InsertHistoryAsync(connection, transaction, visitId, "Payment", null,
-                    $"Paid ₱{amount:N2} by {method} - {number}, {outcome}");
+                await insert.ExecuteNonQueryAsync();
+                paymentId = insert.LastInsertedId;
             }
 
-            return remaining;
+            var result = new PaymentResult(checked((int)paymentId), number, paidAt, method,
+                total, balance, balance, tendered, 0m);
+
+            if (appointmentId is int visitId)
+            {
+                await InsertHistoryAsync(connection, transaction, visitId, "Payment", null,
+                    $"Paid ₱{balance:N2} by {method} - {number} ({result.Reference}), paid in full");
+            }
+
+            return result;
         });
 
     public static Task<List<InvoiceLine>> GetInvoiceLinesAsync(int invoiceId) =>
@@ -1301,14 +1612,14 @@ public static class ReceptionData
 
     public static Task<List<PaymentRow>> GetPaymentsAsync(int invoiceId) =>
         Db.QueryAsync("""
-            SELECT py.PaymentDate, py.Amount, py.Method,
+            SELECT py.PaymentId, py.PaymentDate, py.Amount, py.Method,
                    COALESCE(ua.FullName, ua.Username, '') AS ReceivedBy
             FROM payment AS py
             LEFT JOIN useraccount AS ua ON ua.UserId = py.ReceivedByUserId
             WHERE py.InvoiceId = @invoice_id
             ORDER BY py.PaymentDate, py.PaymentId;
             """,
-            r => new PaymentRow(r.Date("PaymentDate"), r.Dec("Amount"), r.Str("Method"), r.Str("ReceivedBy")),
+            r => new PaymentRow(r.Date("PaymentDate"), r.Dec("Amount"), r.Str("Method"), r.Str("ReceivedBy"), r.Int("PaymentId")),
             ("@invoice_id", invoiceId));
 
     // ------------------------------------------------------------------ helpers

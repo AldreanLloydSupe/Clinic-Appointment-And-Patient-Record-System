@@ -8,9 +8,9 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
 {
     /// <summary>
     /// Front desk pop-up for moving an appointment: pick a new date and free time, and (when the patient can
-    /// sign in) write a message. The patient then accepts the new time online before the front desk confirms it.
-    /// For walk-in patients without a portal account the new time is confirmed directly.
+    /// sign in) write an optional note. The new time is confirmed straight away; the patient does not have to accept it.
     /// </summary>
+    [System.ComponentModel.DesignerCategory("Code")]
     public sealed class RescheduleProposalDialog : Form
     {
         private static readonly Color Primary = Color.FromArgb(0, 150, 136);
@@ -28,7 +28,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
 
         public DateTime? SelectedStart => slotsList.SelectedItem is SlotItem slot ? slot.Start : null;
 
-        /// <summary>The message for the patient (empty for walk-in patients without a portal account).</summary>
+        /// <summary>Optional note shown to the patient in My Appointments (empty for patients without a portal account).</summary>
         public string Message => appointment.PatientHasPortal ? messageBox.Text.Trim() : string.Empty;
 
         public RescheduleProposalDialog(ReceptionData.AppointmentItem appointment)
@@ -81,7 +81,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
 
             var messageLabel = new Label
             {
-                Text = online ? "Message to the patient" : "Walk-in patient (no online account)",
+                Text = online ? "Note to the patient (optional)" : "Walk-in patient (no online account)",
                 ForeColor = TextColor,
                 Location = new Point(296, 144),
                 AutoSize = true
@@ -109,8 +109,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             var flowNote = new Label
             {
                 Text = online
-                    ? "The patient will see the new time and this message in their portal. After they accept it, " +
-                      "the appointment returns to Pending requests for you to confirm. Only confirmed appointments can be checked in."
+                    ? "The new time is confirmed straight away - the patient does not need to accept it. " +
+                      "They see the new time and your note in My Appointments. Check them in on the day as usual."
                     : string.Empty,
                 ForeColor = Muted,
                 Location = new Point(18, 396),
@@ -121,13 +121,13 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             int buttonsTop = online ? 504 : 384;
             sendButton = new Button
             {
-                Text = online ? "Send to patient" : "Save && confirm",
+                Text = "Reschedule && confirm",
                 BackColor = Primary,
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat,
                 Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
-                Location = new Point(346, buttonsTop),
-                Size = new Size(118, 38),
+                Location = new Point(306, buttonsTop),
+                Size = new Size(158, 38),
                 Enabled = false,
                 TabIndex = 3
             };
@@ -167,7 +167,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             // Keep the suggested text in step with the chosen time, unless the receptionist has written their own.
             string suggestion = $"Sorry, the time you requested ({appointment.Start:MMM d, h:mm tt}) is not available. " +
                                 $"We can see you on {start:dddd, MMMM d 'at' h:mm tt} instead. " +
-                                "Please accept the new time in My Appointments, or choose another time.";
+                                "Please contact the clinic if this time does not suit you.";
             if (messageBox.Text.Trim().Length == 0 || messageBox.Text == lastSuggestedMessage)
             {
                 messageBox.Text = suggestion;

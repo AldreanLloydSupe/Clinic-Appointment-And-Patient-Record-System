@@ -181,6 +181,7 @@ internal static class RecordUi
 /// A list of past visits with the selected visit's details below it.
 /// Used by the provider's "Patient history" window and the patient's "My Records" page.
 /// </summary>
+[System.ComponentModel.DesignerCategory("Code")]
 internal sealed class VisitHistoryView : UserControl
 {
     private readonly bool showObservations;
@@ -273,6 +274,7 @@ internal sealed class VisitHistoryView : UserControl
 }
 
 /// <summary>Provider window: the patient's earlier completed visits (full clinical details).</summary>
+[System.ComponentModel.DesignerCategory("Code")]
 internal sealed class VisitHistoryDialog : Form
 {
     private readonly int patientId;
@@ -350,6 +352,7 @@ internal sealed class VisitHistoryDialog : Form
 /// Reception window: every appointment of a patient with its status and billing state
 /// (e.g. "INV-0001 - Paid"). Contains no clinical details.
 /// </summary>
+[System.ComponentModel.DesignerCategory("Code")]
 internal sealed class AppointmentHistoryDialog : Form
 {
     private readonly int patientId;

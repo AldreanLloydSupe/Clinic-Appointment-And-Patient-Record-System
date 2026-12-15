@@ -43,11 +43,14 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
 
         private void ResetDateRange()
         {
-            // Bookings are only possible from today up to the clinic's "book at most N days ahead" setting.
+            // Patients book from tomorrow (never today or a past date) up to the clinic's
+            // "book at most N days ahead" setting. The same rule is enforced again when saving.
+            DateTime earliest = ReceptionData.EarliestPatientBookingDate;
+            DateTime latest = DateTime.Today.AddDays(Math.Max(1, ClinicSettings.MaxBookingDaysAhead));
             appointmentDatePicker.MinDate = DateTimePicker.MinimumDateTime;
-            appointmentDatePicker.MaxDate = DateTime.Today.AddDays(ClinicSettings.MaxBookingDaysAhead);
-            appointmentDatePicker.MinDate = DateTime.Today;
-            appointmentDatePicker.Value = DateTime.Today.AddDays(1) <= appointmentDatePicker.MaxDate ? DateTime.Today.AddDays(1) : DateTime.Today;
+            appointmentDatePicker.MaxDate = latest;
+            appointmentDatePicker.MinDate = earliest;
+            appointmentDatePicker.Value = earliest;
         }
 
         private async void PatientBookAppointment_Load(object? sender, EventArgs e)

@@ -5,6 +5,7 @@ using System.Windows.Forms;
 namespace Clinic_Appoinment_And_Patient_Record_System
 {
     /// <summary>Shown at login when an account was created without a password.</summary>
+    [System.ComponentModel.DesignerCategory("Code")]
     public sealed class CreatePasswordDialog : Form
     {
         private readonly TextBox passwordTextBox;

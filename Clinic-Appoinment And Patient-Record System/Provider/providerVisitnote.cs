@@ -326,6 +326,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Provider
                 await LoadAppointmentsAsync(appointment.Id);
                 noteStatusLabel.Text = complete ? "Visit completed and saved." : $"Draft saved at {DateTime.Now:h:mm tt}.";
             }
+            catch (InvalidOperationException ex)
+            {
+                // The appointment changed meanwhile (e.g. cancelled). The typed note stays on screen; Refresh reloads it.
+                MessageBox.Show(this, ex.Message, "Visit note not saved", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
             catch (Exception ex)
             {
                 ProviderUi.ShowDbError(this, "The visit note could not be saved.", ex);
@@ -340,6 +345,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Provider
         {
             error = null;
             var list = new List<ProviderDiagnosis>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (DataGridViewRow row in diagnosesGrid.Rows)
             {
                 if (row.IsNewRow) continue;
@@ -349,6 +355,13 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Provider
                 if (description.Length == 0)
                 {
                     error = $"Enter a description for diagnosis code '{code}'.";
+                    return list;
+                }
+                if (!seen.Add(ProviderData.DiagnosisKey(description, code)))
+                {
+                    // The same diagnosis twice on one visit is a typing mistake; ask the provider to remove it.
+                    error = $"The diagnosis \"{description}\"{(code.Length > 0 ? $" ({code})" : string.Empty)} is entered more than once. Remove the duplicate row.";
+                    diagnosesGrid.CurrentCell = row.Cells[0];
                     return list;
                 }
                 list.Add(new ProviderDiagnosis(description, code));

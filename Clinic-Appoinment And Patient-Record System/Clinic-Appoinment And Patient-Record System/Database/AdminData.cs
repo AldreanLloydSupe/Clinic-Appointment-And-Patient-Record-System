@@ -867,7 +867,7 @@ public static class AdminData
                    COALESCE(SUM(paid.Collected), 0) AS Collected
             FROM invoice AS i
             LEFT JOIN (
-                SELECT InvoiceId, SUM(COALESCE(Quantity, 0) * COALESCE(UnitPrice, 0)) AS Billed
+                SELECT InvoiceId, SUM(COALESCE(Quantity, 1) * COALESCE(UnitPrice, 0)) AS Billed
                 FROM invoiceitem
                 GROUP BY InvoiceId
             ) AS items ON items.InvoiceId = i.InvoiceId
