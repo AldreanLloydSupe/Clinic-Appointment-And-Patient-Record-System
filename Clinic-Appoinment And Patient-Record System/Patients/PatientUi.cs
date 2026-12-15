@@ -78,6 +78,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
             MessageBox.Show(owner, $"{message}\n\n{ex.Message}", "Database unavailable", MessageBoxButtons.OK, MessageBoxIcon.Warning);
 
         /// <summary>Lets the patient pick a new date and a free time for an existing appointment.</summary>
+        [System.ComponentModel.DesignerCategory("Code")]
         public sealed class RescheduleDialog : Form
         {
             private readonly ReceptionData.AppointmentItem appointment;
@@ -116,11 +117,12 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
                     CustomFormat = "dddd, MMMM d, yyyy",
                     Location = new Point(16, 90),
                     Width = 388,
-                    MinDate = DateTime.Today,
-                    MaxDate = DateTime.Today.AddDays(ClinicSettings.MaxBookingDaysAhead),
+                    // Like new bookings, a patient can only move an appointment to tomorrow or later.
+                    MaxDate = DateTime.Today.AddDays(Math.Max(1, ClinicSettings.MaxBookingDaysAhead)),
+                    MinDate = ReceptionData.EarliestPatientBookingDate,
                     TabIndex = 0
                 };
-                datePicker.Value = appointment.Start.Date < DateTime.Today ? DateTime.Today : Clamp(appointment.Start.Date, datePicker.MinDate, datePicker.MaxDate);
+                datePicker.Value = Clamp(appointment.Start.Date, datePicker.MinDate, datePicker.MaxDate);
 
                 var slotsLabel = new Label { Text = "Available times", ForeColor = TextColor, Location = new Point(16, 128), AutoSize = true };
                 slotsList = new ListBox { Location = new Point(16, 152), Size = new Size(388, 184), IntegralHeight = false, TabIndex = 1 };
@@ -203,6 +205,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
         }
 
         /// <summary>Asks for the current password and a new one (entered twice).</summary>
+        [System.ComponentModel.DesignerCategory("Code")]
         public sealed class ChangePasswordDialog : Form
         {
             private readonly TextBox currentBox;

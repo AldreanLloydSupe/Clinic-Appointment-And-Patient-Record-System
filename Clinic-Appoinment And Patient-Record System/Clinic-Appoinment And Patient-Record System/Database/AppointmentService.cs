@@ -24,18 +24,33 @@ public sealed class AppointmentService
         return ReceptionData.BookAppointmentAsync(appointment, durationMinutes);
     }
 
+    /// <summary>
+    /// Books a walk-in patient (today, saved as Checked In). Same checks as <see cref="BookAsync"/> except
+    /// "start must be in the future": the start time is worked out in the database transaction, not chosen.
+    /// </summary>
+    public Task<(int AppointmentId, ReceptionData.WalkInOption Option)> BookWalkInAsync(NewAppointment appointment, int durationMinutes)
+    {
+        ValidateCommon(appointment);
+        return ReceptionData.BookWalkInAsync(appointment, durationMinutes);
+    }
+
     public Task<int> RequestAsync(NewAppointment appointment, CancellationToken cancellationToken = default)
     {
         Validate(appointment);
         return repository.CreateAsync(appointment, cancellationToken);
     }
 
-    private static void Validate(NewAppointment appointment)
+    private static void ValidateCommon(NewAppointment appointment)
     {
         if (appointment.PatientId <= 0) throw new ArgumentException("Patient is required.");
         if (appointment.BookedByUserId <= 0) throw new ArgumentException("The booking user is required.");
         if (appointment.ProviderId <= 0) throw new ArgumentException("Select a provider.");
         if (appointment.AppointmentTypeId <= 0) throw new ArgumentException("Select an appointment type.");
+    }
+
+    private static void Validate(NewAppointment appointment)
+    {
+        ValidateCommon(appointment);
         if (appointment.StartDateTime <= DateTime.Now) throw new ArgumentException("Select a future appointment time.");
         int maxDaysAhead = ClinicSettings.MaxBookingDaysAhead;
         if (appointment.StartDateTime.Date > DateTime.Today.AddDays(maxDaysAhead))

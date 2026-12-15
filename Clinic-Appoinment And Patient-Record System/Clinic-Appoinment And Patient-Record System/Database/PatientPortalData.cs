@@ -24,26 +24,22 @@ public static class PatientPortalData
     public static bool IsUpcoming(ReceptionData.AppointmentItem appointment) =>
         appointment.Start >= DateTime.Now && appointment.Status is "Requested" or "Confirmed" or "Awaiting Patient" or "Checked In" or "In Progress";
 
-    /// <summary>The clinic proposed a new time for this appointment and is waiting for the patient's answer.</summary>
-    public static bool IsAwaitingPatient(ReceptionData.AppointmentItem appointment) =>
-        appointment.Status == "Awaiting Patient" && appointment.Start > DateTime.Now;
+    /// <summary>
+    /// How a status is shown to the patient. Patients never confirm anything themselves: older appointments that are
+    /// still "Awaiting Patient" (from the former "accept new time" flow) only wait for the clinic to confirm them.
+    /// </summary>
+    public static string PatientStatusText(string status) =>
+        status == "Awaiting Patient" ? "Waiting for clinic confirmation" : status;
 
-    /// <summary>Accepts the new time the clinic proposed; the clinic then confirms the appointment.</summary>
-    public static async Task AcceptProposedTimeAsync(int patientId, int appointmentId)
-    {
-        var appointment = (await GetAppointmentsAsync(patientId)).FirstOrDefault(a => a.Id == appointmentId)
-            ?? throw new InvalidOperationException("This appointment was not found in your account.");
-
-        if (!IsAwaitingPatient(appointment))
-        {
-            throw new InvalidOperationException($"This appointment is {appointment.Status.ToLowerInvariant()}, so there is no new time to accept.");
-        }
-
-        await ReceptionData.AcceptProposedTimeAsync(appointmentId);
-    }
-
-    public static Task<List<ReceptionData.AppointmentItem>> GetAppointmentsAsync(int patientId) =>
-        ReceptionData.GetAppointmentsAsync(patientId: patientId);
+    /// <summary>
+    /// The appointments the patient booked themselves (online). Appointments arranged by the front desk
+    /// (time-slot bookings and walk-ins) are handled by the clinic and are not shown on the patient's pages,
+    /// so the patient can neither see nor cancel/reschedule them online. Visit records and bills are not affected.
+    /// </summary>
+    public static async Task<List<ReceptionData.AppointmentItem>> GetAppointmentsAsync(int patientId) =>
+        (await ReceptionData.GetAppointmentsAsync(patientId: patientId))
+            .Where(a => !a.BookedByStaff)
+            .ToList();
 
     /// <summary>
     /// Cancels one of the patient's own appointments, enforcing the clinic's cancellation cutoff.
@@ -78,6 +74,12 @@ public static class PatientPortalData
         if (!IsChangeable(appointment))
         {
             throw new InvalidOperationException($"This appointment is {appointment.Status.ToLowerInvariant()} and can no longer be rescheduled online.");
+        }
+
+        if (newStart.Date < ReceptionData.EarliestPatientBookingDate)
+        {
+            throw new InvalidOperationException(
+                $"Appointments can only be moved to tomorrow ({ReceptionData.EarliestPatientBookingDate:MMMM d}) or later.");
         }
 
         if (!await ReceptionData.IsSlotFreeAsync(appointment.ProviderId, newStart, appointment.DurationMinutes, appointmentId))

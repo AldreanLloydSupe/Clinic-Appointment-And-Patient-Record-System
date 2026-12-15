@@ -489,8 +489,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             selectedInvoice = invoice;
             selectedInvoiceSummaryLabel.Text = invoice.IsVoided
                 ? $"{invoice.Number} - {invoice.PatientName}\nVOIDED {invoice.VoidedAt:MMM d, yyyy}{(invoice.VoidedBy.Length > 0 ? $" by {invoice.VoidedBy}" : "")}\nReason: {invoice.VoidReason}"
-                : $"{invoice.Number} - {invoice.PatientName}\n{invoice.Description}\nTotal ₱{invoice.Amount:N2}   Paid ₱{invoice.Paid:N2}   Balance ₱{invoice.Balance:N2}   [{invoice.Status}]";
-            paymentAmountTextBox.Text = invoice.Balance.ToString("0.00", CultureInfo.CurrentCulture);
+                : $"{invoice.Number} - {invoice.PatientName}\n{invoice.Description}\nTotal ₱{invoice.Amount:N2}   Paid ₱{invoice.Paid:N2}   Balance ₱{invoice.Balance:N2}   [{invoice.Status}]" +
+                  (invoice.Balance > 0m ? $"\nFull payment required: ₱{invoice.Balance:N2} (no partial payments)" : string.Empty);
+            // Bills are paid in full in one payment, so the amount always starts at the full balance.
+            paymentAmountTextBox.Text = invoice.Balance > 0m ? invoice.Balance.ToString("0.00", CultureInfo.CurrentCulture) : string.Empty;
             UpdateInvoiceActions();
         }
 
@@ -580,19 +582,35 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             string amountText = paymentAmountTextBox.Text.Replace("₱", string.Empty).Trim();
             if (new RequiredFields()
                 .Check(selectedInvoice == null, "Invoice (select one from the list)", invoicesGrid)
-                .Check(amountText.Length == 0, "Amount paid", paymentAmountTextBox)
+                .Check(amountText.Length == 0, "Amount received", paymentAmountTextBox)
                 .Check(paymentMethodComboBox.SelectedItem == null, "Method", paymentMethodComboBox)
                 .ShowIfMissing(this, "Payment details required"))
             {
                 return;
             }
 
-            if (!decimal.TryParse(amountText, NumberStyles.Number, CultureInfo.CurrentCulture, out var paymentAmount) ||
-                paymentAmount <= 0 ||
-                paymentAmount > selectedInvoice!.Balance)
+            if (selectedInvoice!.Balance <= 0m)
             {
-                MessageBox.Show($"Amount paid must be a number greater than zero and no more than the remaining balance (₱{selectedInvoice!.Balance:N2}).",
-                    "Invalid payment", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show($"{selectedInvoice.Number} is already Paid. No further payment can be recorded on it.",
+                    "Already paid", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (!decimal.TryParse(amountText, NumberStyles.Number, CultureInfo.CurrentCulture, out var paymentAmount) ||
+                paymentAmount <= 0 || paymentAmount > 99_999_999m)
+            {
+                MessageBox.Show("Amount received must be a number greater than zero.", "Invalid payment", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                paymentAmountTextBox.Focus();
+                return;
+            }
+
+            paymentAmount = Math.Round(paymentAmount, 2, MidpointRounding.AwayFromZero);
+            if (paymentAmount < selectedInvoice.Balance)
+            {
+                // Partial payments are not accepted: the whole remaining balance must be paid at once.
+                MessageBox.Show(ReceptionData.PartialPaymentMessage(selectedInvoice.Balance), "Partial payment not allowed",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                paymentAmountTextBox.Text = selectedInvoice.Balance.ToString("0.00", CultureInfo.CurrentCulture);
                 paymentAmountTextBox.Focus();
                 return;
             }
@@ -605,20 +623,23 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
 
             var invoice = selectedInvoice;
             var invoiceId = invoice.Id;
-            paymentAmount = Math.Round(paymentAmount, 2);
             string method = paymentMethodComboBox.SelectedItem?.ToString() ?? "Cash";
-            string after = paymentAmount >= invoice.Balance ? "This pays the invoice in full." : $"₱{invoice.Balance - paymentAmount:N2} will still be due.";
-            if (MessageBox.Show($"Confirm payment of ₱{paymentAmount:N2} ({method}) from {invoice.PatientName} for {invoice.Number}?\n\n{invoice.Description}\n{after}",
+            decimal change = paymentAmount - invoice.Balance;
+            string changeText = change > 0m ? $"\nAmount received: ₱{paymentAmount:N2}\nChange to give back: ₱{change:N2}" : string.Empty;
+            if (MessageBox.Show(
+                    $"Confirm full payment for {invoice.Number} ({invoice.PatientName}) by {method}?\n\n{invoice.Description}\n\n" +
+                    $"Original total: ₱{invoice.Amount:N2}\nPrevious balance: ₱{invoice.Balance:N2}\nAmount paid: – ₱{invoice.Balance:N2}\n" +
+                    $"New remaining balance: ₱0.00 (Paid){changeText}",
                     "Confirm payment", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
             {
                 return;
             }
 
             recordPaymentButton.Enabled = false;
-            decimal remaining;
+            ReceptionData.PaymentResult result;
             try
             {
-                remaining = await ReceptionData.RecordPaymentAsync(invoiceId, paymentAmount, method, userId);
+                result = await ReceptionData.RecordPaymentAsync(invoiceId, paymentAmount, method, userId);
                 await AuditLog.TryLogAsync("Recorded payment", invoice.PatientId);
             }
             catch (InvalidOperationException ex)
@@ -638,21 +659,40 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             }
 
             await LoadInvoicesAsync(invoiceId);
-            MessageBox.Show(remaining == 0m
-                    ? $"Payment recorded. {invoice.Number} is now paid in full.\n\nIt is saved to {invoice.PatientName}'s account and appointment history."
-                    : $"Payment recorded. ₱{remaining:N2} is still due on {invoice.Number}.",
-                "Payment recorded", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            string changeLine = result.Change > 0m ? $"\n\nAmount received: ₱{result.AmountTendered:N2}\nCHANGE TO GIVE BACK: ₱{result.Change:N2}" : string.Empty;
+            if (MessageBox.Show(
+                    $"Payment recorded ({result.Reference}). {invoice.Number} is now Paid.\n\n" +
+                    $"Previous balance: ₱{result.PreviousBalance:N2}\nAmount paid: – ₱{result.AmountPaid:N2}\nNew remaining balance: ₱{result.NewBalance:N2}" +
+                    $"{changeLine}\n\nPrint the receipt now?",
+                    "Payment recorded", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+            {
+                await ShowReceiptAsync(invoiceId, result);
+            }
         }
 
-        private async Task ShowReceiptAsync()
+        private Task ShowReceiptAsync()
         {
             if (selectedInvoice == null)
             {
                 MessageBox.Show("Select an invoice before printing a receipt.", "No invoice selected", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return Task.CompletedTask;
+            }
+
+            return ShowReceiptAsync(selectedInvoice.Id, null);
+        }
+
+        /// <summary>
+        /// Receipt for an invoice. The "Payment transaction" section shows the latest payment (or <paramref name="justPaid"/>
+        /// right after recording it, including the change handed back) as a deduction from the previous balance.
+        /// </summary>
+        private async Task ShowReceiptAsync(int invoiceId, ReceptionData.PaymentResult? justPaid)
+        {
+            var invoice = invoices.FirstOrDefault(i => i.Id == invoiceId) ?? selectedInvoice;
+            if (invoice == null || invoice.Id != invoiceId)
+            {
                 return;
             }
 
-            var invoice = selectedInvoice;
             try
             {
                 var clinicName = await ReceptionData.GetClinicNameAsync();
@@ -660,6 +700,18 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 var payments = await ReceptionData.GetPaymentsAsync(invoice.Id);
                 var total = lines.Sum(l => l.Quantity * l.UnitPrice);
                 var paid = payments.Sum(p => p.Amount);
+                var remaining = Math.Max(0m, total - paid);
+                string status = invoice.IsVoided ? "VOIDED" : remaining <= 0m && payments.Count > 0 ? "PAID" : paid > 0m ? "PARTIALLY PAID" : "UNPAID";
+
+                // Balance before and after each payment, in the order they were made.
+                var history = new List<(ReceptionData.PaymentRow Payment, decimal Before, decimal After)>();
+                decimal running = total;
+                foreach (var payment in payments)
+                {
+                    decimal after = Math.Max(0m, running - payment.Amount);
+                    history.Add((payment, running, after));
+                    running = after;
+                }
 
                 var sections = new List<PrintSection>
                 {
@@ -667,23 +719,62 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                         "Items",
                         new[] { "Description", "Qty", "Unit price", "Amount" },
                         lines.Select(l => new[] { l.Description, l.Quantity.ToString(), $"₱{l.UnitPrice:N2}", $"₱{l.Quantity * l.UnitPrice:N2}" }).ToList(),
-                        new[] { 3f, 0.6f, 1.2f, 1.2f }),
-                    new PrintSection(
-                        "Payments",
-                        new[] { "Date", "Method", "Received by", "Amount" },
-                        payments.Select(p => new[] { p.Date?.ToString("MMM d, yyyy h:mm tt") ?? "-", p.Method, p.ReceivedBy, $"₱{p.Amount:N2}" }).ToList(),
-                        new[] { 1.6f, 1f, 1.6f, 1.2f }),
-                    new PrintSection(
-                        "Summary",
-                        Array.Empty<string>(),
-                        new List<string[]>
-                        {
-                            new[] { "Total billed", $"₱{total:N2}" },
-                            new[] { "Amount paid", $"₱{paid:N2}" },
-                            new[] { "Balance due", $"₱{Math.Max(0m, total - paid):N2}" }
-                        },
-                        new[] { 3f, 1.2f })
+                        new[] { 3f, 0.6f, 1.2f, 1.2f })
                 };
+
+                var transaction = justPaid is not null
+                    ? history.FirstOrDefault(h => h.Payment.PaymentId == justPaid.PaymentId)
+                    : history.LastOrDefault();
+                if (transaction.Payment is { } shown)
+                {
+                    var rows = new List<string[]>
+                    {
+                        new[] { "Receipt / Reference No.", shown.Reference },
+                        new[] { "Transaction date", shown.Date?.ToString("MMMM d, yyyy h:mm tt") ?? "-" },
+                        new[] { "Payment method", shown.Method },
+                        new[] { "Original total", $"₱{total:N2}" },
+                        new[] { "Previous balance", $"₱{transaction.Before:N2}" },
+                        new[] { "Amount paid (deducted)", $"– ₱{shown.Amount:N2}" },
+                        new[] { "New remaining balance", $"₱{transaction.After:N2}" },
+                        new[] { "Change in balance", $"–₱{transaction.Before - transaction.After:N2} (deduction)" }
+                    };
+                    if (justPaid is { Change: > 0m })
+                    {
+                        rows.Add(new[] { "Amount received", $"₱{justPaid.AmountTendered:N2}" });
+                        rows.Add(new[] { "Change given", $"₱{justPaid.Change:N2}" });
+                    }
+                    rows.Add(new[] { "Payment status", transaction.After <= 0m ? "PAID" : "PARTIALLY PAID" });
+                    sections.Add(new PrintSection("Payment transaction", Array.Empty<string>(), rows, new[] { 3f, 1.8f }));
+                }
+
+                sections.Add(new PrintSection(
+                    "Payment history",
+                    new[] { "Date", "Reference", "Method", "Received by", "Previous balance", "Paid", "New balance" },
+                    history.Count == 0
+                        ? new List<string[]> { new[] { "No payment recorded yet", "", "", "", "", "", "" } }
+                        : history.Select(h => new[]
+                        {
+                            h.Payment.Date?.ToString("MMM d, yyyy h:mm tt") ?? "-",
+                            h.Payment.Reference,
+                            h.Payment.Method,
+                            h.Payment.ReceivedBy,
+                            $"₱{h.Before:N2}",
+                            $"– ₱{h.Payment.Amount:N2}",
+                            $"₱{h.After:N2}"
+                        }).ToList(),
+                    new[] { 1.5f, 1.1f, 0.8f, 1.3f, 1.2f, 1.1f, 1.1f }));
+
+                sections.Add(new PrintSection(
+                    "Summary",
+                    Array.Empty<string>(),
+                    new List<string[]>
+                    {
+                        new[] { "Original total", $"₱{total:N2}" },
+                        new[] { "Total paid", $"– ₱{paid:N2}" },
+                        new[] { "Remaining balance", $"₱{remaining:N2}" },
+                        new[] { "Payment status", status }
+                    },
+                    new[] { 3f, 1.8f }));
 
                 var heading = new List<string>
                 {

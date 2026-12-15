@@ -60,8 +60,9 @@ namespace Clinic_Appoinment_And_Patient_Record_System
         }
 
         /// <summary>
-        /// One-line explanation of the provider's schedule for a booking date, e.g.
-        /// "John Doe works Mon-Fri 9:00 AM-5:00 PM. Not working on Sunday - next working day: Mon, Dec 14."
+        /// Explanation of the provider's hours on the chosen booking date, e.g.
+        /// "John Doe works on Wednesday, Dec 16 from 9:00 AM to 5:00 PM (break 12:00 PM to 1:00 PM)." or
+        /// "John Doe does not work on Sunday, Dec 13. Next working day: Mon, Dec 14."
         /// </summary>
         public static string DescribeForDate(string providerName, IReadOnlyList<AdminAvailabilityRow> hours, DateTime date, DateTime last)
         {
@@ -70,19 +71,39 @@ namespace Clinic_Appoinment_And_Patient_Record_System
                 return $"{providerName} has no working hours set yet, so no times can be booked. The doctor can set them in My Schedule.";
             }
 
-            string summary = $"{providerName} works {Summarize(hours)}.";
-            if (WorksOn(hours, date))
+            var day = date.Date;
+            string when = $"{day:dddd, MMM d}";
+            if (WorksOn(hours, day))
             {
-                return summary;
+                return $"{providerName} works on {when} from {DayHours(hours, day)}.";
             }
 
-            string why = date.Date == DateTime.Today && hours.Any(h => h.Day == date.DayOfWeek)
-                ? "Today's hours are over"
-                : $"Not working on {date:dddd}";
-            return NextWorkingDay(hours, date.AddDays(1), last) is DateTime next
-                ? $"{summary} {why} - next working day: {next:ddd, MMM d}."
-                : $"{summary} {why}.";
+            string why = day == DateTime.Today && HoursOn(hours, day) is AdminAvailabilityRow today
+                ? $"{providerName}'s hours today ({when}) ended at {FormatTime(today.End)}."
+                : $"{providerName} does not work on {when}.";
+            return NextWorkingDay(hours, day.AddDays(1), last) is DateTime next
+                ? $"{why} Next working day: {next:ddd, MMM d}."
+                : why;
         }
+
+        private static AdminAvailabilityRow? HoursOn(IReadOnlyList<AdminAvailabilityRow> hours, DateTime date) =>
+            hours.FirstOrDefault(h => h.Day == date.DayOfWeek && h.Start is not null && h.End is not null);
+
+        /// <summary>"9:00 AM to 5:00 PM (break 12:00 PM to 1:00 PM)" for the weekday of <paramref name="date"/>.</summary>
+        private static string DayHours(IReadOnlyList<AdminAvailabilityRow> hours, DateTime date)
+        {
+            if (HoursOn(hours, date) is not AdminAvailabilityRow h)
+            {
+                return "no hours set";
+            }
+
+            string text = $"{FormatTime(h.Start)} to {FormatTime(h.End)}";
+            return h.BreakStart is not null && h.BreakEnd is not null
+                ? $"{text} (break {FormatTime(h.BreakStart)} to {FormatTime(h.BreakEnd)})"
+                : text;
+        }
+
+        private static string FormatTime(TimeSpan? time) => time is TimeSpan t ? DateTime.Today.Add(t).ToString("h:mm tt") : "?";
 
         /// <summary>"Mon-Fri 9:00 AM-5:00 PM, Sat 9:00 AM-12:00 PM" style summary of weekly hours.</summary>
         public static string Summarize(IReadOnlyList<AdminAvailabilityRow> hours)
@@ -122,6 +143,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System
     }
 
     /// <summary>Modal editor for a provider's weekly working hours (one time range per weekday).</summary>
+    [System.ComponentModel.DesignerCategory("Code")]
     internal sealed class WeeklyHoursDialog : Form
     {
         private sealed class DayRow
@@ -279,6 +301,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System
     }
 
     /// <summary>Modal editor for a single blocked-time period.</summary>
+    [System.ComponentModel.DesignerCategory("Code")]
     internal sealed class TimeBlockDialog : Form
     {
         private readonly DateTimePicker fromPicker;

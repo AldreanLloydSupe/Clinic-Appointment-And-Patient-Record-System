@@ -19,7 +19,7 @@ public static class StatusColors
     public static Color For(string status) => status switch
     {
         "Completed" => Color.FromArgb(48, 125, 62),
-        "Requested" => Color.FromArgb(178, 112, 0),
+        "Requested" or "Waiting for clinic confirmation" => Color.FromArgb(178, 112, 0),
         "Awaiting Patient" => AwaitingPatient,
         "Confirmed" or "Checked In" => Color.FromArgb(0, 130, 120),
         "In Progress" => Color.FromArgb(112, 47, 145),
@@ -27,6 +27,6 @@ public static class StatusColors
         _ => Color.FromArgb(0, 55, 105)
     };
 
-    /// <summary>New time proposed by the clinic, waiting for the patient to accept it.</summary>
+    /// <summary>Older appointments from the former "patient accepts the new time" flow (front desk screens only).</summary>
     public static readonly Color AwaitingPatient = Color.FromArgb(37, 99, 175);
 }

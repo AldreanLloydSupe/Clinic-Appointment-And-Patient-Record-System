@@ -12,6 +12,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
     /// and bills. Built in code with the same header/sidebar look as the other patient pages.
     /// Always uses the patient id of the session, never a value chosen on screen.
     /// </summary>
+    [System.ComponentModel.DesignerCategory("Code")]
     public sealed class patientMyRecords : Form
     {
         private static readonly Color SidebarColor = Color.FromArgb(25, 63, 96);
@@ -288,9 +289,13 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
                 {
                     box.AppendText("No payments yet." + Environment.NewLine);
                 }
+                decimal running = bill.Amount;
                 foreach (var payment in payments)
                 {
-                    box.AppendText($"• {payment.Date:MMM d, yyyy}  {payment.Method}   ₱{payment.Amount:N2}" + Environment.NewLine);
+                    // Each payment is a deduction: previous balance -> new balance.
+                    decimal after = Math.Max(0m, running - payment.Amount);
+                    box.AppendText($"• {payment.Date:MMM d, yyyy}  {payment.Reference}  {payment.Method}   – ₱{payment.Amount:N2}   (balance ₱{running:N2} → ₱{after:N2})" + Environment.NewLine);
+                    running = after;
                 }
 
                 if (!bill.IsVoided)

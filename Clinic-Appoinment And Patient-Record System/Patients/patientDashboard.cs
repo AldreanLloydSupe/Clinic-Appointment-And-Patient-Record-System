@@ -54,20 +54,16 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
                 var upcoming = appointments.Where(PatientPortalData.IsUpcoming).OrderBy(a => a.Start).ToList();
 
                 upcomingCountLabel.Text = upcoming.Count.ToString(CultureInfo.CurrentCulture);
+                // Waiting for the clinic to confirm (the patient never has to confirm anything).
                 requestedCountLabel.Text = upcoming.Count(a => a.Status is "Requested" or "Awaiting Patient").ToString(CultureInfo.CurrentCulture);
                 completedCountLabel.Text = appointments.Count(a => a.Status == "Completed").ToString(CultureInfo.CurrentCulture);
 
-                // A new time proposed by the clinic needs the patient's answer, so it is shown first.
-                var proposal = upcoming.FirstOrDefault(PatientPortalData.IsAwaitingPatient);
-                var next = proposal ?? upcoming.FirstOrDefault();
+                var next = upcoming.FirstOrDefault();
                 nextAppointmentLabel.Text = next is null
                     ? "No upcoming appointments. Use \"Book appointment\" to request one."
-                    : proposal is not null
-                        ? $"The clinic proposed a new time: {proposal.Start:dddd, MMMM d} at {proposal.Start:h:mm tt} with {proposal.ProviderName}.  " +
-                          "Please review it in My Appointments."
-                        : $"{next.Start:dddd, MMMM d, yyyy} at {next.Start:h:mm tt}  -  {next.TypeName} with {next.ProviderName}  ({next.Status})";
+                    : $"{next.Start:dddd, MMMM d, yyyy} at {next.Start:h:mm tt}  -  {next.TypeName} with {next.ProviderName}  ({PatientPortalData.PatientStatusText(next.Status)})";
                 nextDefaultColor ??= nextAppointmentLabel.ForeColor; // the designer colour, captured before it is ever changed
-                nextAppointmentLabel.ForeColor = proposal is not null ? StatusColors.AwaitingPatient : nextDefaultColor.Value;
+                nextAppointmentLabel.ForeColor = nextDefaultColor.Value;
 
                 upcomingGrid.Rows.Clear();
                 foreach (var appointment in upcoming)
@@ -77,7 +73,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
                         appointment.Start.ToString("h:mm tt", CultureInfo.CurrentCulture),
                         appointment.ProviderName,
                         appointment.TypeName,
-                        appointment.Status);
+                        PatientPortalData.PatientStatusText(appointment.Status));
                 }
                 upcomingGrid.ClearSelection();
             }

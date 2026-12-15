@@ -166,8 +166,33 @@ public static class ProviderData
     /// </summary>
     public static async Task<int> SaveVisitNoteAsync(ReceptionData.AppointmentItem appointment, ProviderVisitNote note, bool complete)
     {
+        // One row per diagnosis: the same description + code entered twice is saved once.
+        var diagnoses = DistinctDiagnoses(note.Diagnoses);
+
         int visitId = await Db.InTransactionAsync(async (connection, transaction) =>
         {
+            // Lock the appointment and re-read it, so the note is only attached to the right patient's
+            // appointment and the status change below uses the current status (not a stale copy from the screen).
+            string currentStatus;
+            await using (var check = Db.Command(connection, """
+                SELECT a.PatientId, s.StatusName
+                FROM appointment AS a
+                INNER JOIN appointmentstatus AS s ON s.StatusId = a.StatusId
+                WHERE a.AppointmentId = @appointment_id
+                FOR UPDATE;
+                """, transaction, ("@appointment_id", appointment.Id)))
+            await using (var reader = await check.ExecuteReaderAsync())
+            {
+                if (!await reader.ReadAsync())
+                    throw new InvalidOperationException("This appointment no longer exists, so the visit note was not saved.");
+                if (reader.Int("PatientId") != appointment.PatientId)
+                    throw new InvalidOperationException("This appointment belongs to a different patient. Reload the visit and try again.");
+                currentStatus = reader.Str("StatusName");
+            }
+
+            if (currentStatus is not ("Confirmed" or "Checked In" or "In Progress" or "Completed"))
+                throw new InvalidOperationException($"This appointment is {currentStatus.ToLowerInvariant()}, so a visit note cannot be saved for it.");
+
             await using (var upsert = Db.Command(connection, """
                 INSERT INTO visitrecord (AppointmentId, ChiefComplaint, Observations, TreatmentPlan, IsComplete, CompletedAt)
                 VALUES (@appointment_id, @complaint, @observations, @plan, @complete, CASE WHEN @complete = 1 THEN NOW() ELSE NULL END)
@@ -201,7 +226,7 @@ public static class ProviderData
                 await delete.ExecuteNonQueryAsync();
             }
 
-            foreach (var diagnosis in note.Diagnoses)
+            foreach (var diagnosis in diagnoses)
             {
                 await using var insert = Db.Command(connection,
                     "INSERT INTO diagnosis (VisitId, Description, DiagnosisCode) VALUES (@visit_id, @description, @code);", transaction,
@@ -228,11 +253,11 @@ public static class ProviderData
 
             // The appointment status changes in the same transaction, so the visit note and
             // the status are always saved together (or not at all).
-            if (complete && appointment.Status != "Completed")
+            if (complete && currentStatus != "Completed")
             {
                 await ReceptionData.ChangeStatusAsync(connection, transaction, appointment.Id, "Completed");
             }
-            else if (!complete && appointment.Status is "Checked In" or "Confirmed")
+            else if (!complete && currentStatus is "Checked In" or "Confirmed")
             {
                 // Writing a note means the consultation has started.
                 await ReceptionData.ChangeStatusAsync(connection, transaction, appointment.Id, "In Progress");
@@ -243,6 +268,30 @@ public static class ProviderData
 
         return visitId;
     }
+
+    /// <summary>
+    /// Drops empty rows and repeated diagnoses (same description and code, ignoring case and spaces),
+    /// keeping the order in which they were entered.
+    /// </summary>
+    public static List<ProviderDiagnosis> DistinctDiagnoses(IEnumerable<ProviderDiagnosis> diagnoses)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var result = new List<ProviderDiagnosis>();
+        foreach (var d in diagnoses)
+        {
+            string description = (d.Description ?? string.Empty).Trim();
+            string code = (d.Code ?? string.Empty).Trim();
+            if (description.Length == 0)
+                continue;
+            if (seen.Add(DiagnosisKey(description, code)))
+                result.Add(new ProviderDiagnosis(description, code));
+        }
+        return result;
+    }
+
+    /// <summary>Comparison key for duplicate detection: "description|code", whitespace collapsed.</summary>
+    public static string DiagnosisKey(string description, string code) =>
+        $"{string.Join(' ', description.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))}|{code.Trim()}";
 
     private static object? Limit(string? value, int max)
     {

@@ -10,6 +10,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System
     /// Philippine phone number box: a fixed "+63" prefix followed by a box that accepts only the
     /// remaining digits (e.g. 917 123 4567). <see cref="Value"/> is stored as "+63 9171234567".
     /// </summary>
+    [System.ComponentModel.DesignerCategory("Code")]
     public sealed class PhoneInput : UserControl
     {
         public const string CountryCode = "+63";

@@ -16,6 +16,26 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
         private DateTime? selectedTimeSlot;
         private bool suppressFilterEvents = true;
 
+        // Walk-in booking (today only): one button above the time slots, "Now" or "Wait (N in queue)".
+        private static readonly Color WalkInColor = Color.FromArgb(0, 150, 136);
+        private static readonly Color WalkInSelectedColor = Color.FromArgb(0, 105, 95);
+        private readonly Button walkInButton = new()
+        {
+            Name = "walkInButton",
+            Visible = false,
+            FlatStyle = FlatStyle.Flat,
+            BackColor = WalkInColor,
+            ForeColor = Color.White,
+            Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
+            Cursor = Cursors.Hand,
+            UseVisualStyleBackColor = false
+        };
+        private ReceptionData.WalkInOption? walkInOption;   // shown on the button
+        private ReceptionData.WalkInOption? selectedWalkIn; // picked for booking
+        private const int WalkInHeight = 34;
+        private readonly int gridTop;
+        private readonly int gridHeight;
+
         /// <summary>Set before opening this page (e.g. from the dashboard alert) to start on the pending-requests list.</summary>
         public static bool OpenWithPendingRequests { get; set; }
 
@@ -66,6 +86,16 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             appointmentsPanel.Controls.Add(pendingCheckBox);
             pendingCheckBox.Location = new Point(appointmentsPanel.ClientSize.Width - pendingCheckBox.PreferredSize.Width - 40, appointmentsTitleLabel.Top + 3);
             appointmentsTitleLabel.Width = pendingCheckBox.Left - appointmentsTitleLabel.Left - 8;
+
+            // The walk-in button takes the top of the time slot area while it is shown (see ShowWalkIn).
+            gridTop = timeSlotsGrid.Top;
+            gridHeight = timeSlotsGrid.Height;
+            walkInButton.FlatAppearance.BorderSize = 0;
+            walkInButton.SetBounds(timeSlotsGrid.Left, timeSlotsGrid.Top, timeSlotsGrid.Width, WalkInHeight);
+            walkInButton.Anchor = timeSlotsGrid.Anchor & ~AnchorStyles.Bottom;
+            walkInButton.TabIndex = timeSlotsGrid.TabIndex;
+            timeSlotsGrid.Parent!.Controls.Add(walkInButton);
+            walkInButton.Click += (_, _) => SelectWalkIn();
 
             WireEvents();
             Load += async (_, _) => await LoadFormAsync();
@@ -138,8 +168,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
         {
             var a = SelectedAppointment;
             string status = a?.Status ?? string.Empty;
-            confirmButton.Enabled = !actionBusy && status == "Requested";
-            checkInButton.Enabled = !actionBusy && status == "Confirmed" && a!.Start.Date == DateTime.Today;
+            // "Awaiting Patient" only exists on older appointments; the front desk confirms them directly.
+            confirmButton.Enabled = !actionBusy && status is "Requested" or "Awaiting Patient";
+            // Today's appointments, or a front-desk booking for a later day (checked in early, see CheckInEarlyAsync).
+            checkInButton.Enabled = !actionBusy && status == "Confirmed" &&
+                (a!.Start.Date == DateTime.Today || (a.Start.Date > DateTime.Today && a.BookedByStaff));
             cancelAppointmentButton.Enabled = !actionBusy && status is "Requested" or "Confirmed" or "Awaiting Patient" or "Checked In";
             rescheduleButton.Enabled = !actionBusy && a != null && ReceptionData.CanProposeReschedule(status) && a.Start >= DateTime.Today;
             viewHistoryButton.Enabled = a != null || patientComboBox.SelectedItem is ReceptionData.PatientItem;
@@ -212,7 +245,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 var appointments = await ReceptionData.GetAppointmentsAsync(from, to, providerId);
                 if (pendingOnly)
                 {
-                    // Requests to confirm, plus new times sent to patients that are waiting for their answer.
+                    // Requests to confirm (patients' online bookings, plus older "Awaiting Patient" appointments).
                     appointments = appointments.Where(a => a.Status is "Requested" or "Awaiting Patient").ToList();
                 }
                 int pendingCount = await ReceptionData.CountRequestedFromAsync(DateTime.Today);
@@ -236,8 +269,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                         appointment.Status,
                         appointment.Status == "Cancelled" && appointment.CancellationReason.Length > 0
                             ? $"{appointment.Reason} (Cancelled: {appointment.CancellationReason})"
-                            : appointment.Status == "Awaiting Patient" && appointment.ClinicMessage.Length > 0
-                                ? $"{appointment.Reason} (sent: {appointment.ClinicMessage})"
+                            : appointment.ClinicMessage.Length > 0
+                                ? $"{appointment.Reason} (note to patient: {appointment.ClinicMessage})"
                                 : appointment.Reason,
                         ShortBilling(billing.GetValueOrDefault(appointment.Id, "-")));
                     appointmentsGrid.Rows[index].Tag = appointment;
@@ -275,6 +308,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
         {
             selectedTimeSlot = null;
             timeSlotsGrid.Rows.Clear();
+            ShowWalkIn(null);
             if (providerComboBox.SelectedItem is not ReceptionData.ProviderItem provider)
             {
                 providerHours = null;
@@ -284,8 +318,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             {
                 availableSlotsLabel.Text = providerHours is null || providerHoursFor != provider.Id
                     ? "Click \"Find available slots\" to see free times."
-                    : ScheduleEditing.DescribeForDate(provider.Name, providerHours, appointmentDatePicker.Value, DateTime.Today.AddDays(365)) +
-                      (ScheduleEditing.WorksOn(providerHours, appointmentDatePicker.Value) ? " Click \"Find available slots\" to see free times." : string.Empty);
+                    : ScheduleEditing.DescribeForDate(provider.Name, providerHours, appointmentDatePicker.Value, DateTime.Today.AddDays(365));
             }
         }
 
@@ -347,6 +380,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             if (providerHours is not null && providerHoursFor == provider.Id && !ScheduleEditing.WorksOn(providerHours, date))
             {
                 ShowSlots(new List<DateTime>());
+                ShowWalkIn(null);
                 availableSlotsLabel.Text = ScheduleEditing.DescribeForDate(provider.Name, providerHours, date, DateTime.Today.AddDays(365));
                 return;
             }
@@ -355,10 +389,17 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             try
             {
                 var slots = await ReceptionData.GetFreeSlotsAsync(provider.Id, date, type.DurationMinutes);
+                // Walk-ins only for today, while the provider is working (not on break or blocked).
+                var walkIn = date == DateTime.Today
+                    ? await ReceptionData.GetWalkInOptionAsync(provider.Id)
+                    : null;
                 ShowSlots(slots);
-                availableSlotsLabel.Text = slots.Count > 0
-                    ? $"{slots.Count} free slot(s) for {provider.Name} - pick one:"
-                    : $"No free slots for {provider.Name} on {date:MMM d}.";
+                ShowWalkIn(walkIn);
+                availableSlotsLabel.Text = walkIn is not null
+                    ? $"Walk-in: click {walkIn.ButtonText.Split(' ')[0]} to check the patient in (no patient confirmation), est. start ~{walkIn.EstimatedStart:h:mm tt}. Or pick a time:"
+                    : slots.Count > 0
+                        ? $"{slots.Count} free slot(s) for {provider.Name} - pick one:"
+                        : $"No free slots for {provider.Name} on {date:MMM d}.";
             }
             catch (Exception ex)
             {
@@ -405,9 +446,49 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             }
 
             selectedTimeSlot = slot;
+            selectedWalkIn = null; // a fixed time replaces the walk-in choice
+            UpdateWalkInLook();
             timeSlotsGrid.ClearSelection();
             cell.Selected = true;
             timeSlotsGrid.CurrentCell = cell;
+        }
+
+        /// <summary>Shows the walk-in button ("Now" / "Wait (N in queue)") above the time slots, or hides it (null).</summary>
+        private void ShowWalkIn(ReceptionData.WalkInOption? option)
+        {
+            walkInOption = option;
+            selectedWalkIn = null;
+            bool show = option is not null;
+            walkInButton.Visible = show;
+            timeSlotsGrid.Top = show ? gridTop + WalkInHeight + 4 : gridTop;
+            timeSlotsGrid.Height = show ? gridHeight - WalkInHeight - 4 : gridHeight;
+            UpdateWalkInLook();
+        }
+
+        private void SelectWalkIn()
+        {
+            if (walkInOption is null)
+            {
+                return;
+            }
+
+            selectedWalkIn = walkInOption;
+            selectedTimeSlot = null; // the walk-in replaces any fixed time
+            timeSlotsGrid.ClearSelection();
+            timeSlotsGrid.CurrentCell = null;
+            UpdateWalkInLook();
+        }
+
+        private void UpdateWalkInLook()
+        {
+            if (walkInOption is null)
+            {
+                return;
+            }
+
+            bool selected = selectedWalkIn is not null;
+            walkInButton.Text = (selected ? "✓ " : string.Empty) + walkInOption.ButtonText;
+            walkInButton.BackColor = selected ? WalkInSelectedColor : WalkInColor;
         }
 
         private async Task BookAppointmentAsync()
@@ -416,7 +497,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 .Check(patientComboBox.SelectedItem is not ReceptionData.PatientItem, "Patient", patientComboBox)
                 .Check(providerComboBox.SelectedItem is not ReceptionData.ProviderItem, "Provider", providerComboBox)
                 .Check(typeComboBox.SelectedItem is not ReceptionData.TypeItem, "Type", typeComboBox)
-                .Check(selectedTimeSlot is null, "Time slot", timeSlotsGrid)
+                .Check(selectedTimeSlot is null && selectedWalkIn is null, "Time slot (or Now / Wait for a walk-in)", timeSlotsGrid)
                 .Check(string.IsNullOrWhiteSpace(reasonTextBox.Text), "Reason", reasonTextBox)
                 .ShowIfMissing(this, "Appointment details required"))
             {
@@ -426,7 +507,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             var patient = (ReceptionData.PatientItem)patientComboBox.SelectedItem!;
             var provider = (ReceptionData.ProviderItem)providerComboBox.SelectedItem!;
             var type = (ReceptionData.TypeItem)typeComboBox.SelectedItem!;
-            DateTime start = selectedTimeSlot!.Value;
 
             if (UserSession.CurrentUserId is not int userId)
             {
@@ -434,6 +514,13 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 return;
             }
 
+            if (selectedWalkIn is not null)
+            {
+                await BookWalkInAsync(patient, provider, type, userId);
+                return;
+            }
+
+            DateTime start = selectedTimeSlot!.Value;
             bookAppointmentButton.Enabled = false;
             try
             {
@@ -470,6 +557,62 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             }
         }
 
+        /// <summary>
+        /// Walk-in ("Now" / "Wait"): the patient is at the desk, so the visit is saved as Checked In and goes straight
+        /// into the provider's waiting queue. The patient does not need to confirm anything on their Patient pages.
+        /// </summary>
+        private async Task BookWalkInAsync(ReceptionData.PatientItem patient, ReceptionData.ProviderItem provider, ReceptionData.TypeItem type, int userId)
+        {
+            bookAppointmentButton.Enabled = false;
+            walkInButton.Enabled = false;
+            try
+            {
+                int appointmentId;
+                ReceptionData.WalkInOption booked;
+                try
+                {
+                    // The start time is worked out again inside the booking transaction.
+                    (appointmentId, booked) = await ClinicServices.Appointments.BookWalkInAsync(
+                        new NewAppointment(patient.Id, userId, provider.Id, type.Id, DateTime.Now, reasonTextBox.Text.Trim()),
+                        type.DurationMinutes);
+                }
+                catch (ReceptionData.SlotTakenException ex)
+                {
+                    MessageBox.Show($"{ex.Message}\n\nThe available times have been refreshed.", "Walk-in not booked", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    await FindSlotsAsync();
+                    return;
+                }
+
+                await AuditLog.TryLogAsync("Booked walk-in", patient.Id);
+                string when = booked.IsNow
+                    ? "The provider can see them now."
+                    : $"Queue position {booked.QueueCount + 1}, estimated start ~{booked.EstimatedStart:h:mm tt}.";
+                MessageBox.Show(
+                    $"{patient.FullName} is checked in with {provider.Name} as a walk-in.\n\n{when}\n\nNo confirmation is needed from the patient.",
+                    "Walk-in checked in", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                reasonTextBox.Clear();
+                await ShowDateAndReloadAsync(DateTime.Today, appointmentId);
+                await FindSlotsAsync();
+            }
+            catch (ArgumentException ex)
+            {
+                MessageBox.Show(ex.Message, "Walk-in not booked", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(ex.Message, "Walk-in not booked", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                ReceptionUi.ShowDbError("The walk-in could not be saved.", ex);
+            }
+            finally
+            {
+                bookAppointmentButton.Enabled = true;
+                walkInButton.Enabled = true;
+            }
+        }
+
         private void ClearBooking()
         {
             reasonTextBox.Clear();
@@ -491,16 +634,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 return;
             }
 
-            if (appointment.Status == "Awaiting Patient" && status is "Confirmed" or "Checked In")
-            {
-                MessageBox.Show(
-                    $"A new time ({appointment.Start:ddd, MMM d 'at' h:mm tt}) was sent to {appointment.PatientName}, who has not accepted it yet.\n\n" +
-                    "Once the patient accepts it, the appointment returns to Pending requests and you can confirm it.",
-                    "Waiting for the patient", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-
-            if (status == "Checked In" && appointment.Status == "Requested")
+            if (status == "Checked In" && appointment.Status is "Requested" or "Awaiting Patient")
             {
                 MessageBox.Show("Confirm the appointment before checking the patient in.", "Check in", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
@@ -508,7 +642,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
 
             string[] allowedFrom = status switch
             {
-                "Confirmed" => new[] { "Requested" },
+                "Confirmed" => new[] { "Requested", "Awaiting Patient" },
                 "Checked In" => new[] { "Confirmed" },
                 "Cancelled" => new[] { "Requested", "Confirmed", "Awaiting Patient", "Checked In" },
                 _ => Array.Empty<string>()
@@ -519,15 +653,38 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 return;
             }
 
+            if (status == "Checked In" && appointment.Start.Date > DateTime.Today && appointment.BookedByStaff)
+            {
+                // Booked by the front desk for a later day, but the patient is here now: pass them to the provider today.
+                await CheckInEarlyAsync(appointment);
+                return;
+            }
+
             if (status == "Checked In" && appointment.Start.Date != DateTime.Today)
             {
                 MessageBox.Show("Patients can only be checked in on the day of their appointment.", "Check in", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
+            if (status == "Checked In" && MessageBox.Show(
+                    $"Check in {appointment.PatientName} for the {appointment.Start:h:mm tt} appointment with {appointment.ProviderName}?\n\n" +
+                    $"They will be added to {appointment.ProviderName}'s waiting list.",
+                    "Check in patient", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            {
+                return;
+            }
+
             string? cancellationReason = null;
             if (status == "Cancelled")
             {
+                if (MessageBox.Show(
+                        $"Are you sure you want to cancel {appointment.PatientName}'s appointment with {appointment.ProviderName} on {appointment.Start:ddd, MMM d 'at' h:mm tt}?\n\n" +
+                        "This cannot be undone. The patient will need a new booking.",
+                        "Cancel appointment", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                {
+                    return;
+                }
+
                 cancellationReason = ReceptionUi.Prompt(this, "Cancel appointment",
                     $"Cancel {appointment.PatientName}'s appointment on {appointment.Start:MMM d, h:mm tt}?\nReason (optional):");
                 if (cancellationReason == null)
@@ -561,6 +718,65 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             await LoadAppointmentsAsync(appointment.Id);
         }
 
+        /// <summary>
+        /// Early check-in of a front-desk booking for a later day: after the receptionist agrees, the appointment is moved
+        /// to today at the provider's next free place in the queue and checked in, so the provider sees the patient now.
+        /// </summary>
+        private async Task CheckInEarlyAsync(AppointmentItem appointment)
+        {
+            actionBusy = true;
+            UpdateActions();
+            try
+            {
+                var preview = await ReceptionData.GetWalkInOptionAsync(appointment.ProviderId, appointment.Id);
+                if (preview is null)
+                {
+                    MessageBox.Show(
+                        $"{appointment.ProviderName} is not taking patients right now (outside working hours, on a break or a blocked time).\n\n" +
+                        $"Check {appointment.PatientName} in on {appointment.Start:dddd, MMMM d} instead.",
+                        "Check in", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                string when = preview.IsNow
+                    ? "now"
+                    : $"~{preview.EstimatedStart:h:mm tt} (queue position {preview.QueueCount + 1})";
+                if (MessageBox.Show(
+                        $"{appointment.PatientName}'s appointment is on {appointment.Start:ddd, MMM d 'at' h:mm tt}.\n\n" +
+                        $"Check them in now and pass them to {appointment.ProviderName}? The appointment will be moved to today, {when}.",
+                        "Check in early", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                {
+                    return;
+                }
+
+                var used = await ReceptionData.CheckInNowAsync(appointment.Id);
+                await AuditLog.TryLogAsync("Checked in early", appointment.PatientId);
+                MessageBox.Show(
+                    $"{appointment.PatientName} is checked in with {appointment.ProviderName}" +
+                    (used.IsNow ? " and can be seen now." : $" - queue position {used.QueueCount + 1}, estimated start ~{used.EstimatedStart:h:mm tt}."),
+                    "Checked in", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                await ShowDateAndReloadAsync(DateTime.Today, appointment.Id);
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(ex.Message, "Check in", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                await LoadAppointmentsAsync(appointment.Id);
+            }
+            catch (ReceptionData.SlotTakenException ex)
+            {
+                MessageBox.Show(ex.Message, "Check in", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                ReceptionUi.ShowDbError("The patient could not be checked in.", ex);
+            }
+            finally
+            {
+                actionBusy = false;
+                UpdateActions();
+            }
+        }
+
         private async Task RescheduleSelectedAppointmentAsync()
         {
             if (SelectedAppointment is not AppointmentItem appointment)
@@ -585,14 +801,13 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             UpdateActions();
             try
             {
-                string newStatus = await ReceptionData.ProposeRescheduleAsync(appointment.Id, newStart, dialog.Message);
-                await AuditLog.TryLogAsync(newStatus == "Awaiting Patient" ? "Proposed new appointment time" : "Rescheduled appointment", appointment.PatientId);
+                // The new time is confirmed at once; the patient does not have to accept it.
+                await ReceptionData.ProposeRescheduleAsync(appointment.Id, newStart, dialog.Message);
+                await AuditLog.TryLogAsync("Rescheduled appointment", appointment.PatientId);
 
+                string note = dialog.Message.Length > 0 ? $"\n\nYour note is shown to the patient in My Appointments." : string.Empty;
                 MessageBox.Show(
-                    newStatus == "Awaiting Patient"
-                        ? $"The new time ({newStart:dddd, MMM d 'at' h:mm tt}) and your message were sent to {appointment.PatientName}.\n\n" +
-                          "The appointment shows as Awaiting Patient until they accept it. It then comes back to Pending requests for you to confirm."
-                        : $"{appointment.PatientName}'s appointment was moved to {newStart:dddd, MMM d 'at' h:mm tt} and confirmed.",
+                    $"{appointment.PatientName}'s appointment was moved to {newStart:dddd, MMM d 'at' h:mm tt} and confirmed.{note}",
                     "Appointment rescheduled", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
                 await ShowDateAndReloadAsync(newStart.Date, appointment.Id);

@@ -240,6 +240,7 @@ public sealed class MedicalPrintDocument : PrintDocument
 }
 
 /// <summary>Asks the provider for the diagnosis, recommendation and purpose printed on a medical certificate.</summary>
+[System.ComponentModel.DesignerCategory("Code")]
 internal sealed class MedicalCertificateDialog : Form
 {
     private readonly TextBox diagnosisBox;
