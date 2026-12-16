@@ -21,7 +21,6 @@ public static class ClinicSettings
     public const string ClosingTimeKey = "ClosingTime";
     public const string SlotMinutesKey = "SlotMinutes";
     public const string MaxBookingDaysAheadKey = "MaxBookingDaysAhead";
-    public const string CancellationCutoffHoursKey = "CancellationCutoffHours";
     public const string MinimumPasswordLengthKey = "MinPasswordLength";
 
     /// <summary>ClinicSetting.SettingValue is VARCHAR(200).</summary>
@@ -34,7 +33,6 @@ public static class ClinicSettings
     public static string ClinicName => Get(ClinicNameKey, "Family Care Clinic");
     public static int SlotMinutes => GetInt(SlotMinutesKey, 15, 5, 240);
     public static int MaxBookingDaysAhead => GetInt(MaxBookingDaysAheadKey, 90, 1, 365);
-    public static int CancellationCutoffHours => GetInt(CancellationCutoffHoursKey, 24, 0, 168);
     public static int MinimumPasswordLength => GetInt(MinimumPasswordLengthKey, DefaultMinimumPasswordLength, 6, 64);
     public static TimeSpan OpeningTime => GetTime(OpeningTimeKey, new TimeSpan(8, 0, 0));
     public static TimeSpan ClosingTime => GetTime(ClosingTimeKey, new TimeSpan(17, 0, 0));

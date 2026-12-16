@@ -50,7 +50,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             invoicesGrid.MultiSelect = false;
             descriptionTextBox.MaxLength = 200;
 
-            statusFilterComboBox.Items.AddRange(new object[] { "All statuses", "Unpaid", "Partially Paid", "Paid", "Voided" });
+            statusFilterComboBox.Items.AddRange(new object[] { "All statuses", "Unpaid", "Paid", "Voided" });
             statusFilterComboBox.SelectedIndex = 0;
             paymentMethodComboBox.Items.AddRange(new object[] { "Cash", "GCash", "Card" });
             paymentMethodComboBox.SelectedIndex = 0;
@@ -490,7 +490,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             selectedInvoiceSummaryLabel.Text = invoice.IsVoided
                 ? $"{invoice.Number} - {invoice.PatientName}\nVOIDED {invoice.VoidedAt:MMM d, yyyy}{(invoice.VoidedBy.Length > 0 ? $" by {invoice.VoidedBy}" : "")}\nReason: {invoice.VoidReason}"
                 : $"{invoice.Number} - {invoice.PatientName}\n{invoice.Description}\nTotal ₱{invoice.Amount:N2}   Paid ₱{invoice.Paid:N2}   Balance ₱{invoice.Balance:N2}   [{invoice.Status}]" +
-                  (invoice.Balance > 0m ? $"\nFull payment required: ₱{invoice.Balance:N2} (no partial payments)" : string.Empty);
+                  (invoice.Balance > 0m ? $"\nAmount due: ₱{invoice.Balance:N2} (full payment only)" : string.Empty);
             // Bills are paid in full in one payment, so the amount always starts at the full balance.
             paymentAmountTextBox.Text = invoice.Balance > 0m ? invoice.Balance.ToString("0.00", CultureInfo.CurrentCulture) : string.Empty;
             UpdateInvoiceActions();
@@ -607,8 +607,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             paymentAmount = Math.Round(paymentAmount, 2, MidpointRounding.AwayFromZero);
             if (paymentAmount < selectedInvoice.Balance)
             {
-                // Partial payments are not accepted: the whole remaining balance must be paid at once.
-                MessageBox.Show(ReceptionData.PartialPaymentMessage(selectedInvoice.Balance), "Partial payment not allowed",
+                // Only full payment is accepted: the amount received must cover the whole bill.
+                MessageBox.Show(ReceptionData.InsufficientPaymentMessage(selectedInvoice.Balance, paymentAmount), "Amount below the bill",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 paymentAmountTextBox.Text = selectedInvoice.Balance.ToString("0.00", CultureInfo.CurrentCulture);
                 paymentAmountTextBox.Focus();
@@ -682,8 +682,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
         }
 
         /// <summary>
-        /// Receipt for an invoice. The "Payment transaction" section shows the latest payment (or <paramref name="justPaid"/>
-        /// right after recording it, including the change handed back) as a deduction from the previous balance.
+        /// Receipt for an invoice. The "Payment" section shows the full payment (or <paramref name="justPaid"/>
+        /// right after recording it, including the change handed back).
         /// </summary>
         private async Task ShowReceiptAsync(int invoiceId, ReceptionData.PaymentResult? justPaid)
         {
@@ -701,17 +701,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 var total = lines.Sum(l => l.Quantity * l.UnitPrice);
                 var paid = payments.Sum(p => p.Amount);
                 var remaining = Math.Max(0m, total - paid);
-                string status = invoice.IsVoided ? "VOIDED" : remaining <= 0m && payments.Count > 0 ? "PAID" : paid > 0m ? "PARTIALLY PAID" : "UNPAID";
-
-                // Balance before and after each payment, in the order they were made.
-                var history = new List<(ReceptionData.PaymentRow Payment, decimal Before, decimal After)>();
-                decimal running = total;
-                foreach (var payment in payments)
-                {
-                    decimal after = Math.Max(0m, running - payment.Amount);
-                    history.Add((payment, running, after));
-                    running = after;
-                }
+                string status = invoice.IsVoided ? "VOIDED" : remaining <= 0m && payments.Count > 0 ? "PAID" : "UNPAID";
 
                 var sections = new List<PrintSection>
                 {
@@ -722,47 +712,28 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                         new[] { 3f, 0.6f, 1.2f, 1.2f })
                 };
 
-                var transaction = justPaid is not null
-                    ? history.FirstOrDefault(h => h.Payment.PaymentId == justPaid.PaymentId)
-                    : history.LastOrDefault();
-                if (transaction.Payment is { } shown)
+                // A bill is paid in full with one payment: show that payment (the one just recorded, or the latest).
+                var shown = justPaid is not null
+                    ? payments.FirstOrDefault(p => p.PaymentId == justPaid.PaymentId)
+                    : payments.OrderBy(p => p.Date).ThenBy(p => p.PaymentId).LastOrDefault();
+                if (shown is not null)
                 {
                     var rows = new List<string[]>
                     {
                         new[] { "Receipt / Reference No.", shown.Reference },
                         new[] { "Transaction date", shown.Date?.ToString("MMMM d, yyyy h:mm tt") ?? "-" },
                         new[] { "Payment method", shown.Method },
-                        new[] { "Original total", $"₱{total:N2}" },
-                        new[] { "Previous balance", $"₱{transaction.Before:N2}" },
-                        new[] { "Amount paid (deducted)", $"– ₱{shown.Amount:N2}" },
-                        new[] { "New remaining balance", $"₱{transaction.After:N2}" },
-                        new[] { "Change in balance", $"–₱{transaction.Before - transaction.After:N2} (deduction)" }
+                        new[] { "Received by", shown.ReceivedBy },
+                        new[] { "Amount paid", $"₱{shown.Amount:N2}" }
                     };
                     if (justPaid is { Change: > 0m })
                     {
                         rows.Add(new[] { "Amount received", $"₱{justPaid.AmountTendered:N2}" });
                         rows.Add(new[] { "Change given", $"₱{justPaid.Change:N2}" });
                     }
-                    rows.Add(new[] { "Payment status", transaction.After <= 0m ? "PAID" : "PARTIALLY PAID" });
-                    sections.Add(new PrintSection("Payment transaction", Array.Empty<string>(), rows, new[] { 3f, 1.8f }));
+                    rows.Add(new[] { "Payment status", "PAID" });
+                    sections.Add(new PrintSection("Payment", Array.Empty<string>(), rows, new[] { 3f, 1.8f }));
                 }
-
-                sections.Add(new PrintSection(
-                    "Payment history",
-                    new[] { "Date", "Reference", "Method", "Received by", "Previous balance", "Paid", "New balance" },
-                    history.Count == 0
-                        ? new List<string[]> { new[] { "No payment recorded yet", "", "", "", "", "", "" } }
-                        : history.Select(h => new[]
-                        {
-                            h.Payment.Date?.ToString("MMM d, yyyy h:mm tt") ?? "-",
-                            h.Payment.Reference,
-                            h.Payment.Method,
-                            h.Payment.ReceivedBy,
-                            $"₱{h.Before:N2}",
-                            $"– ₱{h.Payment.Amount:N2}",
-                            $"₱{h.After:N2}"
-                        }).ToList(),
-                    new[] { 1.5f, 1.1f, 0.8f, 1.3f, 1.2f, 1.1f, 1.1f }));
 
                 sections.Add(new PrintSection(
                     "Summary",
@@ -897,7 +868,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             e.CellStyle.ForeColor = status switch
             {
                 "Unpaid" => Color.FromArgb(190, 43, 43),
-                "Partially Paid" => Color.FromArgb(218, 145, 0),
                 "Paid" => Color.FromArgb(48, 125, 62),
                 _ => e.CellStyle.ForeColor
             };

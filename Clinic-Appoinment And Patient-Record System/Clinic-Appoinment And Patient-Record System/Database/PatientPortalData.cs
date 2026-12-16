@@ -42,7 +42,8 @@ public static class PatientPortalData
             .ToList();
 
     /// <summary>
-    /// Cancels one of the patient's own appointments, enforcing the clinic's cancellation cutoff.
+    /// Cancels one of the patient's own appointments. Patients may cancel anytime before the appointment starts
+    /// (Requested, Confirmed or Awaiting Patient); once it has started or they are checked in, the clinic handles it.
     /// Throws <see cref="InvalidOperationException"/> with a user-friendly message when not allowed.
     /// </summary>
     public static async Task CancelAsync(int patientId, int appointmentId, string reason)
@@ -53,13 +54,6 @@ public static class PatientPortalData
         if (!IsChangeable(appointment))
         {
             throw new InvalidOperationException($"This appointment is {appointment.Status.ToLowerInvariant()} and can no longer be cancelled online.");
-        }
-
-        int cutoffHours = ClinicSettings.CancellationCutoffHours;
-        if (appointment.Start < DateTime.Now.AddHours(cutoffHours))
-        {
-            throw new InvalidOperationException(
-                $"Appointments can only be cancelled online at least {cutoffHours} hours in advance. Please call the clinic.");
         }
 
         await ReceptionData.ChangeStatusAsync(appointmentId, "Cancelled", string.IsNullOrWhiteSpace(reason) ? "Cancelled by patient" : reason);

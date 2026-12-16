@@ -25,9 +25,10 @@ public sealed record AdminUserRow(
     string Phone,
     bool IsActive,
     DateTime? LastLogin,
+    string Specialty,
     bool HasProviderProfile);
 
-public sealed record AdminUserInput(string Username, string FirstName, string LastName, string Role, string Email, string Phone, bool IsActive, string? NewPassword)
+public sealed record AdminUserInput(string Username, string FirstName, string LastName, string Role, string Email, string Phone, string Specialty, bool IsActive, string? NewPassword)
 {
     public string FullName => $"{FirstName} {LastName}".Trim();
 }
@@ -248,7 +249,7 @@ public static class AdminData
                    COALESCE(Fee, 0) AS Fee,
                    COALESCE(IsActive, 1) AS IsActive
             FROM appointmenttype
-            ORDER BY TypeName;
+            ORDER BY AppointmentTypeId DESC;
             """;
 
         return Db.QueryAsync(sql, r => new AdminAppointmentTypeRow(
@@ -304,10 +305,11 @@ public static class AdminData
             SELECT ua.UserId, ua.Username, ua.FullName, ua.FirstName, ua.LastName, ua.Email, ua.Phone, ua.IsActive, r.RoleName,
                    (SELECT MAX(al.LoggedAt) FROM accesslog AS al
                     WHERE al.UserId = ua.UserId AND al.Action = 'Login') AS LastLogin,
-                   (SELECT COUNT(*) FROM provider AS p WHERE p.UserId = ua.UserId) AS ProviderCount
+                   p.ProviderId, p.Specialty
             FROM useraccount AS ua
             INNER JOIN role AS r ON r.RoleId = ua.RoleId
-            ORDER BY ua.Username;
+            LEFT JOIN provider AS p ON p.UserId = ua.UserId
+            ORDER BY ua.UserId DESC;
             """;
 
         return Db.QueryAsync(sql, r => new AdminUserRow(
@@ -321,7 +323,8 @@ public static class AdminData
             r.Str("Phone"),
             r.Bool("IsActive"),
             r.Date("LastLogin"),
-            r.Int("ProviderCount") > 0));
+            r.Str("Specialty"),
+            r.NullableInt("ProviderId") is not null));
     }
 
     public static async Task<bool> UsernameExistsAsync(string username, int? exceptUserId)
@@ -390,8 +393,8 @@ public static class AdminData
             if (StaffAuthService.ToDbRole(input.Role) == "Provider")
             {
                 await using var providerCommand = Db.Command(connection,
-                    "INSERT INTO provider (UserId, Specialty, Phone, IsActive) VALUES (@userId, NULL, @phone, 1);",
-                    transaction, ("@userId", id), ("@phone", NullIfEmpty(input.Phone)));
+                    "INSERT INTO provider (UserId, Specialty, Phone, IsActive) VALUES (@userId, @specialty, @phone, 1);",
+                    transaction, ("@userId", id), ("@specialty", NullIfEmpty(input.Specialty)), ("@phone", NullIfEmpty(input.Phone)));
                 await providerCommand.ExecuteNonQueryAsync();
             }
             else if (StaffAuthService.ToDbRole(input.Role) == "Patient")
@@ -474,13 +477,21 @@ public static class AdminData
 
             if (updated > 0 && StaffAuthService.ToDbRole(input.Role) == "Provider")
             {
-                await using var providerCommand = Db.Command(connection, """
+                var specialty = NullIfEmpty(input.Specialty);
+                await using (var providerCommand = Db.Command(connection, """
                     INSERT INTO provider (UserId, Specialty, Phone, IsActive)
-                    SELECT @userId, NULL, @phone, 1
+                    SELECT @userId, @specialty, @phone, 1
                     FROM DUAL
                     WHERE NOT EXISTS (SELECT 1 FROM provider WHERE UserId = @userId);
-                    """, transaction, ("@userId", userId), ("@phone", NullIfEmpty(input.Phone)));
-                await providerCommand.ExecuteNonQueryAsync();
+                    """, transaction, ("@userId", userId), ("@specialty", specialty), ("@phone", NullIfEmpty(input.Phone))))
+                {
+                    await providerCommand.ExecuteNonQueryAsync();
+                }
+
+                await using var specialtyCommand = Db.Command(connection,
+                    "UPDATE provider SET Specialty = @specialty WHERE UserId = @userId;",
+                    transaction, ("@specialty", specialty), ("@userId", userId));
+                await specialtyCommand.ExecuteNonQueryAsync();
             }
 
             return updated;
@@ -621,7 +632,7 @@ public static class AdminData
                    ua.Username, p.Specialty, p.Phone, p.IsActive
             FROM provider AS p
             INNER JOIN useraccount AS ua ON ua.UserId = p.UserId
-            ORDER BY ProviderName;
+            ORDER BY p.ProviderId DESC;
             """;
 
         return Db.QueryAsync(sql, r => new AdminProviderRow(
@@ -752,7 +763,7 @@ public static class AdminData
             SELECT BlockId, StartDateTime, EndDateTime, Reason
             FROM providertimeblock
             WHERE ProviderId = @providerId AND (EndDateTime IS NULL OR EndDateTime >= @since)
-            ORDER BY StartDateTime;
+            ORDER BY BlockId DESC;
             """;
 
         return Db.QueryAsync(sql, r => new AdminTimeBlockRow(

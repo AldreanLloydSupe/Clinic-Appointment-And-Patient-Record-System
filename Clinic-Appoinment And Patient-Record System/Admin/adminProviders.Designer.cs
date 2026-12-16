@@ -48,7 +48,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
         private Button reportsButton;
         private Button accessLogButton;
         private Button logoutButton;
-        private Button addProviderButton;
         private Button deactivateProviderButton;
         private Button saveProfileButton;
         private Button editHoursButton;
@@ -107,7 +106,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             dataGridViewTextBoxColumn8 = new DataGridViewTextBoxColumn();
             dataGridViewTextBoxColumn9 = new DataGridViewTextBoxColumn();
             providerActionsPanel = new FlowLayoutPanel();
-            addProviderButton = new Button();
             deactivateProviderButton = new Button();
             providerContentLayout = new TableLayoutPanel();
             accountProfilePanel = new Panel();
@@ -527,7 +525,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             // 
             // providerActionsPanel
             // 
-            providerActionsPanel.Controls.Add(addProviderButton);
             providerActionsPanel.Controls.Add(deactivateProviderButton);
             providerActionsPanel.Dock = DockStyle.Fill;
             providerActionsPanel.Location = new Point(3, 550);
@@ -537,21 +534,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             providerActionsPanel.TabIndex = 2;
             providerActionsPanel.WrapContents = false;
             // 
-            // addProviderButton
-            // 
-            addProviderButton.BackColor = Color.FromArgb(0, 137, 125);
-            addProviderButton.FlatAppearance.BorderSize = 0;
-            addProviderButton.FlatStyle = FlatStyle.Flat;
-            addProviderButton.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            addProviderButton.ForeColor = Color.White;
-            addProviderButton.Location = new Point(0, 8);
-            addProviderButton.Margin = new Padding(0, 8, 9, 0);
-            addProviderButton.Name = "addProviderButton";
-            addProviderButton.Size = new Size(88, 45);
-            addProviderButton.TabIndex = 0;
-            addProviderButton.Text = "+ Add";
-            addProviderButton.UseVisualStyleBackColor = false;
-            // 
             // deactivateProviderButton
             // 
             deactivateProviderButton.BackColor = Color.White;
@@ -559,7 +541,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             deactivateProviderButton.FlatStyle = FlatStyle.Flat;
             deactivateProviderButton.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             deactivateProviderButton.ForeColor = Color.FromArgb(53, 65, 77);
-            deactivateProviderButton.Location = new Point(97, 8);
+            deactivateProviderButton.Location = new Point(0, 8);
             deactivateProviderButton.Margin = new Padding(0, 8, 9, 0);
             deactivateProviderButton.Name = "deactivateProviderButton";
             deactivateProviderButton.Size = new Size(98, 45);

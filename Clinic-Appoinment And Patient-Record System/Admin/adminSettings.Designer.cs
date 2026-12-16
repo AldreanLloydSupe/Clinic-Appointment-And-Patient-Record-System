@@ -52,8 +52,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
         private NumericUpDown slotMinutesUpDown;
         private Label maxDaysAheadLabel;
         private NumericUpDown maxDaysAheadUpDown;
-        private Label cancellationCutoffLabel;
-        private NumericUpDown cancellationCutoffUpDown;
         private Label schedulingNoteLabel;
         private Label minPasswordLengthLabel;
         private NumericUpDown minPasswordLengthUpDown;
@@ -128,8 +126,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             slotMinutesUpDown = new NumericUpDown();
             maxDaysAheadLabel = new Label();
             maxDaysAheadUpDown = new NumericUpDown();
-            cancellationCutoffLabel = new Label();
-            cancellationCutoffUpDown = new NumericUpDown();
             schedulingNoteLabel = new Label();
             typesTabPage = new TabPage();
             typesLayout = new TableLayoutPanel();
@@ -172,7 +168,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             schedulingTabPage.SuspendLayout();
             ((ISupportInitialize)slotMinutesUpDown).BeginInit();
             ((ISupportInitialize)maxDaysAheadUpDown).BeginInit();
-            ((ISupportInitialize)cancellationCutoffUpDown).BeginInit();
             typesTabPage.SuspendLayout();
             typesLayout.SuspendLayout();
             ((ISupportInitialize)typesGrid).BeginInit();
@@ -594,8 +589,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             schedulingTabPage.Controls.Add(slotMinutesUpDown);
             schedulingTabPage.Controls.Add(maxDaysAheadLabel);
             schedulingTabPage.Controls.Add(maxDaysAheadUpDown);
-            schedulingTabPage.Controls.Add(cancellationCutoffLabel);
-            schedulingTabPage.Controls.Add(cancellationCutoffUpDown);
             schedulingTabPage.Controls.Add(schedulingNoteLabel);
             schedulingTabPage.Location = new Point(4, 38);
             schedulingTabPage.Name = "schedulingTabPage";
@@ -649,36 +642,15 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             maxDaysAheadUpDown.TabIndex = 3;
             maxDaysAheadUpDown.Value = new decimal(new int[] { 90, 0, 0, 0 });
             //
-            // cancellationCutoffLabel
-            //
-            cancellationCutoffLabel.Font = new Font("Segoe UI", 9F);
-            cancellationCutoffLabel.ForeColor = Color.FromArgb(53, 65, 77);
-            cancellationCutoffLabel.Location = new Point(28, 140);
-            cancellationCutoffLabel.Name = "cancellationCutoffLabel";
-            cancellationCutoffLabel.Size = new Size(260, 30);
-            cancellationCutoffLabel.TabIndex = 4;
-            cancellationCutoffLabel.Text = "Cancellation cutoff (hours)";
-            cancellationCutoffLabel.TextAlign = ContentAlignment.MiddleLeft;
-            //
-            // cancellationCutoffUpDown
-            //
-            cancellationCutoffUpDown.Font = new Font("Segoe UI", 9F);
-            cancellationCutoffUpDown.Location = new Point(300, 140);
-            cancellationCutoffUpDown.Maximum = new decimal(new int[] { 168, 0, 0, 0 });
-            cancellationCutoffUpDown.Name = "cancellationCutoffUpDown";
-            cancellationCutoffUpDown.Size = new Size(120, 27);
-            cancellationCutoffUpDown.TabIndex = 5;
-            cancellationCutoffUpDown.Value = new decimal(new int[] { 24, 0, 0, 0 });
-            //
             // schedulingNoteLabel
             //
             schedulingNoteLabel.Font = new Font("Segoe UI", 9F);
             schedulingNoteLabel.ForeColor = Color.FromArgb(111, 124, 139);
-            schedulingNoteLabel.Location = new Point(28, 200);
+            schedulingNoteLabel.Location = new Point(28, 140);
             schedulingNoteLabel.Name = "schedulingNoteLabel";
             schedulingNoteLabel.Size = new Size(732, 76);
             schedulingNoteLabel.TabIndex = 6;
-            schedulingNoteLabel.Text = "Patients cannot request appointments further ahead than \"Book at most\". The cancellation cutoff is how many hours before the appointment a patient may still cancel online.";
+            schedulingNoteLabel.Text = "Patients cannot request appointments further ahead than \"Book at most\". Patients can cancel their own appointments online anytime before the appointment starts.";
             //
             // typesTabPage
             //
@@ -1091,7 +1063,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             schedulingTabPage.ResumeLayout(false);
             ((ISupportInitialize)slotMinutesUpDown).EndInit();
             ((ISupportInitialize)maxDaysAheadUpDown).EndInit();
-            ((ISupportInitialize)cancellationCutoffUpDown).EndInit();
             typesTabPage.ResumeLayout(false);
             typesLayout.ResumeLayout(false);
             ((ISupportInitialize)typesGrid).EndInit();
