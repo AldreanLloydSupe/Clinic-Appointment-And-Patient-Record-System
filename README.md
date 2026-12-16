@@ -20,7 +20,12 @@ automatically. Every role has its own set of screens.
 | [Class diagram](docs/ClassDiagram.md) | Interfaces, services, repositories, forms, models |
 | [Appointment lifecycle](docs/AppointmentLifecycle.md) | Status diagram, booking and billing flow |
 
-Diagrams are written in Mermaid. They render on GitHub and in the VS Code Markdown preview; to
+Image versions of the main diagrams:
+[ERD](Clinic-Appoinment%20And%20Patient-Record%20System/Documentation/ClinicDB_ERD.png) ·
+[Class diagram](Clinic-Appoinment%20And%20Patient-Record%20System/Documentation/ClinicSystem_ClassDiagram.png) ·
+[Use-case diagram](Clinic-Appoinment%20And%20Patient-Record%20System/Documentation/ClinicUseCaseDiagram.png)
+
+The diagrams in `docs/` are written in Mermaid. They render on GitHub and in the VS Code Markdown preview; to
 export a picture, paste the code block into <https://mermaid.live> and download PNG/SVG.
 
 ## Features by role
