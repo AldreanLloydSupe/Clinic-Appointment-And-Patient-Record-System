@@ -88,7 +88,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
 
                 SetUpDown(slotMinutesUpDown, ClinicSettings.SlotMinutes);
                 SetUpDown(maxDaysAheadUpDown, ClinicSettings.MaxBookingDaysAhead);
-                SetUpDown(cancellationCutoffUpDown, ClinicSettings.CancellationCutoffHours);
                 SetUpDown(minPasswordLengthUpDown, ClinicSettings.MinimumPasswordLength);
 
                 settingsStatusLabel.Text = showStatus ? "Unsaved changes were discarded." : string.Empty;
@@ -149,7 +148,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
                 [ClinicSettings.ClosingTimeKey] = ClinicSettings.FormatTime(closing),
                 [ClinicSettings.SlotMinutesKey] = ToInvariant(slotMinutesUpDown.Value),
                 [ClinicSettings.MaxBookingDaysAheadKey] = ToInvariant(maxDaysAheadUpDown.Value),
-                [ClinicSettings.CancellationCutoffHoursKey] = ToInvariant(cancellationCutoffUpDown.Value),
                 [ClinicSettings.MinimumPasswordLengthKey] = ToInvariant(minPasswordLengthUpDown.Value)
             };
 

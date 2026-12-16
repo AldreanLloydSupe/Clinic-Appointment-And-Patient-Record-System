@@ -55,7 +55,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
 
             providersGrid.SelectionChanged += ProvidersGrid_SelectionChanged;
             providersGrid.CellFormatting += ProvidersGrid_CellFormatting;
-            addProviderButton.Click += AddProviderButton_Click;
             deactivateProviderButton.Click += DeactivateProviderButton_Click;
             saveProfileButton.Click += SaveProfileButton_Click;
             editHoursButton.Click += EditHoursButton_Click;
@@ -212,7 +211,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             scheduleLoadVersion++;
             selectedProvider = null;
             currentAvailability = new List<AdminAvailabilityRow>();
-            profileTitleLabel.Text = "New provider";
+            profileTitleLabel.Text = "Provider profile";
             providerNameTextBox.Clear();
             specialtyTextBox.Clear();
             loginAccountTextBox.Clear();
@@ -220,15 +219,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             providerActiveCheckBox.Checked = true;
             weeklyGrid.Rows.Clear();
             blockedGrid.Rows.Clear();
-        }
-
-        private void AddProviderButton_Click(object? sender, EventArgs e)
-        {
-            suppressSelectionChanged = true;
-            providersGrid.CurrentCell = null;
-            suppressSelectionChanged = false;
-            ClearEditor();
-            providerNameTextBox.Focus();
         }
 
         private async void DeactivateProviderButton_Click(object? sender, EventArgs e)
@@ -442,7 +432,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
         {
             UseWaitCursor = busy;
             isBusy = busy;
-            addProviderButton.Enabled = !busy;
             saveProfileButton.Enabled = !busy;
             UpdateProviderActions();
         }

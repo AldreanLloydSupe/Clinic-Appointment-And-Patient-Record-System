@@ -56,6 +56,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             searchTextBox.TextChanged += (_, _) => ApplyFilters();
             roleFilterComboBox.SelectedIndexChanged += (_, _) => ApplyFilters();
             showInactiveCheckBox.CheckedChanged += (_, _) => ApplyFilters();
+            userRoleComboBox.SelectedIndexChanged += (_, _) => UpdateSpecialtyVisibility();
             usersGrid.SelectionChanged += UsersGrid_SelectionChanged;
             usersGrid.CellFormatting += UsersGrid_CellFormatting;
             addUserButton.Click += AddUserButton_Click;
@@ -243,9 +244,11 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             userRoleComboBox.SelectedItem = account.Role;
             emailTextBox.Text = account.Email;
             phoneTextBox.Value = account.Phone;
+            specialtyTextBox.Text = account.Specialty;
             accountActiveCheckBox.Checked = account.IsActive;
             passwordTextBox.Clear();
             passwordTextBox.PlaceholderText = "Leave blank to keep current";
+            UpdateSpecialtyVisibility();
         }
 
         private void ClearEditor()
@@ -259,8 +262,21 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             emailTextBox.Clear();
             phoneTextBox.Clear();
             passwordTextBox.Clear();
+            specialtyTextBox.Clear();
             passwordTextBox.PlaceholderText = "Optional - blank: user creates it at first login";
             accountActiveCheckBox.Checked = true;
+            UpdateSpecialtyVisibility();
+        }
+
+        /// <summary>Specialty only applies to providers; for other roles its row collapses so no gap is left.</summary>
+        private void UpdateSpecialtyVisibility()
+        {
+            bool isProvider = userRoleComboBox.SelectedItem?.ToString() == ProviderRole;
+            editorLayout.SuspendLayout();
+            specialtyLabel.Visible = isProvider;
+            specialtyTextBox.Visible = isProvider;
+            editorLayout.RowStyles[5].Height = isProvider ? 48F : 0F;
+            editorLayout.ResumeLayout(true);
         }
 
         private void AddUserButton_Click(object? sender, EventArgs e)
@@ -428,6 +444,8 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             string? role = userRoleComboBox.SelectedItem?.ToString();
             string email = emailTextBox.Text.Trim();
             string phone = phoneTextBox.Value;
+            string specialty = specialtyTextBox.Text.Trim();
+            bool isProvider = role == ProviderRole;
             string password = passwordTextBox.Text;
             bool isActive = accountActiveCheckBox.Checked;
             var account = editingAccount;
@@ -437,6 +455,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
                 .Check(firstName.Length == 0, "First name", firstNameTextBox)
                 .Check(lastName.Length == 0, "Last name", lastNameTextBox)
                 .Check(string.IsNullOrEmpty(role), "Role", userRoleComboBox)
+                .Check(isProvider && specialty.Length == 0, "Specialty", specialtyTextBox)
                 .ShowIfMissing(this, "Required information", MessageBoxIcon.Warning))
             {
                 return;
@@ -451,6 +470,13 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             if (firstName.Length > 60 || lastName.Length > 60)
             {
                 ShowValidation("The first name and last name must each be at most 60 characters.");
+                return;
+            }
+
+            if (isProvider && specialty.Length > 80)
+            {
+                ShowValidation("The specialty can be at most 80 characters.");
+                specialtyTextBox.Focus();
                 return;
             }
 
@@ -492,7 +518,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Admin
             }
 
             // Leave the Password box empty to let the new user create their own password at first login.
-            var input = new AdminUserInput(username, firstName, lastName, role!, email, phone, isActive, password.Length > 0 ? password : null);
+            var input = new AdminUserInput(username, firstName, lastName, role!, email, phone, isProvider ? specialty : string.Empty, isActive, password.Length > 0 ? password : null);
 
             SetBusy(true);
             try

@@ -51,6 +51,16 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             Cursor = Cursors.Hand
         };
 
+        private const string AllStatuses = "All statuses";
+
+        /// <summary>Shows only appointments with the chosen status ("Requested" also covers older "Awaiting Patient").</summary>
+        private readonly ComboBox statusFilterComboBox = new()
+        {
+            Name = "statusFilterComboBox",
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            Width = 118
+        };
+
         // Picks up new online requests (and status changes by other staff) without leaving the page.
         private readonly System.Windows.Forms.Timer refreshTimer = new() { Interval = 60_000 };
         private bool isLoadingAppointments;
@@ -86,6 +96,16 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             appointmentsPanel.Controls.Add(pendingCheckBox);
             pendingCheckBox.Location = new Point(appointmentsPanel.ClientSize.Width - pendingCheckBox.PreferredSize.Width - 40, appointmentsTitleLabel.Top + 3);
             appointmentsTitleLabel.Width = pendingCheckBox.Left - appointmentsTitleLabel.Left - 8;
+
+            // Status filter sits on the filter row, right of the provider filter.
+            statusFilterComboBox.Font = providerFilterComboBox.Font;
+            statusFilterComboBox.Items.AddRange(new object[]
+            {
+                AllStatuses, "Requested", "Confirmed", "Checked In", "In Progress", "Completed", "Cancelled", "No Show"
+            });
+            statusFilterComboBox.SelectedIndex = 0;
+            appointmentsPanel.Controls.Add(statusFilterComboBox);
+            statusFilterComboBox.Location = new Point(providerFilterComboBox.Right + 8, providerFilterComboBox.Top);
 
             // The walk-in button takes the top of the time slot area while it is shown (see ShowWalkIn).
             gridTop = timeSlotsGrid.Top;
@@ -135,6 +155,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 if (!suppressFilterEvents) await LoadAppointmentsAsync();
             };
             providerFilterComboBox.SelectedIndexChanged += async (_, _) =>
+            {
+                if (!suppressFilterEvents) await LoadAppointmentsAsync();
+            };
+            statusFilterComboBox.SelectedIndexChanged += async (_, _) =>
             {
                 if (!suppressFilterEvents) await LoadAppointmentsAsync();
             };
@@ -216,6 +240,24 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             await LoadAppointmentsAsync();
         }
 
+        /// <summary>
+        /// Applies the Status filter (null or "All statuses" = everything; "Requested" includes older "Awaiting Patient")
+        /// and orders the list by date and time, with Cancelled appointments at the bottom.
+        /// </summary>
+        internal static List<ReceptionData.AppointmentItem> ArrangeForList(IEnumerable<ReceptionData.AppointmentItem> appointments, string? status)
+        {
+            if (status is not null && status != AllStatuses)
+            {
+                appointments = appointments.Where(a => a.Status == status || (status == "Requested" && a.Status == "Awaiting Patient"));
+            }
+
+            return appointments
+                .OrderBy(a => a.Status == "Cancelled")
+                .ThenBy(a => a.Start)
+                .ThenBy(a => a.Id)
+                .ToList();
+        }
+
         private static void FillCombo(ComboBox comboBox, IEnumerable<object> items)
         {
             comboBox.Items.Clear();
@@ -229,6 +271,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             bool pending = pendingCheckBox.Checked;
             allDatesCheckBox.Enabled = !pending;
             providerFilterComboBox.Enabled = !pending;
+            statusFilterComboBox.Enabled = !pending;
             filterDatePicker.Enabled = !pending && !allDatesCheckBox.Checked;
         }
 
@@ -248,6 +291,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                     // Requests to confirm (patients' online bookings, plus older "Awaiting Patient" appointments).
                     appointments = appointments.Where(a => a.Status is "Requested" or "Awaiting Patient").ToList();
                 }
+                appointments = ArrangeForList(appointments, pendingOnly ? null : statusFilterComboBox.SelectedItem as string);
                 int pendingCount = await ReceptionData.CountRequestedFromAsync(DateTime.Today);
                 if (IsDisposed)
                 {
@@ -318,7 +362,9 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             {
                 availableSlotsLabel.Text = providerHours is null || providerHoursFor != provider.Id
                     ? "Click \"Find available slots\" to see free times."
-                    : ScheduleEditing.DescribeForDate(provider.Name, providerHours, appointmentDatePicker.Value, DateTime.Today.AddDays(365));
+                    : !ScheduleEditing.WorksOn(providerHours, appointmentDatePicker.Value)
+                        ? $"Not available on {appointmentDatePicker.Value:ddd, MMM d} - click Find available slots for details."
+                        : ScheduleEditing.DescribeForDate(provider.Name, providerHours, appointmentDatePicker.Value, DateTime.Today.AddDays(365));
             }
         }
 
@@ -381,10 +427,13 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             {
                 ShowSlots(new List<DateTime>());
                 ShowWalkIn(null);
-                availableSlotsLabel.Text = ScheduleEditing.DescribeForDate(provider.Name, providerHours, date, DateTime.Today.AddDays(365));
+                availableSlotsLabel.Text = $"Not available on {date:ddd, MMM d}.";
+                await OfferNextWorkingDayAsync(provider, date,
+                    ScheduleEditing.DescribeForDate(provider.Name, providerHours, date, DateTime.Today.AddDays(365)));
                 return;
             }
 
+            bool noFreeSlots = false;
             findSlotsButton.Enabled = false;
             try
             {
@@ -400,6 +449,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                     : slots.Count > 0
                         ? $"{slots.Count} free slot(s) for {provider.Name} - pick one:"
                         : $"No free slots for {provider.Name} on {date:MMM d}.";
+                noFreeSlots = walkIn is null && slots.Count == 0;
             }
             catch (Exception ex)
             {
@@ -409,6 +459,37 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             {
                 findSlotsButton.Enabled = true;
             }
+
+            if (noFreeSlots)
+            {
+                await OfferNextWorkingDayAsync(provider, date, $"No free slots for {provider.Name} on {date:dddd, MMM d}.");
+            }
+        }
+
+        /// <summary>
+        /// Pop-up explaining why no time can be booked on <paramref name="date"/>. When the provider has a later
+        /// working day, offers to switch the booking date to it and find slots there.
+        /// </summary>
+        private async Task OfferNextWorkingDayAsync(ReceptionData.ProviderItem provider, DateTime date, string reason)
+        {
+            DateTime? next = providerHours is not null && providerHoursFor == provider.Id
+                ? ScheduleEditing.NextWorkingDay(providerHours, date.AddDays(1), DateTime.Today.AddDays(365))
+                : null;
+
+            if (next is not DateTime nextDay)
+            {
+                MessageBox.Show(reason, "Provider not available", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (MessageBox.Show($"{reason}\n\nSwitch to {nextDay:dddd, MMM d} and find available slots?",
+                    "Provider not available", MessageBoxButtons.YesNo, MessageBoxIcon.Information) != DialogResult.Yes)
+            {
+                return;
+            }
+
+            appointmentDatePicker.Value = nextDay; // ValueChanged clears the old slots
+            await FindSlotsAsync();
         }
 
         private void ShowSlots(List<DateTime> slots)

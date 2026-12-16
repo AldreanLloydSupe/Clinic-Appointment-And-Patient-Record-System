@@ -13,14 +13,14 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
         private readonly System.Windows.Forms.Timer searchTimer = new() { Interval = 300 };
         private ReceptionData.PatientDetails? selectedPatientValue;
 
-        /// <summary>The patient shown in the profile; setting it also greys out "Mark Inactive" when it does not apply.</summary>
+        /// <summary>The patient shown in the profile; setting it also switches the button between "Mark Inactive" and "Mark Active".</summary>
         private ReceptionData.PatientDetails? selectedPatient
         {
             get => selectedPatientValue;
             set
             {
                 selectedPatientValue = value;
-                markInactiveButton.Enabled = value is { IsActive: true };
+                UpdateActiveToggleButton();
             }
         }
         private bool isFillingGrid;
@@ -71,7 +71,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             };
             saveButton.Click += async (_, _) => await SavePatientAsync();
             newPatientButton.Click += (_, _) => ClearProfile();
-            markInactiveButton.Click += async (_, _) => await MarkInactiveAsync();
+            markInactiveButton.Click += async (_, _) => await ToggleActiveAsync();
             historyGrid.CellFormatting += HistoryGrid_CellFormatting;
             // Billing state per appointment (invoice number and what is still due); no clinical details.
             historyGrid.Columns.Add(new DataGridViewTextBoxColumn
@@ -91,7 +91,7 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
         {
             try
             {
-                var patients = await ReceptionData.SearchPatientsAsync(searchBox.Text, includeInactiveCheckBox.Checked);
+                var patients = await ReceptionData.SearchPatientsAsync(searchBox.Text, includeInactiveCheckBox.Checked, newestFirst: true);
 
                 isFillingGrid = true;
                 patientGrid.Rows.Clear();
@@ -382,7 +382,25 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
             dateOfBirthPicker.CustomFormat = chosen ? DateOfBirthFormat : " ";
         }
 
-        private async Task MarkInactiveAsync()
+        /// <summary>
+        /// Shows "Mark Inactive" (red) for an active patient and "Mark Active" (green) for an inactive one.
+        /// Colours are set after Enabled because ButtonStyles restores the saved colours when a button is re-enabled.
+        /// </summary>
+        private void UpdateActiveToggleButton(bool busy = false)
+        {
+            var patient = selectedPatientValue;
+            bool reactivate = patient is { IsActive: false };
+            markInactiveButton.Text = reactivate ? "Mark Active" : "Mark Inactive";
+            markInactiveButton.Enabled = !busy && patient != null;
+            if (markInactiveButton.Enabled)
+            {
+                var colour = reactivate ? Color.FromArgb(48, 125, 62) : Color.FromArgb(190, 43, 43);
+                markInactiveButton.ForeColor = colour;
+                markInactiveButton.FlatAppearance.BorderColor = colour;
+            }
+        }
+
+        private async Task ToggleActiveAsync()
         {
             if (selectedPatient == null)
             {
@@ -390,34 +408,31 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Receptionist
                 return;
             }
 
-            if (!selectedPatient.IsActive)
-            {
-                MessageBox.Show("This patient record is already inactive.", "Mark inactive", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-
-            if (MessageBox.Show($"Mark {selectedPatient.FirstName} {selectedPatient.LastName} ({selectedPatient.Number}) as inactive?", "Mark inactive", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            bool activate = !selectedPatient.IsActive;
+            string state = activate ? "active" : "inactive";
+            if (MessageBox.Show($"Mark {selectedPatient.FirstName} {selectedPatient.LastName} ({selectedPatient.Number}) as {state}?", $"Mark {state}", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
             {
                 return;
             }
 
             var patientId = selectedPatient.Id;
-            markInactiveButton.Enabled = false;
+            UpdateActiveToggleButton(busy: true);
             try
             {
-                await ReceptionData.DeactivatePatientAsync(patientId);
+                await ReceptionData.SetPatientActiveAsync(patientId, activate);
             }
             catch (Exception ex)
             {
-                ReceptionUi.ShowDbError("The patient could not be marked inactive.", ex);
+                ReceptionUi.ShowDbError($"The patient could not be marked {state}.", ex);
                 return;
             }
             finally
             {
-                markInactiveButton.Enabled = selectedPatient is { IsActive: true };
+                UpdateActiveToggleButton();
             }
 
-            await LoadPatientsAsync(includeInactiveCheckBox.Checked ? patientId : null);
+            // A reactivated patient is always listed, so keep them selected.
+            await LoadPatientsAsync(activate || includeInactiveCheckBox.Checked ? patientId : null);
         }
 
         private static void HistoryGrid_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)

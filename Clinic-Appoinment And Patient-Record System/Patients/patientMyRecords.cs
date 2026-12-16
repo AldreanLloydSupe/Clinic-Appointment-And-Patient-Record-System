@@ -19,7 +19,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
         private static readonly Color ActiveColor = Color.FromArgb(35, 83, 125);
         private static readonly Color PaidColor = Color.FromArgb(48, 125, 62);
         private static readonly Color DueColor = Color.FromArgb(190, 43, 43);
-        private static readonly Color PartialColor = Color.FromArgb(218, 145, 0);
 
         private readonly IFormNavigation navigation;
         private readonly VisitHistoryView visitsView;
@@ -289,13 +288,19 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
                 {
                     box.AppendText("No payments yet." + Environment.NewLine);
                 }
+                // Each payment is a deduction: previous balance -> new balance. Balances are worked out in the
+                // order the payments were made, then listed newest first.
+                var paymentLines = new List<string>();
                 decimal running = bill.Amount;
-                foreach (var payment in payments)
+                foreach (var payment in payments.OrderBy(p => p.Date).ThenBy(p => p.PaymentId))
                 {
-                    // Each payment is a deduction: previous balance -> new balance.
                     decimal after = Math.Max(0m, running - payment.Amount);
-                    box.AppendText($"• {payment.Date:MMM d, yyyy}  {payment.Reference}  {payment.Method}   – ₱{payment.Amount:N2}   (balance ₱{running:N2} → ₱{after:N2})" + Environment.NewLine);
+                    paymentLines.Add($"• {payment.Date:MMM d, yyyy}  {payment.Reference}  {payment.Method}   – ₱{payment.Amount:N2}   (balance ₱{running:N2} → ₱{after:N2})");
                     running = after;
+                }
+                for (int i = paymentLines.Count - 1; i >= 0; i--)
+                {
+                    box.AppendText(paymentLines[i] + Environment.NewLine);
                 }
 
                 if (!bill.IsVoided)
@@ -328,7 +333,6 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
             var color = status switch
             {
                 "Paid" => PaidColor,
-                "Partially Paid" => PartialColor,
                 "Unpaid" => DueColor,
                 _ => RecordUi.VoidedText
             };

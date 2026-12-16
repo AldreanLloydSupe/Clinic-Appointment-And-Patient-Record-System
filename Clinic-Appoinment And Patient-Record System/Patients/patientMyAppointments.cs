@@ -142,11 +142,10 @@ namespace Clinic_Appoinment_And_Patient_Record_System.Patients
                 noteLabel.Text = $"Note from the clinic about your {selected!.Start:dddd, MMMM d 'at' h:mm tt} appointment:\n\"{selected.ClinicMessage}\"";
             }
 
-            int cutoff = ClinicSettings.CancellationCutoffHours;
             policyLabel.Text = selected is null
                 ? "Select an appointment to cancel or reschedule it."
                 : changeable
-                    ? $"Online changes are allowed up to {cutoff} hour(s) before the appointment. Rescheduled requests must be confirmed again."
+                    ? "You can cancel this appointment anytime before it starts. Rescheduled requests must be confirmed again."
                     : $"This appointment is {selected.Status.ToLowerInvariant()} and cannot be changed online.";
         }
 

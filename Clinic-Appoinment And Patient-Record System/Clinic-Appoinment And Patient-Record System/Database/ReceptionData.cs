@@ -113,7 +113,8 @@ public static class ReceptionData
         /// <summary>Amount still owed. A voided invoice owes nothing.</summary>
         public decimal Balance => IsVoided ? 0m : Math.Max(0m, Amount - Paid);
 
-        public string Status => IsVoided ? "Voided" : Balance <= 0m ? "Paid" : Paid > 0m ? "Partially Paid" : "Unpaid";
+        /// <summary>Bills are paid in full in one payment, so an invoice is only ever Unpaid, Paid or Voided.</summary>
+        public string Status => IsVoided ? "Voided" : Balance <= 0m ? "Paid" : "Unpaid";
     }
 
     public sealed record InvoiceLine(string Description, int Quantity, decimal UnitPrice)
@@ -183,11 +184,15 @@ public static class ReceptionData
 
     // ------------------------------------------------------------------ patients
 
-    public static Task<List<PatientItem>> SearchPatientsAsync(string search, bool includeInactive)
+    /// <param name="newestFirst">
+    /// True for the Patients list (latest added on top); false (default) for patient pickers, which stay alphabetical.
+    /// </param>
+    public static Task<List<PatientItem>> SearchPatientsAsync(string search, bool includeInactive, bool newestFirst = false)
     {
         search = search.Trim();
         var like = "%" + search.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
-        return Db.QueryAsync("""
+        string orderBy = newestFirst ? "PatientId DESC" : "LastName, FirstName, PatientNumber";
+        return Db.QueryAsync($"""
             SELECT PatientId, PatientNumber, FirstName, LastName, Phone, IsActive
             FROM patient
             WHERE (@include_inactive = 1 OR COALESCE(IsActive, 1) = 1)
@@ -198,7 +203,7 @@ public static class ReceptionData
                    OR CONCAT(COALESCE(FirstName, ''), ' ', COALESCE(LastName, '')) LIKE @like
                    OR CONCAT(COALESCE(LastName, ''), ', ', COALESCE(FirstName, '')) LIKE @like
                    OR Phone LIKE @like)
-            ORDER BY LastName, FirstName, PatientNumber;
+            ORDER BY {orderBy};
             """,
             r => new PatientItem(
                 r.Int("PatientId"),
@@ -475,8 +480,9 @@ public static class ReceptionData
         return PortalAccessResult.Created;
     }
 
-    public static Task<int> DeactivatePatientAsync(int patientId) =>
-        Db.ExecuteAsync("UPDATE patient SET IsActive = 0 WHERE PatientId = @patient_id;", ("@patient_id", patientId));
+    public static Task<int> SetPatientActiveAsync(int patientId, bool isActive) =>
+        Db.ExecuteAsync("UPDATE patient SET IsActive = @is_active WHERE PatientId = @patient_id;",
+            ("@is_active", isActive ? 1 : 0), ("@patient_id", patientId));
 
     // ------------------------------------------------------------------ appointments
 
@@ -1314,7 +1320,7 @@ public static class ReceptionData
             WHERE s.StatusName = 'Completed'
               AND a.StartDateTime >= @since
               AND (inv.InvoiceId IS NULL OR inv.Total - inv.Paid > 0)
-            ORDER BY CompletedAt;
+            ORDER BY CompletedAt DESC, a.AppointmentId DESC;
             """,
             r => new CheckoutItem(
                 r.Int("AppointmentId"),
@@ -1518,21 +1524,20 @@ public static class ReceptionData
         });
     }
 
-    /// <summary>Message shown when less than the full balance is offered (partial payments are not accepted).</summary>
-    public static string PartialPaymentMessage(decimal balance) =>
-        $"Partial payments are not allowed. Please pay the full amount of ₱{balance:N2}.";
+    /// <summary>Message shown when the amount received is less than the bill (only full payment is accepted).</summary>
+    public static string InsufficientPaymentMessage(decimal balance, decimal tendered) =>
+        $"The amount received (₱{tendered:N2}) is less than the bill. Please pay the full amount of ₱{balance:N2}.";
 
     /// <summary>
-    /// Records a FULL payment of an invoice. Partial payments are not accepted: the bill is settled in one payment.
+    /// Records the FULL payment of an invoice; a bill is always settled in one payment.
     /// Inside one transaction (the invoice row is locked, so two payments can never be recorded at the same time)
-    /// the balance is re-read from the database and:
+    /// the amount due is re-read from the database and:
     /// <list type="bullet">
     /// <item>a voided or already paid invoice is refused;</item>
-    /// <item><paramref name="amountTendered"/> below the balance is refused with <see cref="PartialPaymentMessage"/>;</item>
-    /// <item>otherwise exactly the balance is recorded (never more: the excess is change to hand back,
-    /// not a credit or an extra charge), so the balance becomes ₱0.00 and the invoice is Paid.</item>
+    /// <item><paramref name="amountTendered"/> below the amount due is refused with <see cref="InsufficientPaymentMessage"/>;</item>
+    /// <item>otherwise exactly the amount due is recorded (never more: the excess is change to hand back,
+    /// not a credit or an extra charge), so the invoice becomes Paid.</item>
     /// </list>
-    /// Invoices that already have older partial payments are settled the same way: one payment of what is left.
     /// </summary>
     public static Task<PaymentResult> RecordPaymentAsync(int invoiceId, decimal amountTendered, string method, int receivedByUserId) =>
         Db.InTransactionAsync(async (connection, transaction) =>
@@ -1568,7 +1573,7 @@ public static class ReceptionData
 
             decimal tendered = Math.Round(amountTendered, 2, MidpointRounding.AwayFromZero);
             if (tendered < balance)
-                throw new InvalidOperationException(PartialPaymentMessage(balance));
+                throw new InvalidOperationException(InsufficientPaymentMessage(balance, tendered));
 
             // Only the balance due is recorded; anything above it is change, never stored.
             var paidAt = DateTime.Now;
@@ -1617,7 +1622,7 @@ public static class ReceptionData
             FROM payment AS py
             LEFT JOIN useraccount AS ua ON ua.UserId = py.ReceivedByUserId
             WHERE py.InvoiceId = @invoice_id
-            ORDER BY py.PaymentDate, py.PaymentId;
+            ORDER BY py.PaymentDate DESC, py.PaymentId DESC;
             """,
             r => new PaymentRow(r.Date("PaymentDate"), r.Dec("Amount"), r.Str("Method"), r.Str("ReceivedBy"), r.Int("PaymentId")),
             ("@invoice_id", invoiceId));
